@@ -32,7 +32,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Textu
 	var tunic:=p.id%6
 	var job:=p.trade if phase>=3 else -1
 	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1000+pose*40+cargo*4+frame
-	if military: key+=10000000+p.village*1000000
+	if military: key+=10000000+p.village*1000000+p.gear*4000000
 	if cache.has(key): return cache[key]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
 	var cloth:=Color(COATS[tunic])
@@ -201,20 +201,29 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Textu
 	_box(hand_x,hand_y,3,3,skin)
 	if military:
 		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441")][p.village]
-		_box(9,4+y,14,5,INK)
-		_box(10,5+y,12,3,Color("98acaf"))
-		_box(13,3+y,6,4,Color("c1d2c7"))
-		_box(9,8+y,14,1,ROPE)
-		_box(26,4+y,2,25,INK)
-		_box(26,5+y,1,22,Color("b6814f"))
-		_stroke(26,2+y,0,5,Color("eef1cb"),2)
-		_box(24,6+y,6,2,Color("9abec3"))
-		_box(12,16+y,12,10,INK)
-		_box(14,26+y,8,2,INK)
-		_box(13,17+y,10,8,heraldry)
-		_box(15,25+y,6,2,heraldry)
-		_box(17,17+y,2,9,ROPE)
-		_box(14,20+y,8,2,ROPE)
+		_box(9,7+y,14,2,heraldry)
+		_box(9,15+y,12,2,heraldry)
+		if p.gear&1:
+			if pose in [Town.MEET,Town.MARCH]:
+				var lift:int=[3,6,10,6][frame]
+				_stroke(18,25+y,11,lift-23,INK,3)
+				_stroke(18,25+y,11,lift-23,Color("e6aa68"),1)
+				_stroke(27,lift+y+4,3,-4,Color("efeccb"),2)
+				_box(26,lift+y+3,4,2,Color("a8c1c8"))
+			else:
+				_box(26,4+y,2,25,INK)
+				_box(26,5+y,1,22,Color("b6814f"))
+				_stroke(26,2+y,0,5,Color("eef1cb"),2)
+				_box(24,6+y,6,2,Color("9abec3"))
+		if p.gear&2:
+			_box(9,4+y,14,4,INK)
+			_box(10,5+y,12,2,Color("c38448"))
+			_box(13,3+y,6,3,Color("efc88b"))
+			_box(10,16+y,12,11,INK)
+			for band in 3:
+				_box(11,17+y+3*band,10,2,Color("c68248"))
+				_box(12,17+y+3*band,2,2,Color("ffd59b"))
+			_box(16,16+y,3,10,heraldry)
 	if phase==0:
 		# Wrapped infant resting in a woven cradle.
 		img.fill_rect(Rect2i(0,16,32,16),Color.TRANSPARENT)

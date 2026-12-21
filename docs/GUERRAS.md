@@ -1,5 +1,7 @@
 # Fase 10 · Ejércitos, conquistas e independencia
 
+Esta página describe la versión histórica. La [fase 11](TECNOLOGIA.md) añade equipo fabricado y bajas permanentes a las campañas.
+
 ![La expedición sale de Ámbar](pruebas/guerras/marcha.png)
 
 ## Ver una conquista

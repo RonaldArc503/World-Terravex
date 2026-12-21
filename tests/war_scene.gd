@@ -63,7 +63,8 @@ func creatures():
 	print("Tras 250 pasos · fauna ",sim.animals.size()," · habitantes ",sim.routes.total()," · nuevos nacimientos ",births-born)
 
 func _run():
-	folder="res://docs/pruebas/guerras/"
+	folder="res://build/lab/guerra-anterior/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	game=Scene.new()
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/guerras-")+str(int(Time.get_unix_time_from_system()*1e6))
 	root.add_child(game)
@@ -79,22 +80,10 @@ func _run():
 	await creatures()
 	var creatures_saved:=var_to_bytes(States.capture(game.sim))
 	var old:=game.saves.active_id
-	var sample:="res://build/lab/campana.bin"
-	var sim:=States.restore(bytes_to_var(FileAccess.get_file_as_bytes(sample)))
+	# The phase 10 campaign predates research and combat casualties.
+	var sample:=game.saves.Store._read(game.saves.CAMPAIGN,true)
+	var sim:=States.restore(sample.snapshot.world)
 	var r:=sim.routes
-	var second:="res://build/lab/segunda.bin"
-	if FileAccess.file_exists(second) and "--review" in OS.get_cmdline_user_args():
-		sim=States.restore(bytes_to_var(FileAccess.get_file_as_bytes(second)))
-		r=sim.routes
-	else:
-		while sim.tick<54000:
-			sim.advance()
-			if r.mode==r.WAR and r.campaign.wars==2 and r.leg==r.OUT:
-				var leader:=sim.town.people[r.party[0]]
-				if leader.waypoint>=leader.path.size()/2: break
-		var cache:=FileAccess.open(second,FileAccess.WRITE)
-		cache.store_buffer(var_to_bytes(States.capture(sim)))
-		cache.close()
 	check(r.mode==r.WAR and r.leg==r.OUT,"Campaña real")
 	if r.mode!=r.WAR:
 		quit(1)
@@ -115,9 +104,6 @@ func _run():
 	menu(5,KEY_F5)
 	check(game.saves.flush(),"Guardar la marcha")
 	var id:=game.saves.active_id
-	if "--example" in OS.get_cmdline_user_args():
-		var from:=game.save_folder+"/"+id+"/manual.sav"
-		check(DirAccess.copy_absolute(from,ProjectSettings.globalize_path("res://examples/guerra.sav"))==OK,"Muestra")
 	click(panel.buttons.territory.get_center())
 	await snap("antes")
 	click(game.atlas.origin+Vector2(602,27))

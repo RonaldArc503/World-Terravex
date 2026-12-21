@@ -115,7 +115,8 @@ func bonus(p,kind:int) -> int:
 	return result
 
 func work_units(town,p) -> int:
-	var rate:=bonus(p,specialty(town,p.task))
+	var kind:=specialty(town,p.task)
+	var rate:int=bonus(p,kind)+town.tech.bonus(kind)
 	# One extra unit whenever this tick crosses another 100% boundary.
 	return 2 if rate>0 and p.remaining>1 and (town.tick*rate)%100<rate else 1
 

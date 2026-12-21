@@ -123,6 +123,8 @@ static func capture(sim:Sim) -> Dictionary:
 			for p in sim.town.people: area.residents.append(_row(p,RESIDENCE))
 			area.realms=r.realms.capture()
 			area.campaign={"version":1,"state":_row(r.campaign,CAMPAIGN)}
+			area.technology={"version":1,"villages":[]}
+			for t in r.towns: area.technology.villages.append(_row(t.tech,t.tech.FIELDS))
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -144,6 +146,7 @@ static func capture_view(game:Node) -> Dictionary:
 	return {"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
+		"technology":game.guide.realms_open and game.guide.realm_panel.technology,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
 
@@ -153,6 +156,7 @@ static func apply_view(game:Node,data:Dictionary):
 	_assign(game.guide,UI,data.ui)
 	game.guide.routes_open=data.get("routes",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.technology=data.get("technology",false)
 	game.guide.realm_panel.military=data.get("military",false)
 	game.guide.realm_panel.offset=data.get("chronicle",0)
 	game.guide.field_id=data.get("field",-1)
@@ -182,6 +186,8 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if data.get("routes",false) and (sim.map.version==1 or not g[2] or g[1] or c[5]!=-1): return false
 	if not data.get("realms",false) is bool or (data.get("realms",false) and not data.get("routes",false)): return false
 	if not data.get("military",false) is bool or (data.get("military",false) and not data.get("realms",false)): return false
+	if not data.get("technology",false) is bool: return false
+	if data.get("technology",false) and (not data.get("realms",false) or data.get("military",false)): return false
 	var offset=data.get("chronicle",0)
 	if not offset is int or offset<0 or offset>maxi(0,sim.routes.realms.history.size()-1): return false
 	var huts:=sim.routes.towns[id].huts.size() if sim.town else 0
@@ -403,6 +409,14 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not r.realms.restore(area.realms,r): return false
 		else: r.realms.sync(r.towns)
 		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
+	if area.has("technology"):
+		var tech=area.technology
+		if not d.has("family") or not tech is Dictionary or tech.get("version")!=1: return false
+		if not tech.get("villages") is Array or tech.villages.size()!=r.towns.size(): return false
+		for t in r.towns:
+			var row=tech.villages[t.number]
+			if not row is Array or not _assign(t.tech,t.tech.FIELDS,row) or not t.tech.valid(t,r): return false
+			for p in t.living: p.gear=t.tech.kit(p.id)
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0

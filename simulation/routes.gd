@@ -453,7 +453,7 @@ func balanced() -> bool:
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals
 		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
@@ -473,6 +473,8 @@ func advance():
 	else: realms.advance(towns,campaign.truce)
 	campaign.sync(realms)
 	campaign.yearly(self)
+	if t.family.clock%YEAR==0:
+		for village in towns: village.tech.research(village,realms)
 
 func _decide(t:Town):
 	if mode!=IDLE:

@@ -18,6 +18,7 @@ func _initialize():
 	var original:=State.capture(old)
 	original.region.erase("realms")
 	original.region.erase("campaign")
+	original.region.erase("technology")
 	check(var_to_bytes(original)==var_to_bytes(previous.snapshot.world),"Identidades, reservas, viajes y recursos originales")
 	var sim:=Sim.new(Sim.Basin.new(31415),60,true)
 	var r:=sim.routes

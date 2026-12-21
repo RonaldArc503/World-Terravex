@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 9 · identidades, gobierno y recursos
+OK · Movilización · restauración en 47596
+OK · Movilización · 640 pasos y balance
+OK · Batalla · restauración en 48366
+OK · Regreso · restauración en 48486
+Ámbar conquista Olmeda · 68/12 · 0 bajas
+OK · Conquista · restauración en 48486
+OK · Batalla · 640 pasos y balance
+OK · Regreso · 640 pasos y balance
+OK · Conquista · 640 pasos y balance
+Independencia 49680 139  ·  Ámbar · Formaciones
+OK · Ruptura · restauración en 49680
+OK · Ruptura · 640 pasos y balance
+Campaña 0 → 1 tropas [72, 61, 69, 59, 62, 76] defensa [70, 60, 64, 65, 66] habitantes 61
+OK · Marcha · restauración en 53168
+OK · Defensor ajeno rechazado
+OK · Ración duplicada rechazada
+OK · Marcha · 640 pasos y balance
+OK · Ruptura
+OK · Movilización
+OK · Marcha
+OK · Batalla
+OK · Regreso
+OK · Conquista
+GUARDADO DE GUERRA | errores 0

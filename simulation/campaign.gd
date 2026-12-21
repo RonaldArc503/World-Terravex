@@ -72,6 +72,7 @@ func recruits(t:Town,limit:int) -> Array[int]:
 	var ids:Array[int]=[]
 	for p in t.living:
 		if p.age<18 or p.age>=58 or p.booked or p.due>0 or p.energy<.35 or p.appetite>.62 or p.thirst>.70: continue
+		if p.partner>=0 and t.people[p.partner].due>0: continue
 		ids.append(p.id)
 	ids.sort_custom(func(x,y):
 		var first:=_strength(t.people[x])
@@ -82,6 +83,9 @@ func recruits(t:Town,limit:int) -> Array[int]:
 
 func _strength(p:Town.Person) -> int:
 	return 10+roundi(p.energy*6.)+mini(4,p.trips/30)+mini(4,(p.skill[2]+p.skill[3]+p.skill[1])/55)
+
+func _combat(t:Town,p:Town.Person) -> int:
+	return _strength(p)+(4 if p.gear&1 else 0)+(2 if p.gear&2 else 0)+(2 if t.tech.known(t.tech.DRILL) else 0)
 
 func muster(net) -> bool:
 	var r:Politics=net.realms
@@ -115,6 +119,8 @@ func launch(net):
 		p.load_count=1
 	defenders=PackedInt32Array(recruits(b,mini(5,maxi(1,b.living.size()/4))))
 	for id in defenders: b.people[id].booked=true
+	a.tech.issue(a,net.party)
+	b.tech.issue(b,defenders)
 	wars+=1
 	net.realms.record(a.family.clock,"%s ataca a %s · %d tropas"%[NAMES[a.number],NAMES[b.number],net.party.size()])
 	net.note(net.realms.history[-1])
@@ -133,6 +139,7 @@ func clash(net):
 	var a:Town=net.towns[net.origin]
 	var b:Town=net.towns[net.dest]
 	if net.leg==net.BACK:
+		for id in net.party: a.tech.release(a,id)
 		net._finish()
 		return
 	if battle_at<0:
@@ -142,9 +149,10 @@ func clash(net):
 	if a.tick-battle_at<BATTLE: return
 	var attack:=0
 	var defense:=b.completed*2
+	var guards:Array[int]=[]
 	for id in net.party:
 		var p:=a.people[id]
-		attack+=_strength(p)
+		attack+=_combat(a,p)
 		p.cargo=Town.EMPTY
 		p.load_count=0
 		p.meals+=1
@@ -156,7 +164,8 @@ func clash(net):
 		p.booked=false
 		if p.task!=Town.MEET: continue
 		if not p.walking():
-			defense+=_strength(p)
+			guards.append(id)
+			defense+=_combat(b,p)
 			p.energy=maxf(0.,p.energy-.48)
 		if p.travel>0.:
 			b.nav.reserve(p.cell,Vector2i(p.path[p.waypoint]),-1)
@@ -169,6 +178,17 @@ func clash(net):
 		p.energy=maxf(0.,p.energy-(.38 if won else .68))
 	var r:Politics=net.realms
 	var clock:=a.family.clock
+	var guards_armed:=false
+	for id in guards:
+		if b.people[id].gear&1: guards_armed=true
+	var armed:=false
+	for id in net.party:
+		if a.people[id].gear&1: armed=true
+	var losses:=0
+	if not guards.is_empty():
+		losses+=_casualties(a,net.party.duplicate(),won,guards_armed,net)
+		losses+=_casualties(b,guards,not won,armed,net)
+	for id in defenders: b.tech.release(b,id)
 	if won: _conquer(r,a.number,b.number,clock)
 	var key:=r.pair(a.number,b.number)
 	r._change(key,clock,(-40 if won else -12)-r.ties[key].score,"batalla")
@@ -176,12 +196,36 @@ func clash(net):
 	truce[a.number]=clock+10*YEAR
 	truce[b.number]=clock+10*YEAR
 	last_result=("%s conquista %s"%[NAMES[a.number],NAMES[b.number]] if won else "%s resiste a %s"%[NAMES[b.number],NAMES[a.number]])
-	last_result+=" · %d/%d"%[attack,defense]
+	last_result+=" · %d/%d · %d "%[attack,defense,losses]+("baja" if losses==1 else "bajas")
 	r.record(clock,last_result)
 	net.note(last_result)
 	defenders.clear()
 	battle_at=-1
 	net._dispatch()
+
+# A stable roll per encounter and person keeps a reload from changing deaths.
+# Only combatants who reached the plaza are exposed. Rations are already eaten.
+func _casualties(t:Town,group:Array[int],victory:bool,enemy_armed:bool,net) -> int:
+	var losses:=0
+	for id in group:
+		var p:=t.people[id]
+		if p.partner>=0 and t.people[p.partner].due>0: continue
+		var risk:=(12 if victory else 36)+(8 if enemy_armed else 0)
+		if p.gear&2: risk=roundi(risk*.5)
+		if t.tech.known(t.tech.DRILL): risk-=4
+		if hash(Vector3i(t.eco.map.world_seed,battle_at,id))%100>=risk: continue
+		t.tech.release(t,id,true)
+		t.tech.fallen.append(id)
+		net.party.erase(id)
+		p.booked=false
+		t.retire(p)
+		t.family.deaths+=1
+		t.family.record(t,"%s cayó en combate · %d años"%[p.first_name,p.age])
+		net.realms.record(t.family.clock,"%s · %s cayó en batalla"%[NAMES[t.number],p.first_name])
+		losses+=1
+		if losses==2: break
+	if losses>0: t.family.house(t)
+	return losses
 
 func valid(net) -> bool:
 	var count:int=net.realms.seats.size()
@@ -190,7 +234,7 @@ func valid(net) -> bool:
 	for i in count:
 		if autonomy[i]<0 or autonomy[i]>100 or truce[i]<0 or truce[i]>net.towns[0].family.clock+10*YEAR: return false
 	if net.mode!=net.WAR: return defenders.is_empty() and battle_at==-1
-	if net.origin>=count or net.dest>=count or net.party.size()<3: return false
+	if net.origin>=count or net.dest>=count or net.party.size()<(1 if net.leg==net.BACK else 3): return false
 	if net.leg!=net.BACK and not hostile(net.realms,net.origin,net.dest): return false
 	for id in net.party:
 		if net.towns[0].people[id].age<18: return false

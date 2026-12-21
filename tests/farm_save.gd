@@ -20,6 +20,7 @@ func _initialize():
 			previous.village.erase("farming")
 			previous.village.erase("family")
 			previous.village.erase("trades")
+			previous.erase("region") # No inter-village records in the pre-farming format.
 			var migrated:=State.restore(previous)
 			if not migrated or migrated.town.completed!=2 or migrated.tick!=sim.tick or migrated.town.family.clock!=0:
 				push_error("Migración del valle regional")

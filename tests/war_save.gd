@@ -36,6 +36,7 @@ func _initialize():
 	var r:=sim.routes
 	var original:=State.capture(sim)
 	original.region.erase("campaign")
+	original.region.erase("technology")
 	check(var_to_bytes(original)==var_to_bytes(item.snapshot.world),"Fase 9 · identidades, gobierno y recursos")
 	var prev:=0
 	while sim.tick<360*205:
@@ -66,10 +67,10 @@ func _initialize():
 				compare(sim,"Batalla")
 		if r.leg==Routes.BACK:
 			compare(sim,"Regreso")
-			if r.campaign.conquests>0:
+			if r.campaign.conquests>0 and not seen.has("Conquista"):
 				print(r.campaign.last_result)
 				compare(sim,"Conquista")
-				if prev>0: break
+			if prev>0 and seen.has("Conquista") and seen.has("Marcha"): break
 	while not pending.is_empty():
 		sim.advance()
 		validate(sim)

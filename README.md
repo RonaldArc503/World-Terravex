@@ -2,6 +2,16 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 11 · Tecnología, arsenales y bajas
+
+![Taller y avances de Ámbar](docs/pruebas/tecnologia/taller.png)
+
+Abre **Aldea → Tecnología** para ver qué investiga cada comunidad, quién fabrica equipo y cuántas piezas están en uso. Al construir la casa comunal, los vecinos eligen sus avances según sus oficios, reservas y relaciones.
+
+En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran** y reanuda el tiempo para acompañar a cuatro soldados de Ámbar. En **Reinos → Gobierno** puedes consultar la crónica de la batalla y los nombres de los caídos.
+
+[Reglas y pruebas de la fase 11](docs/TECNOLOGIA.md) · [Arsenal](docs/pruebas/tecnologia/arsenal.png) · [Batalla](docs/pruebas/tecnologia/batalla.png) · [Crónica](docs/pruebas/tecnologia/cronica.png)
+
 ## Fase 10 · Ejércitos y criaturas
 
 ![Ejército de Ámbar camino de Sauceda](docs/pruebas/guerras/campana.png)
@@ -23,7 +33,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9` y `fase-10` identifican las versiones de aldeas, reinos y guerras.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10` y `fase-11` identifican las versiones de aldeas, reinos, guerras y tecnología.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 

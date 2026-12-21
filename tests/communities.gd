@@ -38,6 +38,7 @@ func run(n:int,years:int):
 		if sim.tick%20==0:
 			verify(r.campaign.valid(r),"Campaña "+str(sim.tick))
 			for i in r.realms.seats.size():
+				verify(r.towns[i].tech.valid(r.towns[i],r),"Tecnología "+str(sim.tick))
 				var seat:Dictionary=r.realms.seats[i]
 				verify(r.realms.seats[seat.capital].capital==seat.capital,"Capital")
 				if seat.leader>=0:
@@ -77,6 +78,8 @@ func run(n:int,years:int):
 	for path in r.roads:
 		for i in range(1,path.size()):
 			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
+	for t in r.towns:
+		print(n," aldea ",t.number," avances ",t.tech.progress," fabricación ",t.tech.made," pérdidas ",t.tech.lost," bajas ",t.tech.fallen.size())
 	print(n," guerras ",r.campaign.wars," conquistas ",r.campaign.conquests," independencias ",r.campaign.revolts)
 	print(n," gobiernos ",r.realms.seats," relaciones ",r.realms.ties)
 	for line in r.realms.history: print(line)

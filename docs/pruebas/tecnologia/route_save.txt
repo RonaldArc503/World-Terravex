@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Guardado anterior de oficios con 20 habitantes, títulos y herramientas
+OK · Migración de formato · paso 15270 y 160 pasos posteriores idénticos
+OK · Estudio · paso 13684 y 160 pasos posteriores idénticos
+OK · Colonos · paso 14351 y 160 pasos posteriores idénticos
+OK · Aldea nueva · paso 14595 y 160 pasos posteriores idénticos
+OK · Preparación · paso 17523 y 160 pasos posteriores idénticos
+OK · Reserva de carga falsa rechazada
+OK · Mercader repetido rechazado
+OK · Ruta inválida rechazada
+OK · Duplicación de fruta rechazada
+OK · Ida · paso 19231 y 160 pasos posteriores idénticos
+OK · Regreso · paso 19412 y 160 pasos posteriores idénticos
+OK · Trueque completado · paso 19592 y 160 pasos posteriores idénticos
+OK · Mudanza · paso 23488 y 160 pasos posteriores idénticos
+OK · Tres aldeas · paso 23648 y 160 pasos posteriores idénticos
+GUARDADO REGIONAL | errores 0

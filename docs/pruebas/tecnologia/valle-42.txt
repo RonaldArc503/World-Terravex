@@ -1,0 +1,135 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+42 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 7, 9, (3, 10)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 6, 5, 11, 9, (21, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 6, 5, 20, 9, (21, 9)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 7, 7, 32, 9, (26, 12)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 paso 14641 Expedición de Ámbar hacia Sauceda
+42 paso 15087 Aroa y su grupo fundaron Sauceda
+42 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[13, 8, 8, 28, 0, (21, 11)], [6, 2, 1, 0, 9, (0, 0)]] trueques 0 colonos 6 mudanzas 0 estado 0/0
+42 paso 18852 Ámbar ↔ Sauceda · 4 madera por 4 fruta
+42 paso 20109 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+42 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[11, 8, 8, 41, 1, (17, 9)], [6, 4, 2, 10, 9, (7, 7)]] trueques 3 colonos 6 mudanzas 0 estado 3/1
+42 paso 22616 Lía se muda de Ámbar a Sauceda
+42 paso 24950 Axel se muda de Ámbar a Sauceda
+42 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[18, 8, 8, 28, 0, (25, 11)], [13, 6, 6, 17, 10, (23, 13)]] trueques 6 colonos 6 mudanzas 2 estado 3/1
+42 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 29, 0, (25, 11)], [14, 6, 6, 29, 9, (15, 9)]] trueques 10 colonos 6 mudanzas 2 estado 3/0
+42 paso 31065 2 se mudan de Ámbar a Sauceda
+42 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[21, 8, 9, 22, 0, (21, 11)], [19, 7, 8, 23, 7, (20, 8)]] trueques 11 colonos 6 mudanzas 4 estado 3/2
+42 paso 34331 Leo se muda de Ámbar a Sauceda
+42 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 24, 0, (21, 11)], [23, 8, 9, 9, 2, (21, 11)]] trueques 14 colonos 6 mudanzas 5 estado 1/0
+42 paso 38520 108  ·  Sauceda se independiza de Ámbar
+42 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 4, 0, (21, 11)], [24, 8, 9, 0, 3, (21, 13)]] trueques 15 colonos 6 mudanzas 5 estado 0/0
+42 paso 39776 Ámbar moviliza a 6 vecinos
+42 paso 40179 112  ·  Ámbar ataca a Sauceda · 6 tropas
+42 paso 40613 Batalla en Sauceda
+42 paso 40733 Sauceda resiste a Ámbar · 108/118 · 2 bajas
+42 paso 41943 Enzo se muda de Sauceda a Ámbar
+42 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 29, 4, (27, 12)], [21, 8, 9, 7, 2, (18, 10)]] trueques 16 colonos 6 mudanzas 6 estado 1/0
+42 paso 44182 Adán se muda de Ámbar a Sauceda
+42 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 21, 0, (27, 12)], [23, 8, 9, 19, 0, (25, 10)]] trueques 16 colonos 6 mudanzas 7 estado 0/0
+42 paso 47548 Ámbar moviliza a 5 vecinos
+42 paso 47780 133  ·  Ámbar ataca a Sauceda · 5 tropas
+42 paso 48181 Batalla en Sauceda
+42 paso 48301 Ámbar conquista Sauceda · 91/16 · 0 bajas
+42 año 140 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 23, 0, (27, 12)], [20, 8, 9, 0, 0, (25, 10)]] trueques 16 colonos 6 mudanzas 7 estado 0/0
+42 paso 51634 Dani se muda de Ámbar a Sauceda
+42 paso 52200 146  ·  Sauceda se independiza de Ámbar
+42 paso 53469 Ámbar moviliza a 4 vecinos
+42 paso 53588 149  ·  Ámbar ataca a Sauceda · 4 tropas
+42 paso 53972 Batalla en Sauceda
+42 año 150 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 22, 0, (27, 12)], [19, 8, 9, 24, 0, (25, 10)]] trueques 16 colonos 6 mudanzas 8 estado 4/1
+42 paso 54092 Sauceda resiste a Ámbar · 73/113 · 1 bajas
+42 paso 55243 Aina se muda de Ámbar a Sauceda
+42 paso 57112 Omar se muda de Ámbar a Sauceda
+42 año 160 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 8, 0, (21, 11)], [22, 8, 9, 13, 0, (25, 10)]] trueques 16 colonos 6 mudanzas 10 estado 0/0
+42 paso 59846 Luna se muda de Ámbar a Sauceda
+42 año 170 aldeas [pob., edificios, campos, grano, fruta, materiales] [[20, 8, 9, 18, 0, (21, 11)], [22, 8, 9, 0, 0, (25, 10)]] trueques 16 colonos 6 mudanzas 11 estado 0/0
+42 paso 62466 Ámbar moviliza a 3 vecinos
+42 paso 62731 175  ·  Ámbar ataca a Sauceda · 3 tropas
+42 paso 63132 Batalla en Sauceda
+42 paso 63252 Sauceda resiste a Ámbar · 54/96 · 0 bajas
+42 año 180 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 25, 0, (21, 11)], [22, 8, 9, 7, 0, (25, 10)]] trueques 16 colonos 6 mudanzas 11 estado 0/0
+42 aldea 0 avances [100, 100, 100, 100, 100] fabricación (9, 9) pérdidas (3, 3) bajas 3
+42 aldea 1 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+42 guerras 4 conquistas 1 independencias 2
+42 gobiernos [{ "capital": 0, "leader": 63, "since": 62786 }, { "capital": 1, "leader": 67, "since": 63222 }] relaciones { (0, 1): { "score": -10, "trades": 16, "allied": -1, "contact": 63252 } }
+1  ·  Ámbar · Elio (elección)
+9  ·  Ámbar · Alba (fin de mandato)
+17  ·  Ámbar · Mara (fin de mandato)
+17  ·  Ámbar · Talla de sílex
+22  ·  Ámbar · Surcos de riego
+25  ·  Ámbar · Ivo (fin de mandato)
+27  ·  Ámbar · Ensamblaje
+31  ·  Ámbar · Poleas
+33  ·  Ámbar · Alba (fin de mandato)
+35  ·  Ámbar · Formaciones
+41  ·  Ámbar · Ivo (fin de mandato)
+42  ·  Sauceda · Aroa (elección)
+49  ·  Ámbar · Ivo (reelección)
+50  ·  Sauceda · Aroa (reelección)
+53  ·  Ámbar · Lina (fallecimiento)
+56  ·  Ámbar y Sauceda · Pacto comercial (trueque)
+58  ·  Ámbar · Iria (fallecimiento)
+58  ·  Sauceda · Aroa (reelección)
+62  ·  Ámbar y Sauceda · Alianza (trueque)
+66  ·  Ámbar · Raúl (fin de mandato)
+66  ·  Sauceda · Aroa (reelección)
+67  ·  Sauceda · Talla de sílex
+69  ·  Sauceda se une a Ámbar · alianza estable
+71  ·  Sauceda · Ensamblaje
+74  ·  Sauceda · Aroa (reelección)
+75  ·  Sauceda · Surcos de riego
+79  ·  Sauceda · Poleas
+82  ·  Sauceda · Aroa (reelección)
+83  ·  Sauceda · Formaciones
+90  ·  Sauceda · Aroa (reelección)
+91  ·  Ámbar · Mía (herencia)
+96  ·  Sauceda · Eva (fallecimiento)
+104  ·  Sauceda · Noel (fallecimiento)
+108  ·  Ámbar y Sauceda · Rivalidad (ruptura)
+108  ·  Sauceda se independiza de Ámbar
+108  ·  Ámbar · Mía (reelección)
+112  ·  Sauceda · Noel (reelección)
+112  ·  Ámbar ataca a Sauceda · 6 tropas
+114  ·  Ámbar · Nil cayó en batalla
+114  ·  Ámbar · Teo cayó en batalla
+114  ·  Ámbar y Sauceda · Neutral (batalla)
+114  ·  Sauceda resiste a Ámbar · 108/118 · 2 bajas
+114  ·  Sauceda · Noa (fallecimiento)
+116  ·  Ámbar · Mía (reelección)
+118  ·  Sauceda · Saúl (fallecimiento)
+119  ·  Ámbar · Omar (fallecimiento)
+120  ·  Ámbar · Vera (fallecimiento)
+123  ·  Ámbar · Inés (fallecimiento)
+126  ·  Sauceda · Saúl (reelección)
+131  ·  Ámbar · Inés (reelección)
+133  ·  Ámbar y Sauceda · Rivalidad (frontera)
+133  ·  Ámbar ataca a Sauceda · 5 tropas
+134  ·  Sauceda · Saúl (reelección)
+135  ·  Ámbar conquista Sauceda · 91/16 · 0 bajas
+139  ·  Sauceda · Iván (fallecimiento)
+144  ·  Ámbar · Alan (herencia)
+145  ·  Sauceda · Nora (fallecimiento)
+145  ·  Sauceda · Paz (fallecimiento)
+146  ·  Sauceda se independiza de Ámbar
+149  ·  Ámbar ataca a Sauceda · 4 tropas
+151  ·  Ámbar · Lía cayó en batalla
+151  ·  Ámbar y Sauceda · Neutral (batalla)
+151  ·  Sauceda resiste a Ámbar · 73/113 · 1 bajas
+152  ·  Ámbar · Enzo (fin de mandato)
+153  ·  Sauceda · Paz (reelección)
+160  ·  Ámbar · Enzo (reelección)
+161  ·  Sauceda · Paz (reelección)
+167  ·  Ámbar y Sauceda · Rivalidad (frontera)
+167  ·  Ámbar y Sauceda · Neutral (mudanza)
+168  ·  Ámbar · Enzo (reelección)
+169  ·  Sauceda · Paz (reelección)
+174  ·  Ámbar y Sauceda · Rivalidad (frontera)
+175  ·  Ámbar ataca a Sauceda · 3 tropas
+175  ·  Ámbar · Sol (fallecimiento)
+176  ·  Sauceda · Aina (fallecimiento)
+176  ·  Ámbar y Sauceda · Neutral (batalla)
+176  ·  Sauceda resiste a Ámbar · 54/96 · 0 bajas
+42 pico (µs) 72433 en 31082 intercambios 16 entregas [0, 56, 12, 0, 49] visitas [82]
+COMUNIDADES | errores 0

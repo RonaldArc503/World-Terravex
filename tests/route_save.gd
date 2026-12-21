@@ -33,7 +33,8 @@ func _initialize():
 	var old:=State.restore(saved.snapshot.world)
 	verify(old!=null and State.valid_view(saved.snapshot.view,old) and old.routes.total()==20 and old.routes.balanced() and old.town.trades.inherited_homes>0,"Guardado anterior de oficios con 20 habitantes, títulos y herramientas")
 	if old: compare(old,"Migración de formato")
-	var sim:=Sim.new(Basin.new(31415),60,true)
+	# This valley still founds three villages while the workshop consumes timber.
+	var sim:=Sim.new(Basin.new(8765),60,true)
 	var r:=sim.routes
 	while sim.tick<33500:
 		sim.advance()
@@ -59,7 +60,7 @@ func _initialize():
 				compare(sim,"Ida")
 			if r.leg==Routes.BACK: compare(sim,"Regreso")
 		if r.swaps>=1: compare(sim,"Trueque completado")
-		if r.towns.size()==3 and r.towns[2].completed>=2:
+		if r.towns.size()==3 and r.towns[2].completed>=2 and checked.has("Mudanza"):
 			compare(sim,"Tres aldeas")
 			break
 	for label in ["Estudio","Colonos","Aldea nueva","Mudanza","Preparación","Ida","Regreso","Trueque completado","Tres aldeas"]:

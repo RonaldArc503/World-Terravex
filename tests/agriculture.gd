@@ -35,7 +35,7 @@ func _initialize():
 			verify(t.living.size()==6+t.family.births+t.family.arrivals-t.family.deaths+t.immigrants-t.emigrants,"Población")
 			if t.completed>milestones.size(): milestones.append(t.tick)
 			if first<0 and t.grain>0: first=t.tick
-			var balance:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()
+			var balance:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()
 			var fruit:=t.pantry+t.meals-t.grain_meals
 			var food:=t.grain+t.grain_meals
 			var bags:=t.seeds+t.sown

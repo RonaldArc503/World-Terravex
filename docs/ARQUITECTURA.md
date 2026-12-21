@@ -32,6 +32,12 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Tecnología y arsenales
+
+En la [fase 11](TECNOLOGIA.md), cada aldea dispone de una instancia de `simulation/technology.gd`. La red regional revisa los proyectos anualmente. Los oficios aportan experiencia y el taller utiliza el mismo turno de fabricación que las herramientas. El balance incluye el coste de todas las piezas terminadas, incluso las perdidas. Las listas de entrega vinculan el equipo con los identificadores de los combatientes.
+
+La campaña resuelve las bajas al finalizar el combate. Tras consumir la ración y liberar la navegación, el retiro normal de cada persona distribuye los bienes y actualiza la familia. La red revisa los cargos y solo los supervivientes emprenden el regreso.
+
 ## Ejércitos e intervención del jugador
 
 En la [fase 10](GUERRAS.md), `simulation/campaign.gd` evalúa la autonomía y las tensiones de frontera cada año. `simulation/routes.gd` comparte entre misiones civiles y militares la reserva de personas, los desplazamientos y la contabilidad de carga. La conquista cambia la capital de la aldea y el atlas vuelve a calcular la influencia al abrirse. El panel de reinos da acceso a la campaña.
@@ -98,6 +104,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 5c · Comunidades | [Fundaciones, migración y comercio](ALDEAS.md) verificados durante 130 años en cinco semillas. Las personas conservan sus conocimientos al mudarse y pueden enseñarlos a sus hijos en la nueva aldea. |
 | 6a · Reinos | [Fase 9](REINOS.md) con sucesión, integración voluntaria, fronteras, reputación y acuerdos comerciales. Probada en cinco semillas. |
 | 6b · Conflictos y logística | [Fase 10](GUERRAS.md) con secesiones, reclutamiento, raciones, batallas, conquistas, treguas y colocación de criaturas. Probada durante 1.020 años entre cinco semillas. |
+| 6c · Tecnología y equipo | [Fase 11](TECNOLOGIA.md) con investigación local, cinco avances, fabricación, distribución, bajas y reposición. Probada en cinco semillas. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

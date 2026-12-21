@@ -10,14 +10,17 @@ const CLOTH:=[Color("924427"),Color("246459"),Color("824151")]
 const PAGE:=5
 var offset:=0
 var military:=false
+var technology:=false
 var buttons:Dictionary={}
 var pins:Dictionary={}
 
 func select(g,i:int):
 	if i<0 or i>=g.sim.routes.realms.seats.size(): return
 	var keep:=military
+	var tech:=technology
 	g.select_town(i)
 	military=keep
+	technology=tech
 	g.routes_open=true
 	g.realms_open=true
 	g.queue_redraw()
@@ -33,8 +36,9 @@ func click(g,pos:Vector2):
 	for action in buttons:
 		if not buttons[action].has_point(pos): continue
 		match action:
-			"military":
-				military=not military
+			"military","technology","government":
+				military=action=="military"
+				technology=action=="technology"
 				g.queue_redraw()
 			"follow": game.follow_party()
 			"close","visit": game._camp_focus()
@@ -116,9 +120,10 @@ func draw(g):
 	var o:=Vector2(g.size.x-254,12)
 	var i:int=g.town.number
 	g._panel(Rect2(o,Vector2(242,407)))
-	g._text(o+Vector2(10,22),"Ejércitos" if military else "Reinos",g.GOLD,15)
-	_button(g,"military",Rect2(o+Vector2(89,6),Vector2(88,21)),"Gobierno" if military else ("Ejércitos"),not military)
-	_button(g,"close",Rect2(o+Vector2(182,6),Vector2(50,21)),"Cerrar")
+	_button(g,"government",Rect2(o+Vector2(10,6),Vector2(62,22)),"Gobierno",not military and not technology)
+	_button(g,"military",Rect2(o+Vector2(74,6),Vector2(61,22)),"Ejércitos",military)
+	_button(g,"technology",Rect2(o+Vector2(137,6),Vector2(71,22)),"Tecnología",technology)
+	_button(g,"close",Rect2(o+Vector2(210,6),Vector2(22,22)),"×")
 	for j in r.seats.size():
 		_button(g,j,Rect2(o+Vector2(10+j*75,35),Vector2(72,22)),Realms.NAMES[j],i==j)
 	if i>=r.seats.size():
@@ -130,6 +135,9 @@ func draw(g):
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
 	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.PEOPLES[i],g.town.living.size()],g.DIM,11)
+	if technology:
+		_technology(g,o)
+		return
 	if military:
 		_army(g,o,i)
 		return
@@ -174,6 +182,50 @@ func draw(g):
 		g._text(o+Vector2(10,279+18*j),text,g.TEXT if j==0 else g.DIM,pt)
 	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ver fronteras",true)
 	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
+
+func _technology(g,o:Vector2):
+	var t:Town=g.town
+	var tech:=t.tech
+	var title:="Avances  %d / 5"%tech.progress.count(100)
+	g._text(o+Vector2(10,117),title,g.GOLD,13)
+	g._text(o+Vector2(174,116),"Año %d"%(1+t.family.clock/Realms.YEAR),g.DIM,10)
+	for k in tech.progress.size():
+		var y:=136+k*24
+		var color:Color=g.LEAF if tech.known(k) else (g.GOLD if tech.project==k else g.DIM)
+		g._text(o+Vector2(10,y),tech.NAMES[k],color,11)
+		var effect:String=tech.EFFECTS[k]
+		if tech.project==k: effect="Estudio   %d %%"%tech.progress[k]
+		g._text(o+Vector2(127,y),effect,color,10)
+		g._bar(o+Vector2(10,y+4),222,tech.progress[k]*.01,color)
+	g._text(o+Vector2(10,261),"Arsenal",g.GOLD,13)
+	g._text(o+Vector2(80,261),"%d madera   ·   %d piedra"%[t.stock.x,t.stock.y],g.DIM,10)
+	for k in 2:
+		var pos:=o+Vector2(10+113*k,270)
+		g.draw_rect(Rect2(pos,Vector2(109,43)),Color("263f39"))
+		var icon:Array=[4,14,14,31,4,4,4,4,4,4,4] if k==0 else [99,119,127,62,62,62,62,62,127]
+		for y in icon.size():
+			for x in 7:
+				if icon[y]&(1<<x):
+					var tint:=Color("dfae69") if y%3 else Color("ae6f43")
+					if k==0 and y<4: tint=Color("c1d8cb")
+					g.draw_rect(Rect2(pos+Vector2(5+x*2,10+y*2),Vector2(2,2)),tint)
+		g._text(pos+Vector2(23,17),"%s  %d"%[tech.ITEMS[k]+"s",tech.total(k)],g.TEXT,11)
+		var issued:=tech.spears.size() if k==0 else tech.armor.size()
+		g._text(pos+Vector2(23,33),"En uso  %d"%issued if tech.known(k) else "Sin estudiar",g.DIM,10)
+	var work:="Reservas completas"
+	if t.lodge<0: work="Hace falta la casa comunal"
+	elif tech.order>=0: work=t.people[t.trades.crafter].first_name+" fabrica una "+tech.ITEMS[tech.order].to_lower()
+	elif not tech.known(0): work="Pendiente de talla de sílex"
+	elif tech.total(0)<tech.CAP or tech.total(1)<tech.CAP: work="Taller a la espera de recursos o personal"
+	g._text(o+Vector2(10,332),work,g.TEXT,10)
+	g._text(o+Vector2(10,349),"Lanza · 2 madera + 1 piedra",g.DIM,10)
+	g._text(o+Vector2(10,364),"Coraza · 4 madera",g.DIM,10)
+	g.draw_line(o+Vector2(10,373),o+Vector2(232,373),g.LINE)
+	var memorial:="Caídos en batalla   %d"%tech.fallen.size()
+	if not tech.fallen.is_empty():
+		var last:=t.people[tech.fallen[-1]]
+		memorial+="   ·   %s, año %d"%[last.first_name,1+last.died/Realms.YEAR]
+	g._text(o+Vector2(10,393),memorial,Color("ffc4a2"),11)
 
 func _army(g,o:Vector2,i:int):
 	var net=g.sim.routes
@@ -220,7 +272,12 @@ func _army(g,o:Vector2,i:int):
 		g._text(o+Vector2(10,259),"Una tregua impide nuevas guerras.",g.DIM,11)
 	g._text(o+Vector2(10,299),"Balance del valle",g.GOLD,12)
 	g._text(o+Vector2(10,316),"Guerras %d   ·   Conquistas %d"%[war.wars,war.conquests],g.TEXT,11)
-	g._text(o+Vector2(10,334),"Independencias %d"%war.revolts,g.TEXT,11)
-	if war.last_result!="": g._text(o+Vector2(10,353),war.last_result,g.LEAF,10)
+	var dead:=0
+	for town in net.towns: dead+=town.tech.fallen.size()
+	g._text(o+Vector2(10,334),"Independencias %d   ·   Bajas %d"%[war.revolts,dead],g.TEXT,11)
+	if war.last_result!="":
+		var pt:=10
+		while pt>8 and g.font.get_string_size(war.last_result,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>222: pt-=1
+		g._text(o+Vector2(10,353),war.last_result,g.LEAF,pt)
 	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ver fronteras",true)
 	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")

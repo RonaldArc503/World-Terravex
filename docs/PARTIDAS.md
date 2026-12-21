@@ -1,5 +1,11 @@
 # Partidas de Cuenca del Ámbar
 
+## Tecnología y bajas de fase 11
+
+**Partida → Ejemplo de tecnología** (F10) guarda el mundo activo y crea una copia en pausa. **Aldea → Tecnología** (I) permite comparar aldeas. Al guardar se conserva la pestaña abierta.
+
+El bloque opcional `region.technology` versión 1 contiene por aldea el progreso, proyecto activo, encargo de taller, cantidades fabricadas y perdidas, portadores de cada tipo de equipo e identificadores de caídos. La carga reconstruye el equipo visible desde esos registros y valida su relación con la campaña y las reservas. Las partidas previas conservan los recursos, soldados y gobiernos. Empiezan sin avances ni equipo acumulado y los soldados ya en marcha continúan sin equipo. [Pruebas de migración, guardado y bajas](pruebas/tecnologia/guardado.txt).
+
 ## Campañas y criaturas de fase 10
 
 **Partida → Ejemplo de guerra** (F6) conserva la partida actual y abre una copia en plena marcha. Los habitantes y animales añadidos desde **Criaturas** se guardan con el resto de la población. La especie seleccionada para colocar es temporal.

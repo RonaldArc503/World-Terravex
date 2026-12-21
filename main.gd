@@ -12,6 +12,7 @@ var guide:=Guide.new()
 var toolbar:=preload("res://render/top_menu.gd").new()
 var benchmark_realms:=false
 var benchmark_war:=false
+var benchmark_tech:=false
 const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
 var camp:Camp
@@ -68,6 +69,9 @@ func _ready():
 			"--benchmark": benchmark=float(value)
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
+			"--benchmark-tech":
+				benchmark_routes=true
+				benchmark_tech=true
 			"--benchmark-war":
 				benchmark_routes=true
 				benchmark_war=true
@@ -128,7 +132,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
+		var example:=Session.Store._read(Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -435,8 +439,13 @@ func _unhandled_input(e:InputEvent):
 func command(code:int):
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
+		KEY_I:
+			show_routes(true)
+			if guide.realms_open: guide.realm_panel.technology=true
 		KEY_K:
-			if guide.realms_open: _camp_focus()
+			if guide.realms_open and guide.realm_panel.technology:
+				guide.realm_panel.technology=false
+			elif guide.realms_open: _camp_focus()
 			else: show_routes(true)
 		KEY_V:
 			if guide.routes_open and not guide.realms_open: _camp_focus()
@@ -478,6 +487,8 @@ func command(code:int):
 			else: guide.notify("El atlas está disponible en los mundos nuevos")
 		KEY_F5:
 			if saves.enabled: saves.manual()
+		KEY_F10:
+			if saves.enabled: saves.open_example(false,false,true)
 		KEY_F6:
 			if saves.enabled: saves.open_example(false,true)
 		KEY_F7:
@@ -562,7 +573,9 @@ func _process(delta:float):
 func _sync_visuals(delta:float):
 	RenderingServer.global_shader_parameter_set("world_clock",visual_time)
 	if follow>=population and not sim.town.people[follow-population].alive:
-		guide.notify(sim.town.people[follow-population].first_name+" ha fallecido")
+		var p:=sim.town.people[follow-population]
+		var fallen:=p.id in sim.routes.towns[p.village].tech.fallen
+		guide.notify(p.first_name+(" cayó en batalla" if fallen else " ha fallecido"))
 		follow=-1
 	if follow>=0 and follow<population and sim.animals[follow].action==Walkers.ABSENT:
 		guide.notify("La presa ha sido capturada")
@@ -599,6 +612,7 @@ func _sync_visuals(delta:float):
 		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad ×1, ×2, ×4")
 		lines.append("B · aldea    J · cultivos    U · viviendas    F4 · grupo\nL · familias    O · oficios    Re Pág / Av Pág · lista    1–6 · seguir")
 		lines.append("V · aldeas y rutas    1–3 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nK · reinos    M · atlas    F5 · guardar    F7 · ejemplo de reinos    F9 · partidas")
+		lines.append("I · tecnología    F6 · ejemplo de guerra    F10 · ejemplo de tecnología")
 		lines.append("Godot Engine   godotengine.org/license")
 	if stats:
 		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nGrupo %.2f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
@@ -625,8 +639,8 @@ func _battle_line():
 			var p:=sim.town.people[ids[j]]
 			if p.walking() or p.cell!=r.towns[r.dest].site.store: continue
 			var figure:=camp.figures[p.id]
-			var step:=.67+.18*sin(time*.32+j)
-			figure.position+=spread*(axis*side*(step+.32*(j%2))+depth*(j-(ids.size()-1)*.5)*.92)
+			var step:=.83+.16*sin(time*.32+j)
+			figure.position+=spread*(axis*side*(step+.49*(j%2))+depth*(j-(ids.size()-1)*.5)*1.21)
 			figure.material_override.set_shader_parameter("reverse",side>0)
 
 func _measure():
@@ -670,6 +684,9 @@ func _measure():
 			report["revolts"]=sim.routes.campaign.revolts
 			report["realms_open"]=guide.realms_open
 			for t in sim.routes.towns:
+				report["battle_deaths"]=report.get("battle_deaths",0)+t.tech.fallen.size()
+				report["spears"]=report.get("spears",0)+t.tech.total(0)
+				report["armor"]=report.get("armor",0)+t.tech.total(1)
 				report["births_human"]=report.get("births_human",0)+t.family.births
 				report["deaths_human"]=report.get("deaths_human",0)+t.family.deaths
 				report["huts"]=report.get("huts",0)+t.completed

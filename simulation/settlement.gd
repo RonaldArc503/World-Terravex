@@ -2,6 +2,8 @@ extends RefCounted
 
 const Trades=preload("res://simulation/trades.gd")
 var trades:=Trades.new()
+const Technology=preload("res://simulation/technology.gd")
+var tech:=Technology.new()
 const Family=preload("res://simulation/families.gd")
 const Plan=preload("res://world/expansion.gd")
 const Field=preload("res://simulation/cropland.gd")
@@ -69,6 +71,7 @@ class Hut:
 class Person:
 	var village:=0
 	var booked:=false
+	var gear:=0
 	var moved_at:=-10000
 	var skill:=PackedInt32Array([0,0,0,0,0,0])
 	var trade:=-1
@@ -268,7 +271,9 @@ func _release(p:Person):
 			other.travel=0.
 			other.current=point(other.cell)
 		_release(other)
-	if p.task==CRAFT: trades.crafter=-1
+	if p.task==CRAFT:
+		trades.crafter=-1
+		tech.order=-1
 	if p.task==PICK and p.plant: p.plant.reserved-=p.reserved
 	if p.task==EAT: held_meals-=1
 	if p.task==EAT_GRAIN: held_grain-=1
@@ -438,7 +443,7 @@ func _choose(p:Person):
 				if depot>=0 and _supply(p): return
 			Trades.FRUIT:
 				if pantry+grain+supply<PANTRY_TARGET and supply<5 and _resource(p,FRUIT,-1): return
-		if trades.try_craft(self,p): return
+		if tech.try_order(self,p) or trades.try_craft(self,p): return
 	if _farm(p) or _build(p) or _supply(p) or _store_material(p): return
 	if pantry+grain+supply<PANTRY_TARGET and supply<5 and _resource(p,FRUIT,-1): return
 	for n in 5:
@@ -529,7 +534,9 @@ func _work(p:Person):
 	p.remaining-=units
 	if p.remaining>0: return
 	match p.task:
-		CRAFT: trades.craft(self,p)
+		CRAFT:
+			if tech.order>=0: tech.finish(self,p)
+			else: trades.craft(self,p)
 		PICK:
 			if eco.gather(p.plant,p.reserved):
 				p.cargo=FRUIT

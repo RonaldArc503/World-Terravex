@@ -132,13 +132,14 @@ func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
 	if checkpoint(): _notice("Nueva partida · "+title)
 	return true
 
+const TECH:="res://examples/tecnologia.sav"
 const CAMPAIGN:="res://examples/guerra.sav"
 const REALMS:="res://examples/reinos.sav"
 const DEMO:="res://examples/aldeas.sav"
 
 # Start from a real, unmodified valley. Never reuse the example's slot ID.
-func open_example(political:=false,war:=false) -> bool:
-	var item:=Store._read(CAMPAIGN if war else (REALMS if political else DEMO),true)
+func open_example(political:=false,war:=false,tech:=false) -> bool:
+	var item:=Store._read(TECH if tech else CAMPAIGN if war else (REALMS if political else DEMO),true)
 	if not item.has("snapshot"):
 		_notice("Ejemplo no disponible")
 		return false
@@ -148,7 +149,7 @@ func open_example(political:=false,war:=false) -> bool:
 		return false
 	if not checkpoint(): return false
 	active_id=store.new_id()
-	title="Guerra · Ejemplo" if war else ("Reinos · Ejemplo" if political else "Tres aldeas · Ejemplo")
+	title="Tecnología · Ejemplo" if tech else "Guerra · Ejemplo" if war else ("Reinos · Ejemplo" if political else "Tres aldeas · Ejemplo")
 	game._generate(candidate,item.snapshot.view)
 	game.hint=0.
 	game._sync_visuals(0.)

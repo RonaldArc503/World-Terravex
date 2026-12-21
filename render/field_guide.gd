@@ -93,6 +93,7 @@ func clear():
 	realms_open=false
 	realm_panel.offset=0
 	realm_panel.military=false
+	realm_panel.technology=false
 	routes_open=false
 	selected=null
 	stone=NONE
@@ -384,6 +385,7 @@ func _draw_group():
 		draw_texture_rect_region(camp.art.portrait(p),Rect2(at+Vector2(14,1),Vector2(18,18)),Rect2(6,0,18,18))
 		_text(at+Vector2(36,14),p.first_name,TEXT,11)
 		var label:=p.activity()
+		if p.task==Town.CRAFT and town.tech.order>=0: label="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
 		if p.cargo!=Town.EMPTY and p.task<Town.MIGRATE: label="%d de %s"%[p.load_count,Town.GOODS[p.cargo]]
 		if family_open:
 			var role:=Town.Family.stage(p.age)
@@ -640,7 +642,9 @@ func _draw_details(o:Vector2):
 	_icon(camp.art.portrait(p),o)
 	var age:="%d años"%p.age if p.age!=1 else "1 año"
 	if p.age<1: age="Menos de 1 año"
-	_text(o+Vector2(66,19),"%s  ·  %s  ·  %s"%[p.first_name,age,p.activity()],LEAF,12)
+	var activity:=p.activity()
+	if p.task==Town.CRAFT and town.tech.order>=0: activity="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
+	_text(o+Vector2(66,19),"%s  ·  %s  ·  %s"%[p.first_name,age,activity],LEAF,12)
 	var info:=Town.Family.stage(p.age)+"   ·   Generación "+str(p.generation) if sim.map.version>1 else "Viajes completados  %d"%p.trips
 	if p.trade>=0 and p.age>=18: info=Town.Trades.title(p)+"   ·   "+Town.Trades.rank_name(p)
 	if p.peer>=0: info=("Enseña a " if p.task==Town.TEACH else "Aprende de ")+town.people[p.peer].first_name
@@ -651,6 +655,9 @@ func _draw_details(o:Vector2):
 		if p.task>=Town.MIGRATE: destination=Network.NAMES[sim.routes.origin if p.task==Town.RETURNING else sim.routes.dest]
 		info="%d de %s  →  "%[p.load_count,Town.GOODS[p.cargo]]+destination
 	elif p.task==Town.BUILD: info=town.huts[p.hut].title(p.hut)+" · "+Town.STAGES[town.huts[p.hut].stage+1]
+	if p.task in [Town.MARCH,Town.WITHDRAW] or p.id in sim.routes.campaign.defenders:
+		info=["Sin equipo","Lanza","Coraza","Lanza y coraza"][p.gear]
+		if p.task==Town.MARCH: info+="    ·    1 grano  →  "+Network.NAMES[sim.routes.dest]
 	_text(o+Vector2(66,35),info,GOLD,11)
 	for i in 3:
 		var at:=o+Vector2(66+85*i,52)
