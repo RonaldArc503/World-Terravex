@@ -1,6 +1,6 @@
 extends Control
 
-# One pixel per simulation cell. Keep the textures only while this survey is open.
+# One pixel per simulation cell. Static layers live as long as the valley.
 const Basin=preload("res://world/basin.gd")
 const Town=preload("res://simulation/settlement.gd")
 const Sim=preload("res://simulation/walkers.gd")
@@ -23,7 +23,12 @@ const TEXT:=Color("fff3d2")
 const RECT:=Rect2(18,18,352,352)
 const WATER:=Color("315e88")
 const Territory=preload("res://world/territory.gd")
-var owners:=PackedInt32Array()
+const FRAME_US:=4000
+var source:=0
+var images:Dictionary[int,Image]={}
+var blocks:Array[Rect2i]=[]
+var cursor:=0
+var image:Image
 var model:Sim
 var layers:Dictionary={}
 var origin:=Vector2.ZERO
@@ -37,6 +42,9 @@ func _ready():
 	hide()
 
 func open(sim:Sim,focus:Vector3):
+	if source!=sim.get_instance_id():
+		reset()
+		source=sim.get_instance_id()
 	model=sim
 	eye=Vector2i(roundi(focus.x),roundi(focus.z))
 	pointer=Vector2(-1,-1)
@@ -45,22 +53,69 @@ func open(sim:Sim,focus:Vector3):
 
 func close():
 	hide()
-	layers.clear()
-	owners.clear()
 	model=null
+	blocks.clear()
+	image=null
+
+func reset():
+	close()
+	layers.clear()
+	images.clear()
+	source=0
+
+func _changes() -> Dictionary:
+	if selected==7: return model.eco.atlas_dirty
+	if selected==8: return model.routes.territory.atlas_dirty
+	return {}
 
 func _layer(k:int):
 	selected=posmod(k,LABELS.size())
 	queue_redraw()
-	if layers.has(selected): return
+	blocks.clear()
+	cursor=0
+	image=null
+	var dirty:=_changes()
+	if layers.has(selected) and dirty.is_empty(): return
+	var size_px:=model.nav.area.size
+	var bounds:=Rect2i(Vector2i.ZERO,size_px)
+	var side:=Territory.CHUNK if selected==8 else model.eco.ATLAS_SIDE
+	if images.has(selected):
+		# An edge also shades the neighbouring realm, even across sectors.
+		image=images[selected]
+		for key:Vector2i in dirty:
+			var rect:=Rect2i(key*side,Vector2i.ONE*side)
+			blocks.append((rect.grow(1) if selected==8 else rect).intersection(bounds))
+		layers.erase(selected)
+	else:
+		image=Image.create(size_px.x,size_px.y,false,Image.FORMAT_RGB8)
+		for y in range(0,size_px.y,side):
+			for x in range(0,size_px.x,side):
+				blocks.append(Rect2i(x,y,side,side).intersection(bounds))
+
+# The world stays paused while surveying. Interrupted layers retain their
+# dirty sets until a complete texture can be published.
+func pump():
+	if not image or not model: return
+	var deadline:=Time.get_ticks_usec()+FRAME_US
+	while cursor<blocks.size():
+		_paint(blocks[cursor])
+		cursor+=1
+		if Time.get_ticks_usec()>=deadline:
+			queue_redraw()
+			return
+	images[selected]=image
+	layers[selected]=ImageTexture.create_from_image(image)
+	_changes().clear()
+	image=null
+	queue_redraw()
+
+func _paint(rect:Rect2i):
 	var area:=model.nav.area
 	var m:=model.map
-	var image:=Image.create(area.size.x,area.size.y,false,Image.FORMAT_RGB8)
 	var colors:Array=PALETTES[selected]
 	var eco:=model.eco
-	if selected==8: owners=Territory.survey(model.routes)
-	for y in area.size.y:
-		for x in area.size.x:
+	for y in range(rect.position.y,rect.end.y):
+		for x in range(rect.position.x,rect.end.x):
 			var c:=area.position+Vector2i(x,y)
 			var i:=m.index(c.x,c.y)
 			if m.margin[i]<0.:
@@ -101,11 +156,9 @@ func _layer(k:int):
 			var a:=mini(int(t),1)
 			var color:Color=colors[a]
 			image.set_pixel(x,y,color.lerp(colors[a+1],t-a))
-	layers[selected]=ImageTexture.create_from_image(image)
 
 func _realm(cell:Vector2i) -> int:
-	if owners.is_empty() or not model.nav.area.has_point(cell): return -1
-	var id:=owners[model.nav.index(cell)]
+	var id:=model.routes.territory.at(cell)
 	return model.routes.realms.seats[id].capital if id>=0 else -1
 
 func _cell(pos:Vector2) -> Vector2i:
@@ -164,7 +217,8 @@ func _draw():
 	draw_set_transform(origin)
 	draw_rect(Rect2(0,0,654,388),Color("152929"))
 	draw_rect(Rect2(0,0,654,2),GOLD)
-	draw_texture_rect(layers[selected],RECT,false)
+	if layers.has(selected): draw_texture_rect(layers[selected],RECT,false)
+	else: draw_rect(RECT,Color("203d39"))
 	draw_rect(RECT,Color("c3bc87"),false,1.)
 	var c:=_cell(pointer) if RECT.has_point(pointer) else eye
 	var lot:=""
@@ -190,6 +244,12 @@ func _draw():
 		if selected==8 and camp.number<model.routes.realms.seats.size():
 			ink=camp.culture.livery
 		_text(int(tag.x+4),int(tag.y+11),title,ink,10)
+	if image:
+		var progress:=float(cursor)/maxi(1,blocks.size())
+		draw_rect(Rect2(74,164,240,50),Color("142a29"))
+		_text(91,186,"Trazando el mapa   %d %%"%roundi(100.*progress),GOLD)
+		draw_rect(Rect2(91,198,204,3),Color("43605b"))
+		draw_rect(Rect2(91,198,204*progress,3),GOLD)
 	_text(388,34,"Atlas del valle",GOLD,18)
 	draw_rect(Rect2(572,15,64,27),Color("354f46"))
 	_text(582,33,"Salir  M")
@@ -199,8 +259,9 @@ func _draw():
 		draw_rect(r,Color("39563f") if selected==i or r.has_point(pointer) else Color("1e3432"))
 		_text(398,y+17,str(i+1),GOLD,11)
 		_text(420,y+17,LABELS[i],GOLD if i==selected else TEXT)
-		for j in PALETTES[i].size():
-			draw_rect(Rect2(588+j*10,y+9,9,8),PALETTES[i][j])
+		var count:int=PALETTES[i].size()
+		for j in count:
+			draw_rect(Rect2(628-(count-j)*10,y+9,9,8),PALETTES[i][j])
 	if selected==8:
 		var x:=389
 		for i in model.routes.realms.seats.size():
@@ -224,7 +285,7 @@ func _draw():
 		var cap:=_realm(c)
 		lot="Sin reclamar"
 		if cap>=0:
-			var local:=owners[model.nav.index(c)]
+			var local:=model.routes.territory.at(c)
 			lot=model.routes.realms.title(cap)+" · "+Sim.Routes.Realms.place_name(local)
 	if not lot.is_empty(): _text(389,348,lot,GOLD,11)
 	_text(389,365,"Clic para ir   ·   Rueda para cambiar capa",DIM,11)

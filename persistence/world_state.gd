@@ -58,8 +58,26 @@ static func _id(t:Eco.Plant,ids:Dictionary,plants:Array) -> int:
 	if not t: return -1
 	if not ids.has(t):
 		ids[t]=plants.size()
-		plants.append([t.cell,t.point,t.kind,t.art,t.full_height,t.tint,t.age,t.maturity,t.lifespan,t.fruit,t.produced,t.reserved,t.next_fruit,t.next_seed,t.stage,t.alive])
+		plants.append(t.record())
 	return ids[t]
+
+# These high-volume rows follow PERSON, MEMBER, TRAINING and Army.RECORD.
+# Direct typed reads avoid tens of thousands of reflective lookups per save.
+static func _person(p:Town.Person) -> Array:
+	return [p.id,p.first_name,p.age,p.cell,p.current,p.previous,p.direction,p.path.duplicate(),
+		p.waypoint,p.travel,p.pace,p.appetite,p.thirst,p.energy,p.rate,p.task,p.remaining,p.objective,
+		p.reserved,p.hut,p.cargo,p.load_count,p.meals,p.drinks,p.rests,p.trips,p.work,p.sheltered]
+
+static func _member(p:Town.Person) -> Array:
+	return [p.alive,p.female,p.generation,p.born,p.lifespan,p.partner,p.mother,p.father,
+		p.children.duplicate(),p.home,p.due,p.ready_at,p.style,p.died]
+
+static func _training(p:Town.Person) -> Array:
+	return [p.skill.duplicate(),p.trade,p.teacher,p.peer,p.lessons,p.next_lesson,p.received,p.bequest]
+
+static func _service_row(s:Town.Army.Service) -> Array:
+	return [s.unit,s.army,s.rank,s.xp,s.morale,s.health,s.condition,s.post,s.rounds,s.alert,s.until,
+		s.refuge,s.tool,s.target,s.strike,s.style,s.reaction,s.hit,s.position,s.previous,s.face,s.joined,s.sector]
 
 static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
 	var huts:=[]
@@ -69,13 +87,13 @@ static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
 		var records:=[]
 		if main:
 			for p in s.people:
-				var entry:=_row(p,MEMBER)
+				var entry:=_member(p)
 				if p.birthday>=0: entry.append(p.birthday)
 				records.append(entry)
 		village.family={"version":1,"members":records,"history":_row(s.family,FAMILY),"rng":s.family.rng.state,"extra_seed":s.extra_seed}
 		var training:=[]
 		if main:
-			for p in s.people: training.append(_row(p,TRAINING))
+			for p in s.people: training.append(_training(p))
 		var owners:=PackedInt32Array()
 		for h in s.huts: owners.append(h.owner)
 		village.trades={"version":1,"training":training,"owners":owners,
@@ -91,26 +109,84 @@ static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
 			"fields":crops,"workers":jobs,"buildings":types}
 	return village
 
-static func capture(sim:Sim) -> Dictionary:
+# Keep identity and iteration order identical to a synchronous capture, even
+# when a tree dies and its cell is reused while the checkpoint is in flight.
+class ForestCapture:
+	var eco:Eco
+	var groups:Array=[]
+	var group:=0
+	var index:=0
+	var refs:=[]
+	var ids:={}
+	var rows:=[]
+	var buckets:=[]
+	var order:=PackedInt32Array()
+
+	func start(source:Eco,plants:Array,schedule:Array):
+		assert(not source.freezing)
+		eco=source
+		rows=plants
+		buckets=schedule
+		groups.append(eco.trees.values())
+		for bucket in eco.schedule: groups.append(bucket.duplicate())
+		eco.freezing=true
+
+	func link(row:Array,t:Eco.Plant):
+		if t: refs.append([row,row.size(),t])
+		row.append(-1)
+
+	func identify(t:Eco.Plant) -> int:
+		if not ids.has(t):
+			ids[t]=rows.size()
+			rows.append(eco.frozen[t] if eco.frozen.has(t) else t.record())
+		return ids[t]
+
+	func step(deadline:int) -> bool:
+		while group<groups.size():
+			var trees:Array=groups[group]
+			while index<trees.size():
+				var id:=identify(trees[index])
+				if group>0: order.append(id)
+				index+=1
+				if index%64==0 and Time.get_ticks_usec()>=deadline: return false
+			if group>0:
+				buckets.append(order)
+				order=PackedInt32Array()
+			index=0
+			group+=1
+		for ref in refs: ref[0][ref[1]]=identify(ref[2])
+		eco.freezing=false
+		eco.frozen.clear()
+		return true
+
+static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 	var e:=sim.eco
 	var plants:=[]
 	var ids:={}
 	var buckets:=[]
 	var animals:=[]
-	for t:Eco.Plant in e.trees.values(): _id(t,ids,plants)
-	for bucket in e.schedule:
-		var order:=PackedInt32Array()
-		for t:Eco.Plant in bucket: order.append(_id(t,ids,plants))
-		buckets.append(order)
+	if batch:
+		batch.start(e,plants,buckets)
+	else:
+		for t:Eco.Plant in e.trees.values(): _id(t,ids,plants)
+		for bucket in e.schedule:
+			var order:=PackedInt32Array()
+			for t:Eco.Plant in bucket: order.append(_id(t,ids,plants))
+			buckets.append(order)
 	for a in sim.animals:
-		animals.append([a.cell,a.path.duplicate(),a.waypoint,a.travel,a.appetite,a.energy,a.action,a.until,a.hunger_rate,a.pace,a.target_expires,_id(a.target,ids,plants),_id(a.avoid,ids,plants)])
+		var animal:=[a.cell,a.path.duplicate(),a.waypoint,a.travel,a.appetite,a.energy,a.action,a.until,a.hunger_rate,a.pace,a.target_expires]
+		for t:Eco.Plant in [a.target,a.avoid]:
+			if batch: batch.link(animal,t)
+			else: animal.append(_id(t,ids,plants))
+		animals.append(animal)
 	var village:={}
 	if sim.town:
 		var s:=sim.town
 		var people:=[]
 		for p in s.people:
-			var row:=_row(p,PERSON)
-			row.append(_id(p.plant,ids,plants))
+			var row:=_person(p)
+			if batch: batch.link(row,p.plant)
+			else: row.append(_id(p.plant,ids,plants))
 			people.append(row)
 		village=_capture_town(s,people,true)
 	var data:={"generator":sim.map.version,"seed":sim.map.world_seed,"model":_row(sim,SIMULATION),
@@ -125,7 +201,7 @@ static func capture(sim:Sim) -> Dictionary:
 				if t.pioneer: local.append(true)
 				area.local.append(local)
 				if t!=sim.town: area.villages.append(_capture_town(t,[],false))
-			for p in sim.town.people: area.residents.append(_row(p,RESIDENCE))
+			for p in sim.town.people: area.residents.append([p.village,p.moved_at])
 			area.realms=r.realms.capture()
 			area.campaign={"version":1,"state":_row(r.campaign,CAMPAIGN)}
 			area.technology={"version":1,"villages":[]}
@@ -146,7 +222,7 @@ static func capture(sim:Sim) -> Dictionary:
 					break
 			if r.campaign.active:
 				area.army={"version":1,"people":[],"towns":[],"shots":r.campaign.shots.duplicate(true)}
-				for p in sim.town.people: area.army.people.append(_row(p.service,Town.Army.RECORD))
+				for p in sim.town.people: area.army.people.append(_service_row(p.service))
 				for t in r.towns: area.army.towns.append(_row(t.guard,Town.Army.LEDGER))
 			if r.territory.active: area.territory=r.territory.capture(r)
 			data.region=area
@@ -167,7 +243,7 @@ static func capture(sim:Sim) -> Dictionary:
 
 static func capture_view(game:Node) -> Dictionary:
 	var tree:Eco.Plant=game.guide.selected
-	return {"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
+	var result:={"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
 		"wheel":game.zoom_cursor if game.zoom_point else null,
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
@@ -188,9 +264,12 @@ static func capture_view(game:Node) -> Dictionary:
 		"squad":game.guide.realm_panel.squad,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
+	if game.pending_time>0.: result.pending_time=game.pending_time
+	return result
 
 static func apply_view(game:Node,data:Dictionary):
 	_assign(game,VIEW,data.camera)
+	game.pending_time=data.get("pending_time",0.)
 	game.zoom_point=data.get("wheel")!=null
 	if game.zoom_point: game.zoom_cursor=data.wheel
 	if game.sim.town: game.guide.select_town(data.get("settlement",0))
@@ -227,6 +306,8 @@ static func apply_view(game:Node,data:Dictionary):
 
 static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.has_all(["camera","ui","cover","selection"]): return false
+	var pending=data.get("pending_time",0.)
+	if not pending is float or not is_finite(pending) or pending<0. or pending>.20: return false
 	var c=data.camera
 	var g=data.ui
 	if not c is Array or c.size()!=VIEW.size() or not g is Array or g.size()!=UI.size(): return false
@@ -312,7 +393,7 @@ static func _moving_ok(a,area:Rect2i) -> bool:
 		if not area.has_point(Vector2i(pos)): return false
 	return true
 
-static func restore(data:Dictionary) -> Sim:
+static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 	if not data.has_all(["generator","seed","model","eco","nav","plants","buckets","animals","village","fauna_rng","forest_rng"]): return null
 	if data.generator not in [1,GENERATOR] or not data.seed is int or not data.village is Dictionary: return null
 	if not data.fauna_rng is int or not data.forest_rng is int: return null
@@ -326,7 +407,11 @@ static func restore(data:Dictionary) -> Sim:
 		if not data.has("settings") or not data.settings is Dictionary: return null
 		settings=data.settings
 		if settings!=Basin.Options.normalize(settings): return null
-	var sim:=Sim.new(Basin.new(data.seed,settings,data.generator),count,not data.village.is_empty())
+	# Terrain layers are read-only. Navigation, people, wildlife and resources
+	# always belong to the new simulation, even on a same-seed reload.
+	if not terrain or terrain.version!=data.generator or terrain.world_seed!=data.seed or terrain.settings!=settings:
+		terrain=Basin.new(data.seed,settings,data.generator)
+	var sim:=Sim.new(terrain,count,not data.village.is_empty())
 	var e:=sim.eco
 	var n:=sim.nav
 	var old_blocks:=n.obstacles.duplicate()

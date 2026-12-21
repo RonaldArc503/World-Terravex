@@ -206,7 +206,7 @@ func place(kind:int,c:Vector2i) -> bool:
 
 func _release(a:Animal):
 	if a.target:
-		a.target.reserved-=1
+		eco.reserve(a.target,-1)
 		a.target=null
 
 func _stop(a:Animal,action:int,duration:int):
@@ -248,7 +248,7 @@ func _seek(a:Animal) -> bool:
 		a.avoid=chosen
 		return false
 	a.target=chosen
-	chosen.reserved+=1
+	eco.reserve(chosen,1)
 	a.target_expires=tick+300
 	a.action=SEEK
 	a.path=path

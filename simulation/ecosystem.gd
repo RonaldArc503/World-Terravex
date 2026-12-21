@@ -26,6 +26,9 @@ class Plant:
 	var next_seed:int
 	var stage:=0
 	var alive:=true
+	# Keep in the same order as WorldState.PLANT. All fields are values.
+	func record() -> Array:
+		return [cell,point,kind,art,full_height,tint,age,maturity,lifespan,fruit,produced,reserved,next_fruit,next_seed,stage,alive]
 	func height() -> float:
 		if stage==0: return .38
 		return full_height*(.13+.87*minf(1.,float(age)/maturity))
@@ -64,6 +67,25 @@ var produced:=0
 var lost:=0
 var cut:=0
 var planted:=0
+
+# The minute checkpoint holds a shallow copy of the two traversal orders.
+# A plant touched before its turn must keep its value at that checkpoint.
+var freezing:=false
+var frozen:Dictionary[Plant,Array]={}
+var atlas_dirty:Dictionary[Vector2i,bool]={}
+const ATLAS_SIDE:=16
+
+func preserve(t:Plant):
+	if freezing and not frozen.has(t): frozen[t]=t.record()
+
+func mark_resource(c:Vector2i):
+	atlas_dirty[(c-trails.area.position)/ATLAS_SIDE]=true
+
+func reserve(t:Plant,amount:int):
+	preserve(t)
+	var available:=t.fruit>t.reserved
+	t.reserved+=amount
+	if available!=(t.fruit>t.reserved): mark_resource(t.cell)
 
 func tile(c:Vector2i) -> Vector2i:
 	return Vector2i(floori(float(c.x)/SECTOR),floori(float(c.y)/SECTOR))
@@ -171,6 +193,7 @@ func _add(c:Vector2i,kind:int,initial:=false) -> Plant:
 	tiles[key].append(t)
 	schedule[rng.randi_range(0,9)].append(t)
 	changes[c]=true
+	if t.stage>=2: mark_resource(c)
 	return t
 
 func suitable(c:Vector2i) -> bool:
@@ -215,6 +238,8 @@ func _spread(parent:Plant):
 		return
 
 func _remove(t:Plant):
+	preserve(t)
+	if t.stage>=2: mark_resource(t.cell)
 	t.alive=false
 	stages[t.stage]-=1
 	available_wood-=t.timber()
@@ -239,6 +264,8 @@ func harvest(t:Plant) -> int:
 	if not t or not t.alive: return 0
 	var amount:=t.fruit-t.reserved
 	if amount<=0: return 0
+	preserve(t)
+	mark_resource(t.cell)
 	food-=amount
 	picked+=amount
 	if t.kind==2: seeds+=amount
@@ -254,6 +281,7 @@ func mine(c:Vector2i,worker:=false) -> int:
 	var amount:=stone_yield(c)
 	if worker: quarried+=amount
 	else: stone+=amount
+	mark_resource(c)
 	stone_changes[tile(c)]=true
 	available_stone-=amount
 	stones.erase(c)
@@ -262,6 +290,7 @@ func mine(c:Vector2i,worker:=false) -> int:
 
 func gather(t:Plant,amount:int) -> bool:
 	if not t or not t.alive or amount<=0 or t.reserved<amount or t.fruit<amount: return false
+	preserve(t)
 	t.reserved-=amount
 	t.fruit-=amount
 	foraged+=amount
@@ -271,6 +300,7 @@ func gather(t:Plant,amount:int) -> bool:
 
 func consume(t:Plant) -> bool:
 	if not t or not t.alive or t.reserved<=0 or t.fruit<=0: return false
+	preserve(t)
 	t.reserved-=1
 	t.fruit-=1
 	food-=1
@@ -286,6 +316,7 @@ func advance(tick:int):
 		var t:Plant=bucket[i]
 		var old_wood:=t.timber() if t.stage!=3 else 0
 		if t.alive:
+			if freezing: preserve(t)
 			t.age+=1
 			if t.age>=t.lifespan:
 				deaths+=1
@@ -300,11 +331,13 @@ func advance(tick:int):
 			t.stage=t.phase()
 			stages[t.stage]+=1
 			available_wood+=t.timber()
-			changes[t.cell]=true
+			if old_wood==0 and t.stage==2: mark_resource(t.cell)
+			if t.stage!=0: changes[t.cell]=true
 			continue
 		if not FRUIT[t.kind].is_empty() and t.age>=t.next_fruit:
 			t.next_fruit=t.age+12
 			if t.fruit<CAPACITY:
+				if t.fruit==t.reserved: mark_resource(t.cell)
 				t.fruit+=1
 				t.produced+=1
 				food+=1

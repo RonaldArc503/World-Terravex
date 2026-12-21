@@ -35,10 +35,12 @@ var far:=false
 # Only buildings that changed during the survey need to be built again.
 var detail_meshes:Dictionary[MeshInstance3D,Mesh]={}
 var detail_huts:Array[Vector3i]=[]
+var silhouettes:Dictionary[Vector3i,ArrayMesh]={}
 var detail_gates:Array[int]=[]
 var detail_mill:=-1
 var plots:Array[MeshInstance3D]=[]
 var growth:Array[int]=[]
+var prepared_plots:Dictionary[int,ArrayMesh]={}
 var crops:Array[MultiMesh]=[]
 var painted:=false
 const MASTER=preload("res://render/timber.gdshader")
@@ -98,7 +100,7 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 	else: pool=Vector2(town.eco.map.shoreline(tap.x,tap.y,.61),tap.y)
 	basket=_object(town.point(town.site.store)+Vector3(.27,0,.18))
 	basket.visible=not far
-	path_tex.update(paths)
+	paths_dirty=true
 	if town.number==0 and DisplayServer.get_name()!="headless": battle.sound.build(self)
 	sync(0.,Vector3.RIGHT)
 	# The initial layout has no campaign roster. Apply equipment on the
@@ -149,6 +151,44 @@ func set_far(value:bool):
 	if vessel: vessel.visible=not far
 	if yard: yard.visible=not far
 	for well in wells: well.visible=not far
+
+func _signature(i:int) -> Vector3i:
+	var hut:=town.huts[i]
+	var state:=Vector3i(floori(hut.progress()*16.)+town.culture.style*20,hut.delivered.x,hut.delivered.y)
+	if i==town.granary: state.y=mini(6,ceili(town.grain/7.))
+	elif i==town.depot:
+		state.y=mini(16,ceili(town.stock.x*.5))
+		state.z=mini(12,town.stock.y)
+	return state
+
+func _house(i:int) -> ArrayMesh:
+	var hut:=town.huts[i]
+	if hut.kind==Town.SHELTER: return builder.build(hut,town.eco.map,i,town.culture)
+	return village.structure(hut,i,town)
+
+# Update the retained meshes before crossing the zoom threshold. On a camera
+# jump the normal signature check still rebuilds any outstanding changes.
+func prepare_detail(deadline:int):
+	if not far or detail_meshes.is_empty(): return
+	for i in detail_huts.size():
+		var state:=_signature(i)
+		if state==detail_huts[i]: continue
+		detail_meshes[meshes[i]]=_house(i)
+		detail_huts[i]=state
+		if Time.get_ticks_usec()>=deadline: return
+	for i in plots.size():
+		_prepare_crop(i,town.fields[i])
+		if Time.get_ticks_usec()>=deadline: return
+
+func _prepare_crop(i:int,f:Town.Field) -> int:
+	var level:=floori(f.progress()*7.) if f.stage==Town.Field.GROWING else 0
+	var next:=f.stage*10+level
+	if next!=growth[i]:
+		# Stalks are hidden in the panorama. Keep its soil unchanged too.
+		if growth[i]<0 or growth[i]/10!=f.stage: prepared_plots[i]=village.plot(f)
+		village.stalks(f,crops[i])
+		growth[i]=next
+	return level
 
 func _workshops():
 	var m:=town.mill
@@ -284,6 +324,9 @@ func gates(net,blend:float):
 			var lift:=1.-smoothstep(0.,12.,float(town.tick-start)+blend)
 			grilles[i].position.y=walls[i].position.y+2.28*lift
 
+var paths_dirty:=false
+var screen_camera:Camera3D
+
 func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 	if not town or town.people.is_empty(): return
 	if town.number==0:
@@ -300,10 +343,23 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				vessel.build(town,material)
 			vessel.update(town,blend,settlements)
 		var standing:={}
+		# Orthographic bounds include sprite height, standing offsets and cast shadows.
+		var sides:=Vector2.ZERO
+		var view:=Transform3D.IDENTITY
+		if screen_camera:
+			view=screen_camera.global_transform.affine_inverse()
+			sides=Vector2(get_viewport().get_visible_rect().size.aspect(),1.)*(screen_camera.size*.5)+Vector2(6.,6.)
 		for p in town.living:
 			var figure:=figures[p.id]
+			var reenter:=not figure.visible and not p.sheltered
+			var position3:=p.previous.lerp(p.current,blend)
+			if screen_camera and p.service.joined<0 and p.task!=Town.SAIL:
+				var pt:Vector3=view*position3
+				if absf(pt.x)>sides.x or absf(pt.y)>sides.y:
+					if figure.visible: figure.visible=false
+					continue
 			figure.visible=not p.sheltered
-			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else p.previous.lerp(p.current,blend)
+			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else position3
 			if not p.sheltered and p.task!=Town.SAIL and not p.walking():
 				if p.task==Town.BAKE: figure.position+=Vector3(-.57,0.,.63)
 				elif p.task==Town.GRIND: figure.position+=Vector3(0.,0.,.22)
@@ -314,8 +370,9 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 					var radius:=minf(1.28,.45+.16*sqrt(seat))
 					figure.position+=Vector3(cos(angle),0,sin(angle))*radius
 			var mat:=figure.material_override as ShaderMaterial
-			mat.set_shader_parameter("reverse",p.direction.dot(Vector2(right.x,right.z))<0.)
-			if last_tick!=town.tick or figure.scale==Vector3.ONE:
+			var mirror:=p.direction.dot(Vector2(right.x,right.z))<0.
+			if mat.get_shader_parameter("reverse")!=mirror: mat.set_shader_parameter("reverse",mirror)
+			if last_tick!=town.tick or figure.scale==Vector3.ONE or (screen_camera and reenter):
 				var height:=1.55+.05*(p.id%3)
 				if p.age<3: height=.87
 				elif p.age<18: height=.87+p.age*.036
@@ -324,13 +381,15 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				figure.scale=Vector3.ONE*height
 				var tool:=town.trades.specialty(town,p.task)
 				var tier:=town.tech.era() if tool>=0 and town.trades.knows(p,tool) else 0
-				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier))
+				var sprite:=art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier)
+				if mat.get_shader_parameter("atlas")!=sprite: mat.set_shader_parameter("atlas",sprite)
 	_workshops()
 	if sails and not far: sails.rotation.z=fposmod((town.tick+blend)*.063,TAU)
 	if last_tick==town.tick and livery==town.culture.livery: return
 	last_tick=town.tick
 	if livery!=town.culture.livery:
 		livery=town.culture.livery
+		silhouettes.clear()
 		detail_meshes.clear()
 		signatures.fill(Vector3i(-1,-1,-1))
 		stages.fill(-1)
@@ -352,16 +411,12 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			if _compact(hut): meshes[i].scale=Vector3(.84,.91,.84)
 			signatures.append(Vector3i(-1,-1,-1))
 			_footprint(hut.origin,hut.kind)
-		var signature:=Vector3i(floori(hut.progress()*16.)+town.culture.style*20,hut.delivered.x,hut.delivered.y)
-		if far: signature=Vector3i(80+town.culture.style,hut.stage,0)
-		elif i==town.granary: signature.y=ceili(town.grain/7.)
-		elif i==town.depot:
-			signature.y=town.stock.x
-			signature.z=town.stock.y
+		var signature:=Vector3i(80+town.culture.style,hut.stage,hut.kind) if far else _signature(i)
 		if signature!=signatures[i]:
-			if far: meshes[i].mesh=village.silhouette(hut,town)
-			elif hut.kind==Town.SHELTER: meshes[i].mesh=builder.build(hut,town.eco.map,i,town.culture)
-			else: meshes[i].mesh=village.structure(hut,i,town)
+			if far:
+				if not silhouettes.has(signature): silhouettes[signature]=village.silhouette(hut,town)
+				meshes[i].mesh=silhouettes[signature]
+			else: meshes[i].mesh=_house(i)
 			signatures[i]=signature
 	for i in town.fields.size():
 		var f:=town.fields[i]
@@ -379,12 +434,10 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 		if far:
 			if not plots[i].mesh: plots[i].mesh=village.plot(f)
 			continue
-		var level:=floori(f.progress()*7.) if f.stage==Town.Field.GROWING else 0
-		var next:=f.stage*10+level
-		if next!=growth[i]:
-			if growth[i]<0 or growth[i]/10!=f.stage: plots[i].mesh=village.plot(f)
-			village.stalks(f,crops[i])
-			growth[i]=next
+		var level:=_prepare_crop(i,f)
+		if prepared_plots.has(i):
+			plots[i].mesh=prepared_plots[i]
+			prepared_plots.erase(i)
 		if f.stage==Town.Field.RIPE or level>0:
 			var show_rows:=9
 			if f.worker>=0:
@@ -400,7 +453,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			var at:=c+Vector2i.ONE*town.eco.map.extent
 			paths.set_pixelv(at,Color(town.steps[c]/12.,paths.get_pixelv(at).g,paths.get_pixelv(at).b))
 		town.dirty_steps.clear()
-		path_tex.update(paths)
+		paths_dirty=true
 
 func _footprint(anchor:Vector2i,kind:int):
 	var size:Vector2i=Town.Plan.SIZES[kind]

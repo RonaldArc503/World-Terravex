@@ -51,6 +51,7 @@ func _deck(t,restoring:bool):
 		var f:=float(x-span.x)/(span.y-span.x)
 		n.heights[i]=lerpf(left,right,f)+sin(f*PI)*(high-(left+right)*.5)
 		n.costs[i]=1.
+		n.forget(c)
 		n.grade_at[i]=.12
 		if not restoring: n._join(c)
 		if n.whole: n.whole.set_point_solid(c,false)

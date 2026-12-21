@@ -1,5 +1,15 @@
 # Partidas de Cuenca del Ámbar
 
+## Guardado incremental en la fase 16.3
+
+El autoguardado y F5 durante la partida fijan el estado entre dos grupos de simulación. Se copian la vista, las aldeas, la fauna, los inventarios, la navegación y el orden de los árboles y de sus turnos. El bosque se serializa en lotes en el hilo principal. Si un árbol cambia antes de su turno de copia, se conserva su registro anterior. Dos árboles que han ocupado la misma celda mantienen identidades distintas.
+
+El escritor recibe los valores cuando están completos. La captura pendiente sigue avanzando en pausa y en el Atlas. Al abrir el menú de partidas, cargar otro mundo o salir, el juego espera a que termine. El cierre normal además guarda el instante de salida. Esas operaciones todavía pueden requerir una espera.
+
+Se conserva el formato 1. El campo opcional `view.pending_time` guarda hasta 0,20 s simulados pendientes de recuperación. Las partidas anteriores empiezan sin tiempo pendiente. Las cachés gráficas y de búsquedas se reconstruyen al cargar.
+
+[Validación de sesión](pruebas/rendimiento/save_session.txt) · [Comparación de la captura con el instante original](pruebas/rendimiento/comparacion.txt) · [Mediciones](RENDIMIENTO-16.3.md)
+
 ## Ejército en la fase 16.2
 
 El bloque opcional `region.army` versión 1 guarda el servicio de cada persona, su rango, experiencia, salud, moral, desgaste, destino de evacuación, objetivo, acción en curso y posiciones de combate. Conserva las estadísticas de cada aldea y los proyectiles con salida, destino, tiempo y punto de intercepción. La pantalla de Ejército y su página se guardan en la vista. Los sonidos y partículas se calculan al reproducir la escena.

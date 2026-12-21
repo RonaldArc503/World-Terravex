@@ -163,6 +163,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6h · Caminos y fortificaciones | [Fase 16](MURALLAS.md) con vías compartidas, empalizadas, puertas, defensa de los accesos y reparación autónoma. |
 | 6h · Territorios | [Fase 16.1](TERRITORIOS.md) con ocupación permanente, expansión y pérdida gradual, disputas, mapa 3D y ficha de cada dominio. |
 | 6h · Ejército y defensa civil | [Fase 16.2](EJERCITO.md) con guarniciones, moral, refugios, proyectiles e impactos simulados, sonido y seguimiento individual. |
+| 6i · Rendimiento | [Fase 16.3](RENDIMIENTO-16.3.md) con descarte visual, búsquedas compartidas, recuperación de pasos, Atlas por sectores y guardado incremental. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

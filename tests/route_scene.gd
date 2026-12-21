@@ -35,6 +35,10 @@ func click(at:Vector2):
 func snap(label:String):
 	game.guide.timeout=0.
 	game._process(.75)
+	if game.atlas.visible:
+		for n in 1000:
+			if game.atlas.layers.has(game.atlas.selected): break
+			game.atlas.pump()
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw

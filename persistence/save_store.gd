@@ -12,6 +12,9 @@ var root:String
 var writer:Thread
 var last_error:=""
 var pending:=false
+const States=preload("res://persistence/world_state.gd")
+var prepare:States.ForestCapture
+var staged:Dictionary
 var job_meta:Dictionary={}
 
 func _init(folder:=ROOT):
@@ -96,7 +99,7 @@ static func _write(base:String,metadata:Dictionary,snapshot:Dictionary) -> Strin
 		return "No se pudo confirmar la partida."
 	return ""
 
-func begin(meta:Dictionary,snapshot:Dictionary) -> bool:
+func begin(meta:Dictionary,snapshot:Dictionary,batch:States.ForestCapture=null) -> bool:
 	if pending: return false
 	var base:=_base(meta.id,meta.kind)
 	if FileAccess.file_exists(root):
@@ -107,17 +110,33 @@ func begin(meta:Dictionary,snapshot:Dictionary) -> bool:
 		return false
 	job_meta=meta
 	last_error=""
+	pending=true
+	staged=snapshot
+	prepare=batch
+	return prepare!=null or _launch()
+
+func _launch() -> bool:
+	# Never hand live simulation objects to the writer.
+	prepare=null
 	writer=Thread.new()
-	var err:=writer.start(_write.bind(base,meta,snapshot))
+	var err:=writer.start(_write.bind(_base(job_meta.id,job_meta.kind),job_meta,staged))
+	staged={}
 	if err!=OK:
 		writer=null
+		pending=false
 		last_error="No se pudo iniciar el guardado."
 		return false
-	pending=true
+	return true
+
+func pump() -> bool:
+	if prepare!=null and prepare.step(Time.get_ticks_usec()+1800): return _launch()
 	return true
 
 func finish() -> bool:
 	if not pending: return last_error.is_empty()
+	if prepare!=null:
+		prepare.step(0x7fffffffffffffff)
+		if not _launch(): return false
 	var status=writer.wait_to_finish()
 	writer=null
 	pending=false
@@ -125,7 +144,7 @@ func finish() -> bool:
 	return last_error.is_empty()
 
 func ready() -> bool:
-	return pending and not writer.is_alive()
+	return pending and writer!=null and not writer.is_alive()
 
 func read(id:String,kind:String,full:=true,backup_only:=false) -> Dictionary:
 	var base:=_base(id,kind)

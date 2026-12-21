@@ -41,6 +41,7 @@ var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
 var env:=Environment.new()
 var hud:=Label.new()
+var loading:=preload("res://render/loading.gd").new()
 var focus:=Vector3.ZERO
 var yaw:=.37
 var zoom:=23.0
@@ -57,6 +58,9 @@ var help:=false
 var stats:=false
 var follow:=-1
 var accumulator:=0.0
+var pending_time:=0.
+const SIM_BUDGET_US:=8500
+const MAX_CARRY:=.20
 var population:=60
 var options:=Basin.Options.normalize({})
 var world_seed:=31415
@@ -161,6 +165,7 @@ func _ready():
 	add_child(toolbar)
 	toolbar.visible=capture.is_empty()
 	add_child(atlas)
+	add_child(loading)
 	var playable:=benchmark<=0. and capture.is_empty() and (get_tree().current_scene==self or save_folder!="")
 	var resumed:=false
 	if playable:
@@ -206,8 +211,11 @@ func _notification(what:int):
 func _exit_tree():
 	if saves.enabled: saves.flush()
 
+func loading_stage(label:String,progress:float):
+	if saves.enabled and DisplayServer.get_name()!="headless": loading.stage(label,progress)
+
 func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
-	atlas.close()
+	atlas.reset()
 	left_down=false
 	dragging=false
 	zoom_point=false
@@ -226,15 +234,20 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 		population=sim.animals.size()
 		founders=sim.town!=null
 	else:
+		loading_stage("Generando el valle…",.1)
 		map=Basin.new(world_seed,options)
+		loading_stage("Poblando el mundo…",.29)
 		sim=Walkers.new(map,population,founders)
+	loading_stage("Trazando ríos y relieve…",.48)
 	terrain=Valley.new()
 	add_child(terrain)
 	terrain.build(map,sim.eco)
 	sim.eco.stone_changes.clear()
+	loading_stage("Preparando el bosque…",.73)
 	forest=Forest.new()
 	add_child(forest)
 	forest.populate(map,sim)
+	loading_stage("Levantando las aldeas…",.94)
 	camp=Camp.new()
 	add_child(camp)
 	camps.append(camp)
@@ -245,6 +258,7 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	political_view.bind(self)
 	camp_view=has_camp() and not guide.opened and benchmark==0.
 	accumulator=0.
+	pending_time=0.
 	_light()
 	terrain.turf.set_shader_parameter("trunks",forest.contact_tex)
 	terrain.turf.set_shader_parameter("canopy",ImageTexture.create_from_image(forest.shade))
@@ -257,6 +271,7 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	if candidate:
 		States.apply_view(self,saved_view)
 		_light()
+	loading.finish()
 	build_ms=Time.get_ticks_msec()-start
 	print("Semilla ",world_seed," | árboles ",forest.tree_count," | fauna ",population," | generación ms ",build_ms)
 
@@ -878,18 +893,18 @@ func _view(delta:float):
 		focus+=_pan_units(zoom_cursor)*(old_zoom-zoom)
 	camera.size=zoom
 	if guide.port_open and guide.harbor.tracking:
-		var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
+		var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 		var h:=guide.town.port
 		focus=h.sample(guide.town,h.fraction(blend))+Vector3.UP*.96+Vector3(cos(yaw),0,-sin(yaw))*zoom*.295
 	elif follow>=population:
 		var p:=sim.town.people[follow-population]
-		focus=p.previous.lerp(p.current,(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS)+Vector3.UP*.85
+		focus=p.previous.lerp(p.current,(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS)+Vector3.UP*.85
 		var r:=sim.routes
 		if r.campaign.battle_at>=0 and (p.id in r.party or p.id in r.campaign.defenders):
-			var now:=r.towns[0].tick+(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
+			var now:=r.towns[0].tick+(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 			focus=camp.battle.location(p,now,r.campaign.BATTLE-now+r.campaign.battle_at)+Vector3.UP*.85
 	elif follow>=0:
-		focus=sim.interpolated(follow,accumulator/Walkers.SLICE)+Vector3.UP*.45
+		focus=sim.interpolated(follow,_fraction())+Vector3.UP*.45
 	elif not camp_view:
 		var bound:=maxf(0.,map.extent-2.-zoom*span)
 		focus.x=clampf(focus.x,-bound,bound)
@@ -901,24 +916,37 @@ func _view(delta:float):
 	camera.rotation=Vector3(-.76,yaw,0)
 	camera.position=focus+camera.basis.z*maxf(112.,zoom+45.)
 
+func _fraction() -> float:
+	return 1. if pending_time>0. else accumulator/Walkers.SLICE
+
 func _process(delta:float):
 	if atlas.visible:
-		if saves.enabled and saves.store.ready(): saves.flush(true)
+		atlas.pump()
+		if saves.enabled: saves.pump()
 		return
 	if saves.enabled:
 		if saves.menu.visible: return
 		if saves.skip_frame:
 			delta=0.
 			saves.skip_frame=false
+	sim_us=0
 	if not paused and (not benchmark_army or elapsed>=2.):
 		var revision:=guide.town.revision if has_camp() else 0
 		visual_time+=delta
-		accumulator+=minf(delta,.25)*guide.speed
+		accumulator+=pending_time+minf(delta,.25)*guide.speed
+		pending_time=0.
 		while accumulator>=Walkers.SLICE:
+			# Yield before another village update, never inside one. Carry the
+			# exact remainder, and force catch-up if the queue starts growing.
+			if sim.phase==0 and sim_us>=SIM_BUDGET_US and accumulator<=MAX_CARRY:
+				pending_time=accumulator
+				accumulator=0.
+				break
 			var start:=Time.get_ticks_usec()
 			sim.advance_slice()
-			sim_us=Time.get_ticks_usec()-start
-			if benchmark>0. and elapsed>=2.: tick_samples.append(sim_us*.001)
+			var cost:=Time.get_ticks_usec()-start
+			sim_us+=cost
+			if benchmark>0. and elapsed>=2.: tick_samples.append(cost*.001)
 			accumulator-=Walkers.SLICE
 		if guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and camps.size()<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
@@ -947,15 +975,28 @@ func _sync_visuals(delta:float):
 	if sun.shadow_enabled==distant:
 		sun.shadow_enabled=not distant
 		env.ssao_enabled=not distant
-	for local in camps: local.set_far(distant)
+	for local in camps:
+		local.screen_camera=camera
+		local.set_far(distant)
 	for key in sim.eco.stone_changes: terrain.draw_stones(key)
 	sim.eco.stone_changes.clear()
 	forest.sync_plants()
-	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
+	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
-	for local in camps: local.gates(sim.routes,blend)
+	var upload:=false
+	for local in camps:
+		local.gates(sim.routes,blend)
+		if local.paths_dirty:
+			upload=true
+			local.paths_dirty=false
+	if upload: camp.path_tex.update(camp.paths)
+	if distant and (zoom<115. or target_zoom<=68.):
+		var deadline:=Time.get_ticks_usec()+1500
+		for local in camps:
+			local.prepare_detail(deadline)
+			if Time.get_ticks_usec()>=deadline: break
 	camp.battle.sync(camp,sim.routes,camera.basis.x,blend,not paused and sim.routes.campaign.battle_at>=0 and focus.distance_to(_arena())<zoom*1.35)
 	if guide.hut_id>=0:
 		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
@@ -965,8 +1006,8 @@ func _sync_visuals(delta:float):
 		forest.track(0,focus-Vector3(cos(yaw),0.,-sin(yaw))*target_zoom*.295,2.1)
 	else: forest.track(follow,focus)
 	camp.material.set_shader_parameter("tracked",focus if follow>=0 else Vector3(0,-100,0))
-	forest.update_fauna(sim,accumulator/Walkers.SLICE,camera.basis.x)
-	guide.update_view(delta,follow,accumulator/Walkers.SLICE)
+	forest.update_fauna(sim,_fraction(),camera.basis.x)
+	guide.update_view(delta,follow,_fraction())
 	toolbar.refresh(paused,guide.speed)
 	var lines:=PackedStringArray()
 	if paused: lines.append("En pausa")
@@ -985,7 +1026,7 @@ func _sync_visuals(delta:float):
 		lines.append("I · tecnología    Z · cultura    F12 · culturas    0 · río    9 · navegación")
 		lines.append("Godot Engine   godotengine.org/license")
 	if stats:
-		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nGrupo %.2f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
+		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nSim. %.2f ms   Cola %.0f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,pending_time*1000.,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
 	hud.text="\n".join(lines)
 	if not capture.is_empty():
 		capture_frame+=1

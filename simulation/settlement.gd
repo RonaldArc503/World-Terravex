@@ -311,7 +311,7 @@ func _release(p:Person):
 	if p.task==CRAFT:
 		trades.crafter=-1
 		tech.order=-1
-	if p.task==PICK and p.plant: p.plant.reserved-=p.reserved
+	if p.task==PICK and p.plant: eco.reserve(p.plant,-p.reserved)
 	if p.task==EAT:
 		if p.reserved==1: port.held-=1
 		elif p.reserved==2: mill.held-=1
@@ -333,6 +333,22 @@ func _release(p:Person):
 	p.remaining=0
 	if p.cargo==EMPTY: p.hut=-1
 
+# A claim, fruit or a change of maturity can make the original search succeed.
+# Always recheck candidates and rerun the exact scoring pass when one is available.
+func _previously_empty(key:Vector4i,good:int) -> bool:
+	var data=nav.failed_lookups.get(key)
+	if not data: return false
+	for c:Vector2i in data[1]:
+		if claims.has(c): continue
+		if good==STONE:
+			if eco.stones.has(c): return false
+		else:
+			var tree:Eco.Plant=eco.trees.get(c)
+			if not tree: continue
+			if good==FRUIT and tree.fruit>tree.reserved: return false
+			if good==WOOD and tree.stage>=2 and Eco.FRUIT[tree.kind].is_empty(): return false
+	return true
+
 func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 	# Consider accessible work positions on the four sides of each source.
 	var dest:=site.store if good==FRUIT else huts[site_id].door
@@ -352,8 +368,13 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 	# a detour of hundreds of steps, longer than the lifetime of the tree.
 	var timber_for_settlers:=good==WOOD and specialty==EMPTY and completed>=9 and stock.x<11 and living.size()>=16
 	if good==WOOD and depot>=0 and (timber_for_settlers or living.size()>family.beds(self)): budget=4000
-	while i<pending.size() and i<budget:
+	var key:=Vector4i(start.x,start.y,budget,good)
+	var cached:=_previously_empty(key,good)
+	var box:=Rect2i(start,Vector2i.ONE)
+	var edge:={}
+	while not cached and i<pending.size() and i<budget:
 		var pos:=pending[i]
+		box=box.expand(pos)
 		if chosen!=Site.NONE and i>45: break
 		i+=1
 		for dir:Vector2i in Eco.NEAR:
@@ -363,7 +384,9 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 				pending.append(c)
 				seen[c]=true
 				continue
-			if claims.has(c) or absf(nav.heights[nav.index(c)]-nav.heights[nav.index(pos)])>1.1: continue
+			if absf(nav.heights[nav.index(c)]-nav.heights[nav.index(pos)])>1.1: continue
+			if (eco.stones.has(c) if good==STONE else eco.trees.has(c)): edge[c]=true
+			if claims.has(c): continue
 			var yield_amount:=0
 			if good==STONE:
 				if not eco.stones.has(c): continue
@@ -382,6 +405,9 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 				score=cost
 				chosen=c
 				stand=pos
+	if not cached and chosen==Site.NONE:
+		if nav.failed_lookups.size()>=128: nav.failed_lookups.clear()
+		nav.failed_lookups[key]=[box.grow(2),edge.keys()]
 	# A village can exhaust nearby quarries before it can send pioneers or
 	# house new residents. Distant sources still require a worker and a trip.
 	if chosen==Site.NONE and good!=FRUIT and depot>=0:
@@ -420,7 +446,7 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 		p.plant=eco.trees[chosen]
 		if good==FRUIT:
 			p.reserved=mini(3,p.plant.fruit-p.plant.reserved)
-			p.plant.reserved+=p.reserved
+			eco.reserve(p.plant,p.reserved)
 		else: p.reserved=p.plant.timber()
 	return true
 

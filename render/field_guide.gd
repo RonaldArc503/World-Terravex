@@ -280,7 +280,7 @@ func click(screen:Vector2) -> int:
 	if town:
 		for local in sim.routes.towns:
 			for p in local.living:
-				if camp.far or p.sheltered or not camp.figures.has(p.id): continue
+				if camp.far or p.sheltered or not camp.figures.has(p.id) or not camp.figures[p.id].visible: continue
 				var pos:=camp.figures[p.id].position+Vector3.UP*camp.figures[p.id].scale.y*.52
 				var diff:=camera.unproject_position(pos)-screen
 				if absf(diff.x)<maxf(5.,px*.46) and absf(diff.y)<maxf(6.,px*.9):

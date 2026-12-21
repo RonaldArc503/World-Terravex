@@ -22,6 +22,7 @@ var marked:=PackedByteArray()
 var costs:=PackedByteArray()
 var paved_count:=0
 var steps:=PackedInt32Array()
+var atlas_dirty:Dictionary[Vector2i,bool]={}
 var dirty:Dictionary[Vector2i,bool]={}
 var occupied:Dictionary[int,bool]={}
 var edges:Dictionary[int,bool]={}
@@ -83,7 +84,9 @@ func _enqueue(k:int):
 	pending.append(k)
 
 func _touch(k:int):
-	dirty[Vector2i(k%width,k/width)/CHUNK]=true
+	var sector:=Vector2i(k%width,k/width)/CHUNK
+	dirty[sector]=true
+	atlas_dirty[sector]=true
 
 func _edge(k:int):
 	if field[k]>0:

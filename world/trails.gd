@@ -74,7 +74,16 @@ func walkable(c:Vector2i) -> bool:
 func site(c:Vector2i) -> bool:
 	return walkable(c) and occupied[index(c)]==0 and not clearings.has(c) and not streets.has(c)
 
+# Only unsuccessful searches. A trunk, building or bridge can change BFS order.
+var failed_lookups:Dictionary[Vector4i,Array]={}
+
+func forget(c:Vector2i):
+	if failed_lookups.is_empty(): return
+	for k in failed_lookups.keys():
+		if failed_lookups[k][0].has_point(c): failed_lookups.erase(k)
+
 func block(c:Vector2i,solid:bool):
+	forget(c)
 	if solid:
 		obstacles[c]=true
 		if regions[index(c)]!=0: _split(c)

@@ -1,0 +1,45 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Guardado en vuelo
+OK · Rechaza proyectil contra neutral
+OK · Rechaza soldado convertido en civil
+OK · Rechaza moral fuera de rango
+OK · Fin de hostilidades sin proyectiles
+OK · Profesión, armadura y arma después de la campaña
+OK · Reanudación idéntica y recursos conservados
+OK · Golpes, ascensos y tregua
+OK · Queda una guarnición en origen
+OK · Refugios y menores evacuados
+OK · Defensa temporal con herramientas, heridas y repliegue
+Vecinos resguardados 13 · menores 6 · defensa espontánea { 217: 7, 255: 7 } · civiles heridos true · retirada true · ascensos 7
+Aldea 0 · prácticas 6 · reparaciones 0 · agitación 15 · víctimas civiles 0
+Aldea 1 · prácticas 26 · reparaciones 0 · agitación 0 · víctimas civiles 0
+Aldea 2 · prácticas 16 · reparaciones 0 · agitación 0 · víctimas civiles 0
+Aldea 3 · prácticas 1 · reparaciones 0 · agitación 0 · víctimas civiles 0
+OK · Aldea aliada acepta evacuación al agotar plazas
+OK · Prioridad al defensor frente a un civil más cerca
+OK · Civil expuesto cuando cede la defensa
+OK · Sin daño al soltar la cuerda
+OK · Daño al civil al llegar el proyectil
+OK · Rastrillo intercepta la flecha
+OK · Sin daño tras el obstáculo
+OK · Herido grave se retira
+OK · Defensa civil · Azadón
+OK · Defensa civil · Martillo
+OK · Defensa civil · Hacha
+OK · Defensa civil · Pico
+OK · Defensa civil · Pala
+OK · Defensa civil · Piedra
+OK · Defensa civil · Hoz
+OK · Defensa civil · Martillo
+OK · Defensa civil · Hacha
+OK · Defensa civil · Pico
+OK · Defensa civil · Pala
+OK · Defensa civil · Palo
+OK · Ocho variantes de defensa improvisada
+OK · El entrenamiento tiene límite y el oficio civil queda en reserva
+OK · Ascenso con la misma dotación · Caballero
+OK · Ascenso con la misma dotación · Comandante
+OK · Ascenso con la misma dotación · General
+OK · Mantenimiento sin sustituir equipo
+EJÉRCITO | errores 0

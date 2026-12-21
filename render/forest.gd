@@ -28,10 +28,12 @@ class Grove:
 	var ids:Dictionary[Vector2i,int]={}
 	var plants:Array[Eco.Plant]=[]
 	var art_id:int
+	var stages:=PackedByteArray()
 
 	func write(index:int):
 		var t:=plants[index]
 		var h:=t.height()
+		stages[index]=t.stage
 		var scale:=Vector3(.77*h,h,.77*h)
 		mesh.set_instance_transform(index,Transform3D(Basis.from_scale(scale),t.point))
 		mesh.set_instance_color(index,t.tint)
@@ -45,6 +47,7 @@ class Grove:
 			return
 		ids[t.cell]=plants.size()
 		plants.append(t)
+		stages.append(0)
 		if plants.size()>mesh.instance_count:
 			mesh.instance_count*=2
 			for i in plants.size(): write(i)
@@ -55,6 +58,7 @@ class Grove:
 	func take(c:Vector2i):
 		var i:=ids[c]
 		var last:Eco.Plant=plants.pop_back()
+		stages.resize(plants.size())
 		ids.erase(c)
 		if i<plants.size():
 			plants[i]=last
@@ -256,11 +260,19 @@ func _sector(map:Basin,x0:float,z0:float):
 
 func sync_plants():
 	if eco.changes.is_empty(): return
+	var upload:=false
 	for c in eco.changes:
 		var t:Eco.Plant=eco.trees.get(c)
-		_crown(c,t)
 		var id:=-1 if not t else (23 if t.stage==0 else t.art)
 		var batch:Grove=slots.get(c)
+		if batch and batch.art_id==id and t.stage==3:
+			var index:=batch.ids[c]
+			if batch.plants[index]==t and batch.stages[index]==3:
+				# Only the fruit counter changed. Neither crowns nor contact shadows use it.
+				batch.mesh.set_instance_custom_data(index,Color(t.fruit/5.,0.,0.,1.))
+				continue
+		_crown(c,t)
+		upload=true
 		if batch and batch.art_id!=id:
 			batch.take(c)
 			slots.erase(c)
@@ -280,7 +292,7 @@ func sync_plants():
 		batch.put(t)
 	tree_count=eco.trees.size()
 	eco.changes.clear()
-	contact_tex.update(contact)
+	if upload: contact_tex.update(contact)
 
 func toggle_cover():
 	hidden=!hidden

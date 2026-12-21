@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.3 · Rendimiento, autoguardado y Atlas
+
+- Los aldeanos que salen de cámara siguen viviendo, trabajando y combatiendo. El juego omite actualizaciones visuales fuera del encuadre y comparte las búsquedas de recursos agotados. Se conservan la resolución, las sombras, los efectos y el crecimiento de la población.
+- **Atlas** muestra el avance al preparar cada mapa. Puedes cambiar de capa o salir mientras se dibuja. Al volver a abrirlo se reutilizan las capas del valle y se actualizan las zonas que han cambiado.
+- El autoguardado conserva el instante en que se cumplieron 60 segundos activos. La preparación del bosque continúa durante varios fotogramas. **F3** muestra el tiempo de simulación del fotograma y los milisegundos simulados pendientes.
+
+[Mediciones y pruebas de la fase 16.3](docs/RENDIMIENTO-16.3.md) · [Cómo se guarda una partida](docs/PARTIDAS.md)
+
 ## Fase 16.2 · Ejército permanente y defensa civil
 
 ![Soldados de Sauceda y su equipo individual](docs/pruebas/ejercito/ejercito.png)
@@ -118,7 +126,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 

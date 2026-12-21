@@ -89,9 +89,17 @@ func _run():
 	game.guide.timeout=0.
 	game._process(0.)
 	await snap("antes")
+	var clean_view:=States.capture_view(game)
+	var queued_view:=clean_view.duplicate(true)
+	queued_view.pending_time=.08
+	States.apply_view(game,queued_view)
+	verify(States.valid_view(queued_view,game.sim) and game.pending_time==.08 and States.capture_view(game)==queued_view,"Tiempo pendiente al recargar")
+	queued_view.pending_time=INF
+	verify(not States.valid_view(queued_view,game.sim),"Rechazo de una cola inválida")
+	States.apply_view(game,clean_view)
 	var manual:=state()
 	key(KEY_F5)
-	verify(store.pending and session.flush(),"F5 y escritura en segundo plano")
+	verify(store.pending and store.prepare!=null and session.flush(),"F5 y escritura en segundo plano")
 	var entry:=store.read(home,"manual")
 	if not entry.has("snapshot"):
 		print("Error de escritura ",store.last_error," ",entry.get("error",""))
@@ -209,8 +217,11 @@ func _run():
 	key(KEY_M)
 	game._process(.25)
 	verify(game.atlas.visible and state()==prior,"El atlas pausa simulación y cámara")
-	for layer in 8:
+	for layer in 9:
 		key(KEY_1+layer)
+		for n in 1000:
+			if game.atlas.layers.has(layer): break
+			game.atlas.pump()
 		verify(game.atlas.selected==layer and game.atlas.layers.has(layer),"Capa "+str(layer+1))
 		if layer in [0,1,4,5,7]: await snap("atlas-"+str(layer+1))
 	var event:=InputEventMouseButton.new()
