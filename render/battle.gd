@@ -17,40 +17,57 @@ var sparks:Dictionary[int,float]={}
 var dust:Dictionary[int,float]={}
 var fighters:=PackedInt32Array()
 var last:=-1
+var formation:=preload("res://render/formation.gd").new()
+var individual:=PackedInt32Array()
+
+func point(camp,id:int) -> Vector3:
+	if formation.positions.has(id): return formation.positions[id]
+	return camp.figures[id].position
 
 # New columns already walked to the engagement. Only the old staged battle
 # and archers climbing to the parapet need a separate approach animation.
-static func _weight(p,now:float,remaining:float) -> float:
-	var s=p.service
+static func _weight(p:Town.Person,now:float,remaining:float) -> float:
+	var s:=p.service
 	if is_inf(remaining) and s.position.y<p.current.y+2.: return 1.
 	return smoothstep(0.,APPROACH,now-s.joined)*smoothstep(0.,Combat.RETREAT,remaining)
 
-static func location(p,now:float,remaining:float) -> Vector3:
-	var s=p.service
+static func location(p:Town.Person,now:float,remaining:float) -> Vector3:
+	var s:=p.service
 	var pos:Vector3=p.previous.lerp(p.current,fposmod(now,1.))
 	if s.joined<0: return pos
 	return pos.lerp(s.previous.lerp(s.position,fposmod(now,1.)),_weight(p,now,remaining))
 
 func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bool):
 	var s:=p.service
-	var figure:MeshInstance3D=camp.figures[p.id]
-	var mat:=figure.material_override as ShaderMaterial
+	var grouped:=formation.active and formation.grouped[p.id]!=0
+	var mat:ShaderMaterial
+	var figure:MeshInstance3D
+	var pos:=Vector3.ZERO
+	if not grouped:
+		individual.append(p.id)
+		figure=camp.figures[p.id]
+		mat=figure.material_override
+		pos=figure.position
+	var flip:=s.face.dot(right)<0.
+	var collapse:=0.
+	var strength:=0.
+	var sample:=0
 	var age:=now-s.strike
 	var hit:=now-s.hit
 	var contact:int=Combat.CONTACT[s.style]
-	var front:=_weight(p,now,remaining)
+	var front:=1. if is_inf(remaining) and s.position.y<p.current.y+2. else _weight(p,now,remaining)
 	var attacking:bool=age>=0. and age<Combat.RECOVER[s.style] and s.alert!=Army.DOWN
 	var action:=s.style if attacking else 8
 	var frame:=0
 	var lean:=0.
 	if s.joined>=0:
-		figure.position=figure.position.lerp(s.previous.lerp(s.position,fposmod(now,1.)),front)
-		mat.set_shader_parameter("reverse",s.face.dot(right)<0.)
-		mat.set_shader_parameter("front",front)
+		var at:=s.previous.lerp(s.position,fposmod(now,1.))
+		if grouped and front<1.: pos=p.previous.lerp(p.current,fposmod(now,1.))
+		pos=at if front==1. else pos.lerp(at,front)
 		if s.alert==Army.DOWN:
-			var collapse:=smoothstep(0.,5.,hit)
-			mat.set_shader_parameter("fall",collapse)
-			figure.visible=hit<14.
+			if grouped and hit>=14.: return
+			collapse=smoothstep(0.,5.,hit)
+			if not grouped: figure.visible=hit<14.
 		elif attacking:
 			if s.style==Combat.BOW:
 				frame=0 if age<1.7 else (1 if age<4. else (2 if age<contact else 3))
@@ -59,13 +76,13 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 				frame=1 if age<contact-1. else (2 if age<contact+1.5 else 3)
 				var swing:=smoothstep(contact-2.,contact,age)*(1.-smoothstep(contact+.5,contact+4.,age))
 				lean=swing*.2-.065
-				figure.position+=s.face*(swing*(.68 if action==Combat.THRUST else .47)-.08)
+				pos+=s.face*(swing*(.68 if action==Combat.THRUST else .47)-.08)
 				if swing>.68: dust[p.id]=swing
 		if s.position.distance_squared_to(s.previous)>.001:
 			dust[p.id]=fposmod((now+p.id)*.21,1.)
-			figure.position.y+=absf(sin(now*.68+p.id))*.06
+			pos.y+=absf(sin(now*.68+p.id))*.06
 		if hit<FLASH:
-			if s.reaction in [Combat.BLOCK,Combat.PARRY]:
+			if s.reaction==Combat.BLOCK or s.reaction==Combat.PARRY:
 				action=6 if s.reaction==Combat.BLOCK else 5
 				frame=0
 				sparks[p.id]=hit
@@ -73,23 +90,31 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 				action=7
 				dust[p.id]=hit/FLASH
 			lean=-.15*(1.-hit/FLASH)
-		var sample:=0
-		if action in [5,6,7]: sample=clampi(roundi(5.+hit),0,9)
+		if action>=5 and action<=7: sample=clampi(roundi(5.+hit),0,9)
 		elif attacking:
 			# Frame five is the physical contact/release, frame nine the return to guard.
 			sample=clampi(floori(5.*age/contact) if age<contact else 5+floori(5.*(age-contact)/(Combat.RECOVER[s.style]-contact)),0,9)
 			if action==Combat.CUT and (s.strike+p.id)%2==0: action=9
-			if action<3 and s.strike-s.hit in range(1,7): action=10
+			if action<3 and s.strike>s.hit and s.strike-s.hit<7: action=10
 		elif dust.has(p.id): sample=1+(int(now+p.id)%4)
 		if hit<FLASH and action==8: action=7; sample=clampi(roundi(5.+hit),0,9)
 		lean+=float(Rig.CLIPS[action][sample][0])*.026
-		mat.set_shader_parameter("lean",lean*(-1. if s.face.dot(right)<0. else 1.))
-		mat.set_shader_parameter("atlas",camp.art.combat(p,sample,action))
-	if hit<FLASH and s.reaction in [Combat.HURT,Combat.PIERCE]:
+		if flip: lean=-lean
+		if not grouped:
+			mat.set_shader_parameter("reverse",flip)
+			mat.set_shader_parameter("front",front)
+			mat.set_shader_parameter("fall",collapse)
+			mat.set_shader_parameter("lean",lean)
+			mat.set_shader_parameter("atlas",camp.art.combat(p,sample,action))
+	if hit<FLASH and (s.reaction==Combat.HURT or s.reaction==Combat.PIERCE):
 		hits[p.id]=hit
-		var strength:=1.-smoothstep(.85,FLASH,hit)
+		strength=1.-smoothstep(.85,FLASH,hit)
+		pos-=s.face*.14*strength
+	if grouped:
+		formation.draw(p,pos,flip,front,action,sample,lean,collapse,strength)
+	else:
 		mat.set_shader_parameter("impact",strength)
-		figure.position-=s.face*.14*strength
+		figure.position=pos
 	if not audible: return
 	if last<s.hit:
 		if s.reaction==Combat.PARRY: sound.cue(Sound.CLANG,p.id)
@@ -107,10 +132,11 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 	if dust.has(p.id) and (int(now)+p.id)%6==0: sound.cue(Sound.STEP,p.id)
 
 func sync(camp,net,right:Vector3,blend:float,listen:bool,focus:=Vector3.ZERO,radius:=INF):
-	for id in fighters:
+	for id in individual:
 		if not camp.figures.has(id): continue
 		var mat:ShaderMaterial=camp.figures[id].material_override
 		for name in ["front","impact","lean","fall"]: mat.set_shader_parameter(name,0.)
+	individual.clear()
 	fighters.clear()
 	hits.clear()
 	sparks.clear()
@@ -118,6 +144,7 @@ func sync(camp,net,right:Vector3,blend:float,listen:bool,focus:=Vector3.ZERO,rad
 	stones.clear()
 	dust.clear()
 	if camp.far or (net.campaign.battle_at<0 and net.strategy.fronts.is_empty()):
+		formation.finish()
 		last=-1
 		return
 	var tick:int=camp.town.tick
@@ -132,6 +159,7 @@ func sync(camp,net,right:Vector3,blend:float,listen:bool,focus:=Vector3.ZERO,rad
 		var near:bool=audible and focus.distance_to(center)<radius
 		if near and f.phase==net.strategy.SIEGE and tick/20!=last/20: sound.cue(Sound.BREACH,f.dest)
 		_front(camp,net.strategy.Theatre.new(net,f),right,now,near)
+	formation.finish()
 	last=tick
 
 func _front(camp,net,right:Vector3,now:float,audible:bool):
@@ -139,8 +167,9 @@ func _front(camp,net,right:Vector3,now:float,audible:bool):
 	if net.campaign is Dictionary: remaining=INF
 	var ids:Array=net.party.duplicate()
 	for id in net.campaign.defenders: ids.append(id)
-	for p in net.towns[net.dest].living:
-		if not p.service.unit and (p.service.joined>=0 or now-p.service.hit<FLASH): ids.append(p.id)
+	if not net.campaign is Dictionary or is_same(net.network.strategy.siege(net.dest),net.campaign):
+		for p:Town.Person in net.towns[net.dest].living:
+			if not p.service.unit and (p.service.joined>=0 or now-p.service.hit<FLASH): ids.append(p.id)
 	for id in ids:
 		var p:Town.Person=camp.town.people[id]
 		if p.service.joined<0 and now-p.service.hit>=FLASH: continue
@@ -179,15 +208,29 @@ func draw(g):
 		var at:Vector2=g.camera.unproject_position(pos).round()
 		g.draw_rect(Rect2(at-Vector2(2,2),Vector2(5,5)),Color("452f24"))
 		g.draw_rect(Rect2(at-Vector2.ONE,Vector2(3,3)),Color("ced4c7"))
-	for id in dust:
-		var c:Vector2=g.camera.unproject_position(g.camp.figures[id].position)
-		var phase:=dust[id]
-		for k in 3:
-			var offset:=Vector2(k-1.,-.36)*(phase*9.+3.)*scale
-			g.draw_rect(Rect2((c+offset).round(),Vector2(3,2)*scale),Color(.95,.77,.48,.54*(1.-phase)))
+	if not dust.is_empty():
+		var points:=PackedVector2Array()
+		var inks:=PackedColorArray()
+		points.resize(dust.size()*6)
+		inks.resize(dust.size()*3)
+		var idx:=0
+		var camera:Camera3D=g.camera
+		var span:=Vector2(3.*scale,0.)
+		for id in dust:
+			var c:=camera.unproject_position(point(g.camp,id))
+			var phase:=dust[id]
+			var color:=Color(.95,.77,.48,.54*(1.-phase))
+			for k in 3:
+				var offset:=Vector2(k-1.,-.36)*(phase*9.+3.)*scale
+				var start:=(c+offset).round()+Vector2(0,scale)
+				points[2*idx]=start
+				points[2*idx+1]=start+span
+				inks[idx]=color
+				idx+=1
+		g.draw_multiline_colors(points,inks,2.*scale)
 	for id in fighters:
 		if not hits.has(id) and not sparks.has(id): continue
-		var c:Vector2=g.camera.unproject_position(g.camp.figures[id].position+Vector3.UP*.94)
+		var c:Vector2=g.camera.unproject_position(point(g.camp,id)+Vector3.UP*.94)
 		var block:=sparks.has(id)
 		var u:float=(sparks[id] if block else hits[id])/FLASH
 		for k in 5:

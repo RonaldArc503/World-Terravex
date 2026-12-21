@@ -30,6 +30,21 @@ var active:=false
 var n:Trails
 var width:int
 var updates:=0
+# Military possession overlays civil land. Farms and their influence survive liberation.
+var control:Dictionary[int,int]={}
+var disputed:Dictionary[int,bool]={}
+
+func flag(k:int) -> int:
+	var i:=owner(k)
+	return control.get(k,crowns[i]) if i>=0 else -1
+
+func claim(k:int,cap:int,contested_cell:bool):
+	if control.get(k,-1)==cap and disputed.has(k)==contested_cell: return
+	if cap<0: control.erase(k)
+	else: control[k]=cap
+	if contested_cell: disputed[k]=true
+	else: disputed.erase(k)
+	_touch(k)
 
 static func survey(net) -> PackedInt32Array:
 	var grid=net.territory
@@ -60,6 +75,7 @@ func zone(c:Vector2i) -> int:
 	return Use.OUTSKIRTS if (field[k]>>16)<24 else field[k]&7
 
 func contested(k:int,net) -> bool:
+	if disputed.has(k): return true
 	if not edges.has(k): return false
 	var id:=owner(k)
 	for d in [1,-1,width,-width]:
@@ -102,6 +118,8 @@ func _write(k:int,code:int):
 	field[k]=code
 	var id:=owner(k)
 	if old==id: return
+	control.erase(k)
+	disputed.erase(k)
 	if old>=0: sizes[old]-=1
 	if id>=0:
 		sizes[id]+=1

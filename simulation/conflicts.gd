@@ -153,9 +153,9 @@ func transfer(net,w:Dictionary,b:int,winner:int):
 			if b not in [k.x,k.y]: continue
 			var other:=k.y if k.x==b else k.x
 			var original:int=enemies[k]
-			if successor>=0 and other!=winner:
+			if successor>=0:
 				declare(net,successor,other,"Continuidad de la corona",original)
 			peace(net,k.x,k.y,"Rendición total" if successor<0 else "Caída de la capital")
-	else:
+	elif w.fatigue.get(winner,0)>=75:
 		peace(net,loser,winner,"Objetivo territorial alcanzado")
 	r.sync(net.towns)

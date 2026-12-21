@@ -31,7 +31,14 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	var w:=84 if political else ceili(g.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x)+18
 	if crown: w+=14
 	if war: w+=22
+	var front:Dictionary=g.sim.routes.strategy.districts.get(id,{})
+	var progress:bool=front.get("pct",0)>0
 	var h:=23 if political else 19
+	var head:=h
+	if progress:
+		w=maxi(w,128)
+		h+=32
+		tint=g.sim.routes.territory.colors[cap].lightened(.23)
 	var pos:=(at-Vector2(w*.5,h+maxf(12.,minf(94.,1050./g.camera.size)))).round()
 	if pinned: pos=Vector2(at.x-w*.5,46).round()
 	elif pos.y<43: pos.y=43
@@ -65,7 +72,25 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 			g.draw_rect(Rect2(pos+Vector2(i+8,12-high),Vector2(1,high)),g.GOLD)
 		g.draw_rect(Rect2(pos+Vector2(8,13),Vector2(9,1)),g.GOLD)
 	g._text(pos+Vector2(25 if political else (23 if crown else 9),15 if political else 14),name,tint,11)
-	if war: _swords(g,pos+Vector2(w-11,h/2))
+	if war: _swords(g,pos+Vector2(w-11,head/2))
+	if progress:
+		var ink:Color=g.sim.routes.territory.colors[front.leading]
+		var y:=pos.y+head
+		var trend:int=front.change
+		var state:="Recuperación" if trend<0 else ("Invasión" if trend>0 else "Defensa")
+		var text:="Conquista %d %%"%front.pct
+		var light:=ink.lightened(.36)
+		g._text(Vector2(pos.x+8,y+10),text,g.TEXT,10)
+		var mark:=Vector2(pos.x+w-12,y+6)
+		var dir:=1 if trend>=0 else -1
+		if trend==0:
+			g.draw_line(mark-Vector2(4,0),mark+Vector2(4,0),light,2.)
+		else:
+			g.draw_line(mark+Vector2(-4,2*dir),mark+Vector2(0,-2*dir),light,2.)
+			g.draw_line(mark+Vector2(4,2*dir),mark+Vector2(0,-2*dir),light,2.)
+		g.draw_rect(Rect2(pos.x+7,y+14,w-14,3),tint)
+		g.draw_rect(Rect2(pos.x+7,y+14,roundf((w-14)*front.pct*.01),3),ink)
+		g._text(Vector2(pos.x+8,y+28),state+" · "+Realms.place_name(front.leading),light,9)
 
 # When the plaza leaves the frame at close zoom, identify the visible
 # neighbourhood from its actual buildings, not the last town selected.
@@ -97,6 +122,19 @@ func draw(g):
 	elif g.camp_open or g.opened: limit.x-=208
 	if g.followed>=0 or g.hut_id>=0 or g.field_id>=0: limit.y-=54
 	var points:Dictionary[int,Vector2]={}
+	for id in net.strategy.districts:
+		var d:Dictionary=net.strategy.districts[id]
+		if d.pct<=0: continue
+		for i in d.posts.size():
+			var flag:int=d.holders[i]
+			if flag<0 and not d.contested[i]: continue
+			var p:Vector2=g.camera.unproject_position(net.towns[id].point(d.posts[i])).round()
+			if not Rect2(Vector2(4,43),limit-Vector2(8,48)).has_point(p): continue
+			var color:=Color("ffcb6b") if d.contested[i] else net.territory.colors[flag]
+			g.draw_line(p,p-Vector2(0,14),g.INK,2.)
+			g.draw_rect(Rect2(p-Vector2(0,14),Vector2(10,7)),g.INK)
+			g.draw_rect(Rect2(p+Vector2(1,-13),Vector2(8,5)),color)
+			if d.contested[i]: g.draw_line(p+Vector2(1,-8),p+Vector2(8,-13),g.INK,2.)
 	for t in net.towns:
 		if t.site.store==t.Site.NONE: continue
 		var at:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()

@@ -1,4 +1,5 @@
 extends RefCounted
+const Town=preload("res://simulation/settlement.gd")
 
 const Army=preload("res://simulation/garrison.gd")
 const NONE:=Vector2i(-1,-1)
@@ -81,7 +82,7 @@ static func _escape(net,t,p,danger:Vector2i,used:Dictionary):
 
 static func _exposed(t,p) -> bool:
 	if p.service.unit or p.id in t.port.crew or p.task in [t.SAIL,t.SHIPWRIGHT]: return false
-	if p.service.alert in [Army.RESIST,Army.DOWN,Army.RALLY]: return false
+	if p.service.alert in [Army.RESIST,Army.DOWN,Army.RALLY,Army.SURRENDER]: return false
 	return not p.booked or p.task in [t.ENGINEER,t.GRIND,t.BAKE,t.RAISE]
 
 static func _alarm(net,t,p,c:Vector2i,used:Dictionary,defense:int) -> bool:
@@ -97,6 +98,11 @@ static func _alarm(net,t,p,c:Vector2i,used:Dictionary,defense:int) -> bool:
 			family=true
 			break
 	var brave:=hash(Vector2i(p.id,t.eco.map.world_seed))%100
+	if net.campaign is Dictionary and s.alert==Army.CALM and p.age>=18 and not family and brave>=77 and p.cell.distance_squared_to(c)<26:
+		Army.interrupt(t,p)
+		s.reset()
+		s.alert=Army.SURRENDER
+		return false
 	if defense<5 and s.alert==Army.CALM and p.age>=18 and p.age<65 and p.energy>.2 and not p.due and s.health>55 and brave<(45 if family else 24):
 		Army.interrupt(t,p)
 		s.alert=Army.RESIST
@@ -114,7 +120,7 @@ static func _alarm(net,t,p,c:Vector2i,used:Dictionary,defense:int) -> bool:
 static func reservations(net) -> Dictionary:
 	var used:={}
 	for host in net.towns:
-		for p in host.living:
+		for p:Town.Person in host.living:
 			var slot:Vector2i=p.service.refuge
 			if slot!=NONE: used[slot]=used.get(slot,0)+1
 	return used
@@ -138,31 +144,36 @@ static func rehouse(net,host):
 static func update(net):
 	var war=net.campaign
 	if net.mode!=net.WAR or net.leg!=net.OUT: return
-	var t=net.towns[net.dest]
+	var t:Town=net.towns[net.dest]
 	if t.tick%3!=0 and war.battle_at!=t.tick: return
 	var used:=reservations(net)
 	var defense:=0
 	var subjects:=[]
 	for p in t.living:
 		if p.service.alert==Army.RESIST: defense+=1
-		if _exposed(t,p): subjects.append(p)
+		if not p.service.unit and _exposed(t,p): subjects.append(p)
+	if subjects.is_empty(): return
 	# Check just the invading column, never every individual in the world.
 	var threats:Array[Vector2i]=[]
+	var occupied:Dictionary[Vector2i,bool]={}
 	for id in net.party:
-		var enemy=t.people[id]
-		var s=enemy.service
-		if s.alert in [Army.RALLY,Army.DOWN]: continue
+		var enemy:=t.people[id]
+		var s:=enemy.service
+		if s.alert==Army.RALLY or s.alert==Army.DOWN: continue
 		var cell:Vector2i=enemy.cell
 		if s.alert==Army.ENGAGE: cell=Vector2i(roundi(s.position.x),roundi(s.position.z))
-		if cell not in threats: threats.append(cell)
+		if not occupied.has(cell):
+			occupied[cell]=true
+			threats.append(cell)
 	if threats.is_empty(): return
 	for minors in [true,false]:
-		for p in subjects:
+		for p:Town.Person in subjects:
 			if (p.age<18)!=minors: continue
 			var nearest:=145
+			var origin:=p.cell
 			var danger:=Vector2i.ZERO
 			for cell in threats:
-				var d:int=p.cell.distance_squared_to(cell)
+				var d:=origin.distance_squared_to(cell)
 				if d<nearest:
 					danger=cell
 					nearest=d

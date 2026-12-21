@@ -503,6 +503,7 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 		if data.get("region",{}).has("territory"):
 			if not net.territory.restore(net,data.region.territory): return null
 		else: net.territory.start(net)
+		if not net.strategy.restore_districts(net): return null
 	sim.rng.state=data.fauna_rng
 	e.rng.state=data.forest_rng
 	return sim

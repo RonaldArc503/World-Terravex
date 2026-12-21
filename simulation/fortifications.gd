@@ -357,7 +357,7 @@ func valid(t,net,used:Dictionary) -> bool:
 		var edge:int=net.road(f.get("origin",net.origin),t.number)
 		if edge<0 or edge>=net.roads.size() or gates[alarm].level==0: return false
 		if f.is_empty() and net.leg==net.OUT and gates[alarm].damaged: return false
-		if not net.roads[edge].has(Vector2(gates[alarm].cell)): return false
+		if f.is_empty() and not net.roads[edge].has(Vector2(gates[alarm].cell)): return false
 	return true
 
 # Rebuild the shared surface only after the road coordinates have passed
@@ -365,7 +365,7 @@ func valid(t,net,used:Dictionary) -> bool:
 func restore_roads(t,net) -> bool:
 	if alarm>=0:
 		var front:Dictionary=net.strategy.siege(t.number)
-		if (not front.is_empty() and front.phase!=net.strategy.OCCUPY) or (front.is_empty() and net.leg==net.OUT): shut(t.nav)
+		if (not front.is_empty() and not gates[alarm].damaged) or (front.is_empty() and net.leg==net.OUT): shut(t.nav)
 	var all:=sections.duplicate()
 	if job==ROAD: all.append(section)
 	for k in all:

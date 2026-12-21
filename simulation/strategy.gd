@@ -2,6 +2,9 @@ extends "res://simulation/conflicts.gd"
 
 const Combat=preload("res://simulation/skirmish.gd")
 const Army=Town.Army
+const Invasion=preload("res://simulation/invasion.gd")
+var districts:Dictionary={}
+var counters:Dictionary={}
 enum {ASSEMBLE, MARCH, BATTLE, SIEGE, OCCUPY, RETURN}
 const PHASE:=["Reunión","Marcha","Combate","Asedio","Ocupación","Retirada"]
 var timings:=Vector3i.ZERO # Microseconds, diagnostic only.
@@ -22,6 +25,8 @@ class Theatre:
 	var campaign:Dictionary
 	var party:Array
 	var network
+	var coalition:=false
+	var orders:Dictionary={}
 	func _init(net,f):
 		network=net
 		towns=net.towns
@@ -35,6 +40,8 @@ class Theatre:
 		return network.road(a,b)
 
 func siege(i:int) -> Dictionary:
+	for f in fronts:
+		if f.dest==i and f.battle_at>=0: return f
 	for f in fronts:
 		if f.dest==i and f.phase!=RETURN: return f
 	return {}
@@ -77,7 +84,9 @@ func mobilize(net,i:int,j:int,quota:int) -> bool:
 	var y:int=net.realms.seats[j].capital
 	var k:Vector2i=net.realms.pair(x,y)
 	var edge:int=net.road(i,j)
-	if edge<0 or not enemies.has(k) or siege(j) or a.lodge<0 or b.lodge<0: return false
+	if edge<0 or not enemies.has(k) or a.lodge<0 or b.lodge<0: return false
+	for column in fronts:
+		if column.origin==i and column.dest==j: return false
 	var ids:Array=net.campaign.recruits(a,mini(quota,_food(a)))
 	if ids.size()<2: return false
 	var w:Dictionary=wars[enemies[k]]
@@ -111,21 +120,27 @@ func _march(net,f:Dictionary):
 	if f.origin>f.dest: path.reverse()
 	var approach:=path.duplicate()
 	approach.reverse()
-	b.works.close_road(approach,a.tick)
-	if b.works.alarm>=0:
+	var first:=true
+	for other in fronts:
+		if other.dest==f.dest and not is_same(f,other) and other.phase not in [ASSEMBLE,RETURN]: first=false
+	if first: b.works.close_road(approach,a.tick)
+	if b.works.alarm>=0 and not b.works.gates[b.works.alarm].damaged:
 		var gate:Vector2i=b.works.gates[b.works.alarm].cell
 		var stop:=path.find(Vector2(gate))
 		if stop>=2: path=path.slice(0,stop-1)
 		b.works.shut(b.nav)
 		Town.Evac.rehouse(net,b)
-	b.guard.roster(b,net,true)
-	f.defenders=net.campaign.recruits(b,b.living.size())
-	_call(b,f.defenders,f)
+	if first:
+		b.guard.roster(b,net,true)
+		f.defenders=net.campaign.recruits(b,b.living.size())
+		_call(b,f.defenders,f)
 	wars[f.war].mustered+=f.defenders.size()
 	net.uses[edge]+=f.party.size()
+	var prefixes:Dictionary[Vector2i,PackedVector2Array]={}
 	for idx in f.party.size():
 		var p:=a.people[f.party[idx]]
-		var prefix:=a.nav.expedition(p.cell,Vector2i(path[0]))
+		if not prefixes.has(p.cell): prefixes[p.cell]=a.nav.expedition(p.cell,Vector2i(path[0]))
+		var prefix:=prefixes[p.cell]
 		if prefix.is_empty():
 			withdraw(net,f,"Camino cortado")
 			return
@@ -175,27 +190,49 @@ func withdraw(net,f:Dictionary,reason:String):
 	var w:Dictionary=wars[f.war]
 	var a:Town=net.towns[f.origin]
 	var b:Town=net.towns[f.dest]
+	var replacement:Dictionary={}
+	for other in fronts:
+		if other.dest!=f.dest or is_same(other,f) or other.phase in [RETURN,ASSEMBLE]: continue
+		replacement=other
+		if other.battle_at>=0: break
+	if replacement.get("battle_at",-1)>=0:
+		replacement.defenders.append_array(f.defenders)
+		for id in f.defenders: deployed[id]=replacement
+		f.defenders=[]
+		for shot in f.shots:
+			if shot[0] not in f.party and shot[1] not in f.party: replacement.shots.append(shot)
+		for other in fronts:
+			if other.dest==f.dest and not is_same(f,other):
+				other.shots=other.shots.filter(func(shot): return shot[0] not in f.party and shot[1] not in f.party)
+	if replacement.get("battle_at",-1)<0 and districts.has(f.dest):
+		Invasion.paint(net,f.dest,districts[f.dest],true)
+		districts.erase(f.dest)
 	f.shots.clear()
+	f.control=0
 	f.battle_at=-1
 	var before:=a.living.size()+b.living.size()
 	for id in f.defenders: _demob(net,b,b.people[id],w)
 	f.defenders=[]
-	for p in b.living.duplicate():
-		if not p.service.unit and p.service.alert: _demob(net,b,p,w)
-	for id in f.party.duplicate():
+	if replacement.get("battle_at",-1)<0:
+		for p in b.living.duplicate():
+			if not p.service.unit and p.service.alert: _demob(net,b,p,w)
+	var returning:Array[int]=[]
+	var routes:Dictionary[Vector2i,PackedVector2Array]={}
+	for id in f.party:
 		var p:=a.people[id]
 		_demob(net,a,p,w)
-		if not p.alive or f.phase==ASSEMBLE or not a._plan(p,Town.WITHDRAW,a.site.store,0):
-			f.party.erase(id)
-			continue
+		if not p.alive or f.phase==ASSEMBLE: continue
+		if not a._plan(p,Town.WITHDRAW,a.site.store,0,routes): continue
+		returning.append(id)
 		p.booked=true
 		deployed[id]=f
+	f.party=returning
 	var lost:=before-a.living.size()-b.living.size()
 	if lost:
 		for t in [a,b]: t.family.house(t)
 		net.realms.sync(net.towns)
 	_event(net,w,"%s · %s · bajas %d"%[Realms.place_name(f.dest),reason,lost])
-	if b.works.alarm>=0:
+	if b.works.alarm>=0 and replacement.is_empty():
 		var g:Dictionary=b.works.gates[b.works.alarm]
 		for j in range(-1,2): b.nav.barred.erase(g.cell+b.works.side(g)*j)
 		b.works.alarm=-1
@@ -205,10 +242,13 @@ func withdraw(net,f:Dictionary,reason:String):
 	if f.party.is_empty(): fronts.erase(f)
 	net.protect_roads(false)
 
-func _reinforce(net,f:Dictionary,b:Town):
+func _reinforce(net,f:Dictionary,b:Town,incoming:int):
 	# Local relief must physically reach the defensive line before taking part.
-	if f.party.size()<=f.defenders.size(): return
-	var relief:Array=net.campaign.recruits(b,f.party.size()-f.defenders.size())
+	var standing:=0
+	for id in f.defenders:
+		if b.people[id].service.health>=32: standing+=1
+	if incoming<=standing: return
+	var relief:Array=net.campaign.recruits(b,incoming-standing)
 	if relief.is_empty(): return
 	_call(b,relief,f)
 	f.defenders.append_array(relief)
@@ -216,98 +256,84 @@ func _reinforce(net,f:Dictionary,b:Town):
 	wars[f.war].mustered+=relief.size()
 	_event(net,wars[f.war],"%s envía refuerzos · %d"%[Realms.place_name(f.dest),relief.size()])
 
-func _strength(t,ids:Array) -> int:
+func _strength(t:Town,ids:Array) -> int:
 	var total:=0
 	for id in ids:
-		var p=t.people[id]
-		var s=p.service
+		var p:=t.people[id]
+		var s:=p.service
 		if p.walking() or s.joined<0 or s.alert in [Army.DOWN,Army.RALLY] or s.health<23: continue
 		total+=1+int(s.health*.045+s.morale*.04+s.rank+p.energy*2.)+int((p.gear&13)>0)*2
 	return total
 
-func _assault(net,f:Dictionary,elapsed:int):
-	var a:Town=net.towns[f.origin]
-	var b:Town=net.towns[f.dest]
-	var w:Dictionary=wars[f.war]
-	var attack:=_strength(a,f.party)
-	var guard:=_strength(b,f.defenders)
-	var defense:=guard
-	for p in b.living:
-		if p.service.alert==Army.RESIST: defense+=3
-	for i in b.wards.towers.size():
-		if guard and b.damage.available(b.Damage.TOWER,i): defense+=4
-	if f.phase!=OCCUPY and b.works.alarm>=0 and b.damage.available(b.Damage.GATE,b.works.alarm):
-		defense+=b.works.strength(f.defenders.size())
-	if attack<5 or (elapsed>=80 and attack*2<defense):
-		withdraw(net,f,"Repliegue por pérdidas")
-		return
-	if f.phase==BATTLE:
-		w.battles+=1
-		f.round+=1
-		if attack<=defense:
-			withdraw(net,f,"Resistencia victoriosa")
+func _battle(net,f:Dictionary):
+	var t:Town=net.towns[f.dest]
+	var columns:=[]
+	for other in fronts:
+		if other.dest==f.dest and other.battle_at>=0: columns.append(other)
+	if columns.is_empty() or not is_same(columns[0],f): return
+	var field:=Theatre.new(net,f)
+	if columns.size()>1:
+		field.party=f.party.duplicate()
+		for other in columns.slice(1):
+			field.party.append_array(other.party)
+			if not other.defenders.is_empty():
+				f.defenders.append_array(other.defenders)
+				for id in other.defenders: deployed[id]=f
+				other.defenders=[]
+			for shot in other.shots: f.shots.append(shot)
+			other.shots.clear()
+			if other.crown!=f.crown: field.coalition=true
+	for other in fronts:
+		if other.dest==f.dest and other.phase==MARCH and not other.defenders.is_empty():
+			f.defenders.append_array(other.defenders)
+			for id in other.defenders: deployed[id]=f
+			other.defenders=[]
+	if not districts.has(t.number): districts[t.number]=Invasion.plan(t)
+	var d:Dictionary=districts[t.number]
+	field.orders=d.orders
+	f.autonomy=net.campaign.autonomy
+	var elapsed:int=t.tick-f.battle_at
+	Town.Evac.update(field)
+	if elapsed%90==0: _reinforce(net,f,t,field.party.size())
+	Combat.advance(field,elapsed)
+	if d.last>=0 and t.tick-d.last<Invasion.PERIOD: return
+	var winner:=Invasion.evaluate(net,t,d,columns,f)
+	if winner>=0:
+		for column in columns:
+			if column.crown!=winner: continue
+			var war:Dictionary=wars[column.war]
+			_event(net,war,"%s · Conquista 100 %% · %s"%[Realms.place_name(t.number),"rendición" if d.yielded else "plaza asegurada"])
+			transfer(net,war,t.number,winner)
 			return
-		if guard>0 and attack<guard*2:
-			# A new engagement, not the end of the war.
-			if _food(a)<f.party.size() or f.round>=3:
-				withdraw(net,f,"Reorganización")
-				return
-			for id in f.party: _serve(a,a.people[id])
-			f.spent+=f.party.size()
-			f.battle_at=a.tick
-			f.since=a.tick
-			return
-		_stage(f,SIEGE,a.tick)
-		_event(net,w,"Cede la resistencia en "+Realms.place_name(b.number))
-	elif f.phase==SIEGE:
-		if b.works.alarm>=0:
-			var gate:=Vector2i(b.Damage.GATE,b.works.alarm)
-			b.damage.strike(b,gate,12+attack/3,false)
-			if b.damage.available(gate.x,gate.y): return
-			b.works.impact(true,attack,defense)
-			w.damage+=1
-		for id in f.defenders:
-			var s=b.people[id].service
-			if s.health>0:
-				s.alert=Army.RALLY
-				s.target=-1
-				s.strike=-100
-		f.shots.clear()
-		if b.works.alarm>=0:
-			var door:Dictionary=b.works.gates[b.works.alarm]
-			for j in range(-1,2): b.nav.barred.erase(door.cell+b.works.side(door)*j)
-		_stage(f,OCCUPY,a.tick)
-		_event(net,w,"Capitulación de "+Realms.place_name(b.number))
-	else:
-		if attack<=defense or (elapsed>=100 and _food(a)==0):
-			withdraw(net,f,"Ocupación sin apoyo")
-			return
-		f.control=mini(100,f.control+clampi((attack-defense)/3,9,25))
-		if f.control>=100:
-			transfer(net,w,f.dest,f.crown)
-
-func _occupy(net,f:Dictionary,elapsed:int):
-	var b:Town=net.towns[f.dest]
-	for id in f.party+f.defenders:
-		var p:=b.people[id]
-		var s:=p.service
-		if p.walking() or s.alert==Army.DOWN: continue
-		var holding:=p.village!=b.number
-		if s.joined<0:
-			s.joined=b.tick
-			s.position=p.current
-		s.alert=Army.ENGAGE if holding else Army.RALLY
-		s.previous=s.position
-		s.strike=-100
-		s.target=-1
-		var post:=b.site.store if holding or b.wards.yard==b.Site.NONE else b.wards.yard
-		var angle:float=TAU*(id%12)/12.+(elapsed/50)*.52
-		var c:=post+Vector2i((Vector2.from_angle(angle)*(3.+id%3)).round())
-		if not b.nav.walkable(c): c=post
-		var goal:=b.point(c)
-		if goal.distance_squared_to(s.position)>.4:
-			s.face=(goal-s.position).normalized()
-			Combat._approach(b,p,goal,.16)
+	var guard:=_strength(t,f.defenders)
+	for column in columns:
+		var war:Dictionary=wars[column.war]
+		var age:int=t.tick-column.battle_at
+		var force:=_strength(t,column.party)
+		var marching:=false
+		if force==0:
+			for id in column.party:
+				if t.people[id].walking(): marching=true; break
+		if marching: continue
+		if not column.round:
+			war.battles+=1
+			column.round=1
+		var closed:bool=t.works.alarm>=0 and not t.works.gates[t.works.alarm].damaged
+		var phase:=SIEGE if closed else (OCCUPY if guard==0 else BATTLE)
+		if phase!=column.phase: _stage(column,phase,t.tick)
+		var home:Town=net.towns[column.origin]
+		if age>=column.BATTLE*column.round:
+			if _food(home)>=column.party.size():
+				for id in column.party: _serve(home,t.people[id])
+				column.spent+=column.party.size()
+				column.round+=1
+			elif column.control<50: force=0
+			else: column.round+=1
+		if force==0 or (age>=80 and guard>force*2 and d.pct<45):
+			if guard>0 and not counters.has(t.number):
+				counters[t.number]=[column.origin,t.tick+45,t.tick+YEAR]
+				_event(net,war,Realms.place_name(t.number)+" prepara la contraofensiva")
+			withdraw(net,column,"Defensa victoriosa")
 
 func _tick(net,f:Dictionary):
 	var a:Town=net.towns[f.origin]
@@ -317,7 +343,7 @@ func _tick(net,f:Dictionary):
 		if not enemies.has(f.pair) or net.realms.seats[f.origin].capital!=f.crown or net.realms.pair(f.crown,net.realms.seats[f.dest].capital)!=f.pair:
 			withdraw(net,f,"Cambio político")
 			return
-		if f.phase!=ASSEMBLE: Town.Evac.update(Theatre.new(net,f))
+		if f.phase==MARCH: Town.Evac.update(Theatre.new(net,f))
 	if f.phase in [ASSEMBLE,MARCH,RETURN]:
 		var arrived:=0
 		for id in f.party:
@@ -347,23 +373,7 @@ func _tick(net,f:Dictionary):
 			f.battle_at=a.tick
 			_event(net,wars[f.war],"Batalla de "+Realms.place_name(f.dest))
 		return
-	if f.phase==BATTLE:
-		if elapsed<f.BATTLE:
-			if elapsed==90: _reinforce(net,f,b)
-			f.autonomy=net.campaign.autonomy
-			Combat.advance(Theatre.new(net,f),elapsed)
-			if elapsed%50==0 and b.damage.raid(b,f.party.size()):
-				wars[f.war].damage+=1
-				Town.Evac.rehouse(net,b)
-			return
-		f.shots.clear()
-	elif f.phase==SIEGE:
-		Combat.advance(Theatre.new(net,f),a.tick-f.battle_at)
-		if elapsed%20!=0: return
-	elif f.phase==OCCUPY:
-		_occupy(net,f,elapsed)
-		if elapsed%20!=0: return
-	_assault(net,f,elapsed)
+	_battle(net,f)
 
 # One assessment per settlement, shared by all diplomatic and military decisions.
 func _assess(net) -> Array:
@@ -451,6 +461,9 @@ func _council(net,info:Array):
 		elif maxi(w.fatigue[k.x],w.fatigue[k.y])>=75: peace(net,k.x,k.y,"Retirada negociada")
 
 func _orders(net,info:Array):
+	for i in counters.keys():
+		var order:Array=counters[i]
+		if net.towns[i].tick>order[2] or not enemies.has(net.realms.pair(info[i].cap,info[order[0]].cap)): counters.erase(i)
 	var assigned:={}
 	for f in fronts: assigned[Vector2i(f.origin,f.dest)]=true
 	for i in info.size():
@@ -461,11 +474,14 @@ func _orders(net,info:Array):
 		for j in info.size():
 			var b:Dictionary=info[j]
 			var pair:Vector2i=net.realms.pair(a.cap,b.cap)
-			if not enemies.has(pair) or b.busy or net.road(i,j)<0 or assigned.has(Vector2i(i,j)): continue
+			if not enemies.has(pair) or net.road(i,j)<0 or assigned.has(Vector2i(i,j)): continue
 			var w:Dictionary=wars[enemies[pair]]
 			var cost:float=net.towns[i].site.store.distance_to(net.towns[j].site.store)*.035
 			cost+=b.force*.7+b.walls*.42+w.fatigue[a.cap]*.025
-			if w.attacks[pair]==a.cap: cost-=3.
+			if counters.has(i) and counters[i][0]==j:
+				if net.towns[i].tick<counters[i][1]: continue
+				cost-=30.
+			elif w.attacks[pair]==a.cap: cost-=3.
 			elif a.force<=b.force and w.battles==0: continue
 			choices.append([cost,j])
 		choices.sort_custom(func(x,y): return x[0]<y[0])
@@ -477,6 +493,9 @@ func _orders(net,info:Array):
 			var quota:=left/count
 			var j:int=option[1]
 			if mobilize(net,i,j,quota):
+				if counters.has(i) and counters[i][0]==j:
+					_event(net,wars[enemies[net.realms.pair(a.cap,info[j].cap)]],"Contraofensiva de "+Realms.place_name(i))
+					counters.erase(i)
 				info[j].busy=true
 				left-=quota
 				count-=1
@@ -491,10 +510,13 @@ func advance(net):
 	var middle:=Time.get_ticks_usec()
 	var combat:=0
 	var shots:=0
+	var processed:Dictionary[int,bool]={}
 	for f in fronts.duplicate():
 		if f not in fronts: continue
-		_tick(net,f)
-		if f.phase==BATTLE:
+		if f.battle_at<0 or not processed.has(f.dest):
+			if f.battle_at>=0: processed[f.dest]=true
+			_tick(net,f)
+		if f.battle_at>=0:
 			combat+=f.party.size()+f.defenders.size()
 			shots+=f.shots.size()
 	for t in net.towns:
@@ -509,6 +531,8 @@ func capture(net) -> Dictionary:
 	var data:={"version":1,"serial":serial,"wars":wars,"archive":archive,"treaties":treaties,
 		"occupations":occupations,"chronicle":chronicle,"fronts":fronts,"towns":[]}
 	for t in net.towns: data.towns.append([t.damage.sites,t.damage.spent,t.damage.repaired])
+	if not districts.is_empty(): data.districts=districts
+	if not counters.is_empty(): data.counters=counters
 	var copy:=data.duplicate(true)
 	for f in copy.fronts: f.erase("autonomy")
 	return copy
@@ -586,7 +610,7 @@ func restore(net,data) -> bool:
 		if not ids.has(f.war) or f.BATTLE!=200 or f.control<0 or f.control>100: return false
 		if mini(f.origin,f.dest)<0 or maxi(f.origin,f.dest)>=n or net.road(f.origin,f.dest)<0: return false
 		if f.phase!=RETURN:
-			if siege(f.dest) or enemies.get(f.pair)!=f.war or f.crown!=net.realms.seats[f.origin].capital: return false
+			if enemies.get(f.pair)!=f.war or f.crown!=net.realms.seats[f.origin].capital: return false
 			if net.realms.pair(f.crown,net.realms.seats[f.dest].capital)!=f.pair: return false
 		if (f.battle_at>=0)!=(f.phase in [BATTLE,SIEGE,OCCUPY]) or f.battle_at>tick: return false
 		if not f.get("party") is Array or f.party.is_empty() or not f.get("defenders") is Array or not f.get("shots") is Array: return false
@@ -602,20 +626,41 @@ func restore(net,data) -> bool:
 				p.booked=true
 				deployed[id]=f
 		for shot in f.shots:
-			if f.phase not in [BATTLE,SIEGE] or not shot is Array or shot.size()!=8: return false
+			if f.phase not in [BATTLE,SIEGE,OCCUPY] or not shot is Array or shot.size()!=8: return false
 			for j in [0,1,4,5,7]:
 				if not shot[j] is int: return false
 			for j in [0,1]:
 				if shot[j]<0 or shot[j]>=people.size() or not people[shot[j]].alive: return false
 				if not shot[j+2] is Vector3 or not shot[j+2].is_finite(): return false
-			if shot[4]<f.battle_at or shot[4]>tick or shot[5]<3 or shot[5]>6: return false
+			if shot[4]<mini(f.battle_at,tick-6) or shot[4]>tick or shot[5]<3 or shot[5]>6: return false
 			if not shot[6] is float or not is_finite(shot[6]) or shot[6]<=0 or shot[6]>1 or shot[7] not in [3,4]: return false
 			var x=people[shot[0]]
 			var y=people[shot[1]]
-			if x.village==y.village or x.village not in [f.origin,f.dest] or y.village not in [f.origin,f.dest]: return false
-			if not sides.has(x.id if x.village==f.origin else y.id): return false
+			if x.village==y.village: return false
+			for p in [x,y]:
+				if p.village==f.dest or sides.has(p.id): continue
+				var involved:=false
+				for other in data.fronts:
+					if other is Dictionary and other.get("dest")==f.dest and other.get("party") is Array and p.id in other.party: involved=true
+				if not involved: return false
 		f.autonomy=net.campaign.autonomy
 		fronts.append(f)
+	if not data.get("districts",{}) is Dictionary or not data.get("counters",{}) is Dictionary: return false
+	districts=data.get("districts",{}).duplicate(true)
+	counters=data.get("counters",{}).duplicate(true)
+	for i in counters:
+		var row=counters[i]
+		if not i is int or i<0 or i>=n or not row is Array or row.size()!=3: return false
+		for v in row:
+			if not v is int or v<0: return false
+		if row[0]>=n or row[1]>row[2]: return false
+	return true
+
+func restore_districts(net) -> bool:
+	for i in districts:
+		if not i is int or i<0 or i>=net.realms.seats.size() or siege(i).get("battle_at",-1)<0: return false
+		if not districts[i] is Dictionary or not Invasion.valid(net.towns[i],districts[i],net.realms.seats.size()): return false
+		Invasion.paint(net,i,districts[i])
 	return true
 
 func engaged(p) -> bool:

@@ -1,4 +1,5 @@
 extends RefCounted
+const Town=preload("res://simulation/settlement.gd")
 
 const Site=preload("res://world/settlement_site.gd")
 const NONE=Site.NONE
@@ -22,16 +23,21 @@ var practice:=0
 func materials() -> Vector2i:
 	return WELL*wells.size()+TOWER*towers.size()+(YARD if yard!=NONE else Vector2i.ZERO)
 
-func prepare(t,net):
+func prepare(t:Town,net):
 	arrivals.clear()
 	practice=0
 	soldiers.clear()
 	if net.mode==net.WAR:
 		if t.number==net.origin: soldiers=PackedInt32Array(net.party)
 		elif t.number==net.dest: soldiers=net.campaign.defenders.duplicate()
-	for p in t.living:
-		if p.task==t.TRAIN: practice+=1
-		if p.walking(): reserve(p.objective)
+	for p:Town.Person in t.living:
+		if p.task==Town.TRAIN: practice+=1
+		if p.waypoint<p.path.size(): reserve(p.objective)
+		if (t.tick+p.id)%30==0:
+			var s:=p.service
+			if s.alert==Town.Army.CALM:
+				s.health=mini(100,s.health+4)
+				if s.morale<90: s.morale=mini(90,s.morale+2)
 
 func reserve(c:Vector2i):
 	arrivals[c]=arrivals.get(c,0)+1

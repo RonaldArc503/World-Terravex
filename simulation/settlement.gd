@@ -142,6 +142,13 @@ class Person:
 	var trips:=0
 	var work:=0
 	var sheltered:=false
+	func deployed_step() -> bool:
+		previous=current
+		appetite=minf(1.,appetite+rate*.00118*(.65 if age<13 else 1.))
+		if not service.unit or service.joined<0 or (task!=MARCH and task!=MEET) or waypoint<path.size(): return false
+		thirst=minf(1.,thirst+rate*.00148)
+		energy=maxf(0.,energy-rate*(.00119 if cargo!=EMPTY else .00084))
+		return true
 	func walking() -> bool: return waypoint<path.size()
 	func activity() -> String:
 		var duty:=service.caption(task==ROAM)
@@ -281,8 +288,13 @@ func _event(message:String):
 	last_event=message
 	event_tick=tick
 
-func _plan(p:Person,job:int,dest:Vector2i,duration:int) -> bool:
-	var route:=nav.expedition(p.cell,dest)
+# A retreat can reuse paths only within the same order and destination.
+func _plan(p:Person,job:int,dest:Vector2i,duration:int,paths=null) -> bool:
+	var route:PackedVector2Array
+	if paths!=null and paths.has(p.cell): route=paths[p.cell]
+	else:
+		route=nav.expedition(p.cell,dest)
+		if paths!=null: paths[p.cell]=route
 	if route.is_empty(): return false
 	p.task=job
 	p.path=route
@@ -745,8 +757,7 @@ func advance():
 				if damage.available(Damage.CROP,i): fields[i].advance()
 			_expand()
 	for p in living:
-		p.previous=p.current
-		p.appetite=minf(1.,p.appetite+p.rate*.00118*(.65 if p.age<13 else 1.))
+		if p.deployed_step(): continue
 		if not p.service.unit and p.service.alert!=Army.CALM:
 			Evac.advance(self,p)
 			continue
@@ -781,6 +792,7 @@ func _project() -> int:
 	if depot<0 and imports[WOOD]+imports[STONE]>0: return -1
 	if fields.is_empty(): return Plan.FIELD
 	if completed<huts.size():
+		if completed<5 or huts.size()-completed>=4: return -1
 		var missing:=family.expected(self)-family.beds(self)
 		var projects:=4 if missing>20 else 2
 		if completed<5 or huts.size()-completed>=projects or missing<=5: return -1

@@ -98,9 +98,9 @@ func _wars(g):
 	var progress:=0
 	for f in s.fronts:
 		if f.war!=w.id: continue
-		var pct:int=[5,18,38,58,68+f.control*31/100,0][f.phase]
+		var pct:int=f.control
 		progress=maxi(pct,progress)
-		rows.append(["›  %s  ·  %s → %s  ·  %d tropas"%[s.PHASE[f.phase],Realms.place_name(f.origin),Realms.place_name(f.dest),f.party.size()],["unit",f.party[0]],g.GOLD])
+		rows.append(["›  %s  ·  %s → %s  ·  %d tropas  %d%%"%[s.PHASE[f.phase],Realms.place_name(f.origin),Realms.place_name(f.dest),f.party.size(),pct],["unit",f.party[0]],g.GOLD])
 	g._bar(origin+Vector2(13,171),279,1. if history else progress*.01,g.LEAF)
 	for k:Vector2i in w.pairs:
 		rows.append([Realms.place_name(k.x)+"  ×  "+Realms.place_name(k.y),["town",k.y],RED])

@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+20 soldados · CPU táctica media 0.31 ms · p95 0.52 · pico de proyectiles 3 · heridos 11
+OK · Despliegue y contacto 20
+50 soldados · CPU táctica media 0.80 ms · p95 1.13 · pico de proyectiles 8 · heridos 18
+OK · Despliegue y contacto 50
+100 soldados · CPU táctica media 1.52 ms · p95 1.91 · pico de proyectiles 10 · heridos 24
+OK · Despliegue y contacto 100
+250 soldados · CPU táctica media 2.80 ms · p95 3.20 · pico de proyectiles 12 · heridos 41
+OK · Despliegue y contacto 250
+500 soldados · CPU táctica media 6.04 ms · p95 7.88 · pico de proyectiles 18 · heridos 58
+OK · Despliegue y contacto 500
+1000 soldados · CPU táctica media 9.33 ms · p95 11.76 · pico de proyectiles 24 · heridos 77
+OK · Despliegue y contacto 1000
+FORMACIONES | errores 0

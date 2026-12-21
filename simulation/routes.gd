@@ -628,8 +628,9 @@ func advance():
 	if mode!=WAR: strategy.advance(self)
 	for village in towns:
 		if village.number>=realms.seats.size(): continue
+		var flag:int=realms.seats[village.number].capital
 		for resident in village.living:
-			if resident.service.unit: resident.service.army=realms.seats[village.number].capital
+			if resident.service.unit and resident.service.army!=flag: resident.service.army=flag
 	if t.family.clock%YEAR==0:
 		fishery.renew()
 		for village in towns:

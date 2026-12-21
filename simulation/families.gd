@@ -1,4 +1,5 @@
 extends RefCounted
+const Town=preload("res://simulation/settlement.gd")
 
 # One person keeps the same index for life and in the family register.
 # Only town.living takes turns, needs food, or occupies cells.
@@ -104,7 +105,7 @@ func beds(town) -> int:
 
 func pending_births(town) -> int:
 	var count:=0
-	for p in town.living:
+	for p:Town.Person in town.living:
 		if p.due>0: count+=1
 	return count
 
@@ -265,7 +266,7 @@ func _decide(town):
 func advance(town):
 	clock+=1
 	var changed:=false
-	for p in town.living.duplicate():
+	for p:Town.Person in town.living.duplicate():
 		if p.due==clock: _birth(town,p)
 		if p.birthday<0: _resume_age(p)
 		if clock==p.birthday:

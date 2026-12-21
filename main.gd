@@ -16,6 +16,9 @@ var benchmark_war:=false
 var benchmark_tech:=false
 var benchmark_culture:=false
 var benchmark_army:=0
+const Legion=preload("res://simulation/legion_benchmark.gd")
+var legion:Legion
+var legion_size:=0
 var strategic_sample:=false
 var effects_peak:=0
 var arrow_peak:=0
@@ -83,7 +86,56 @@ var build_ms:=0
 var hint:=6.0
 var tick_samples:=PackedFloat64Array()
 
+# Only the RefCounted world is touched by the worker. CanvasItem draw lists
+# have already been submitted at pre_draw. Join before events, UI or a save
+# can read the world again. Keep the regular renderer in safe mode.
+class WarStep:
+	var model:Walkers
+	var budget:=0.
+	var micros:=0
+	var job:=-1
+	var measured:=false
+	var samples:=PackedFloat64Array()
+	func advance():
+		var start_tick:=model.tick
+		micros=0
+		samples.clear()
+		while budget>=Walkers.SLICE:
+			if model.phase==0 and model.tick-start_tick>=(3 if budget>MAX_CARRY else 2): break
+			var start:=Time.get_ticks_usec()
+			model.advance_slice()
+			var cost:=Time.get_ticks_usec()-start
+			micros+=cost
+			if measured: samples.append(cost*.001)
+			budget-=Walkers.SLICE
+
+var war_step:=WarStep.new()
+var queued:=0.
+var worker_us:=0
+
+func _pre_draw():
+	if queued<=0.: return
+	war_step.model=sim
+	war_step.budget=queued+accumulator
+	war_step.measured=benchmark>0.
+	queued=0.
+	war_step.job=WorkerThreadPool.add_task(war_step.advance,true,"Campaña")
+
+func _post_draw():
+	if war_step.job<0: return
+	WorkerThreadPool.wait_for_task_completion(war_step.job)
+	war_step.job=-1
+	war_step.model=null
+	worker_us=war_step.micros
+	if war_step.measured: tick_samples.append_array(war_step.samples)
+	accumulator=war_step.budget
+	if accumulator>=Walkers.SLICE:
+		pending_time=accumulator
+		accumulator=0.
+
 func _ready():
+	RenderingServer.frame_pre_draw.connect(_pre_draw)
+	RenderingServer.frame_post_draw.connect(_post_draw)
 	for option in OS.get_cmdline_user_args():
 		var value:=option.get_slice("=",1)
 		var field:=option.get_slice("=",0).trim_prefix("--")
@@ -95,6 +147,11 @@ func _ready():
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
+			"--benchmark-legion":
+				legion_size=maxi(0,int(value))
+				strategic_sample=true
+				benchmark_routes=true
+				benchmark_army=5
 			"--benchmark-army","--benchmark-strategy":
 				strategic_sample=field=="benchmark-strategy"
 				benchmark_routes=true
@@ -183,18 +240,22 @@ func _ready():
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
 			return
-		_generate(States.restore(example.snapshot.world),example.snapshot.view)
+		var model:=States.restore(example.snapshot.world)
+		if legion_size:
+			legion=Legion.new()
+			legion.deploy(model.routes,legion_size)
+		_generate(model,example.snapshot.view)
 		paused=false
 		guide.speed=benchmark_land if benchmark_land else 4
 		if benchmark_army:
 			guide.speed=benchmark_army
 			guide.clear()
 			guide.camp_open=false
-			camp_view=false
+			camp_view=legion!=null
 			follow=-1
 			focus=(sim.routes.campaign.Combat.arena(sim.routes.towns[sim.routes.strategy.fronts[0].dest]) if strategic_sample else _arena())+Vector3.UP
 			sim.nav.profiling=true
-			zoom=11.
+			zoom=57. if legion else 11.
 		resumed=true
 	if not resumed:
 		_generate()
@@ -216,12 +277,15 @@ func _notification(what:int):
 		saves.close_request()
 
 func _exit_tree():
+	_post_draw()
 	if saves.enabled: saves.flush()
 
 func loading_stage(label:String,progress:float):
 	if saves.enabled and DisplayServer.get_name()!="headless": loading.stage(label,progress)
 
 func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
+	queued=0.
+	worker_us=0
 	atlas.reset()
 	left_down=false
 	dragging=false
@@ -899,7 +963,8 @@ func _view(delta:float):
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
-		if benchmark_army: target_zoom=12.+3.*sin(elapsed*TAU/benchmark)
+		if legion: target_zoom=57.
+		elif benchmark_army: target_zoom=12.+3.*sin(elapsed*TAU/benchmark)
 		elif benchmark_land: target_zoom=53.+24.*sin(elapsed*TAU/benchmark)
 		elif benchmark_siege: target_zoom=23.+12.*sin(elapsed*TAU/benchmark)
 		elif benchmark_mills: target_zoom=20.+10.*sin(elapsed*TAU/benchmark)
@@ -953,16 +1018,23 @@ func _process(delta:float):
 		if saves.skip_frame:
 			delta=0.
 			saves.skip_frame=false
-	sim_us=0
+	sim_us=worker_us
+	worker_us=0
 	if not paused and (not benchmark_army or elapsed>=2.):
 		var revision:=guide.town.revision if has_camp() else 0
 		visual_time+=delta
-		accumulator+=pending_time+minf(delta,.25)*guide.speed
+		var due:=pending_time+minf(delta,.25)*guide.speed
 		pending_time=0.
+		if sim.routes.strategy.deployed.size()>=160 and is_processing() and DisplayServer.get_name()!="headless":
+			queued+=due
+		else:
+			accumulator+=due+queued
+			queued=0.
+		var start_tick:=sim.tick
 		while accumulator>=Walkers.SLICE:
 			# Yield before another village update, never inside one. Carry the
 			# exact remainder, and force catch-up if the queue starts growing.
-			if sim.phase==0 and sim_us>=SIM_BUDGET_US and accumulator<=MAX_CARRY:
+			if sim.phase==0 and sim_us>=SIM_BUDGET_US and (accumulator<=MAX_CARRY or sim.tick-start_tick>=2) and sim.tick>start_tick:
 				pending_time=accumulator
 				accumulator=0.
 				break
@@ -1008,6 +1080,7 @@ func _sync_visuals(delta:float):
 	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 	var sample_start:=Time.get_ticks_usec() if benchmark_army and elapsed>=2. else 0
 	camp.art.colors=sim.routes.territory.colors
+	camp.battle.formation.begin(camp,sim.routes)
 	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
@@ -1081,7 +1154,9 @@ func _measure():
 	if last_usec>0:
 		var ms:=(now-last_usec)*.001
 		elapsed+=ms*.001
-		if elapsed>2.: timings.append(ms)
+		if elapsed>2.:
+			timings.append(ms)
+			if legion: legion.sample(sim,sim_us,now)
 		if benchmark_army and elapsed>2. and not camp.battle.fighters.is_empty():
 			arrow_peak=maxi(arrow_peak,camp.battle.arrows.size()+camp.battle.stones.size())
 			effects_peak=maxi(effects_peak,camp.battle.particles+camp.battle.hits.size()+camp.battle.dust.size()+camp.battle.sparks.size())
@@ -1187,6 +1262,7 @@ func _measure():
 				report["successions"]=report.get("successions",0)+t.trades.successions
 				report["harvested"]=report.get("harvested",0)+t.harvested
 				report["grain_meals"]=report.get("grain_meals",0)+t.grain_meals
+		if legion: report.merge(legion.report(sim,now))
 		print("BENCH ",JSON.stringify(report))
 		var file:=FileAccess.open("user://bench-%d.json"%population,FileAccess.WRITE)
 		if file: file.store_string(JSON.stringify(report,"  "))

@@ -128,6 +128,7 @@ func _paint(rect:Rect2i):
 					var shade:=Color("485956")
 					if cap>=0:
 						shade=model.routes.territory.colors[cap]
+						if model.routes.territory.disputed.has(model.nav.index(c)) and (x+y)%4<2: shade=shade.lerp(Color("ffcb6b"),.54)
 						for dir:Vector2i in model.nav.DIRS:
 							if _realm(c+dir)!=cap:
 								shade=shade.darkened(.50)
@@ -159,7 +160,7 @@ func _paint(rect:Rect2i):
 
 func _realm(cell:Vector2i) -> int:
 	var id:=model.routes.territory.at(cell)
-	return model.routes.realms.seats[id].capital if id>=0 else -1
+	return model.routes.territory.flag(model.nav.index(cell)) if id>=0 else -1
 
 func _cell(pos:Vector2) -> Vector2i:
 	var area:=model.nav.area

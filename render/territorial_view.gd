@@ -42,8 +42,11 @@ func _paint():
 		var corner:=tile*Land.CHUNK
 		for y in range(corner.y,mini(corner.y+Land.CHUNK,grid.width)):
 			for x in range(corner.x,mini(corner.x+Land.CHUNK,grid.width)):
-				var id:=grid.owner(y*grid.width+x)
-				image.set_pixel(x,y,grid.colors[grid.crowns[id]] if id>=0 else Color(0,0,0,0))
+				var k:=y*grid.width+x
+				var id:=grid.flag(k)
+				var ink:=grid.colors[id] if id>=0 else Color(0,0,0,0)
+				if grid.disputed.has(k) and (x+y)%4<2: ink=ink.lerp(Color("ffcb6b"),.54)
+				image.set_pixel(x,y,ink)
 	grid.dirty.clear()
 
 func sync(guide,delta:float):

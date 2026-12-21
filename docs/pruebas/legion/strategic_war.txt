@@ -1,0 +1,118 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+pre 116052 [{ "force": 9.36835403076923, "free": 9, "grain": 19, "cap": 0, "walls": 1, "busy": false }, { "force": 10.7040769230769, "free": 10, "grain": 0, "cap": 1, "walls": 2, "busy": false }, { "force": 9.4147984, "free": 9, "grain": 11, "cap": 2, "walls": 3, "busy": false }, { "force": 8.6464, "free": 8, "grain": 7, "cap": 3, "walls": 1, "busy": false }]
+inicio 1 marcha true
+116053 2→1 Reunión 9/0 balance true
+OK · Reunión · restauración en 116053
+116201 balance true
+116280 2→1 Reunión 2/0 balance true
+116354 balance true
+116370 1→2 Reunión 6/0 balance true
+116558 balance true
+116640 1→3 Reunión 5/0 2→1 Reunión 8/0 balance true
+OK · Reunión · 640 pasos y balance
+116733 2→1 Reunión 8/0 balance true
+116830 2→1 Marcha 8/10 balance true
+OK · Marcha · restauración en 116830
+117276 2→1 Combate 8/10 balance true
+OK · Combate · restauración en 117276
+OK · Flecha · restauración en 117285
+117397 2→1 Retirada 7/0 balance true
+OK · Retirada · restauración en 117397
+OK · Marcha · 640 pasos y balance
+117810 2→1 Retirada 7/0 1→3 Reunión 4/0 1→2 Reunión 4/0 balance true
+117844 1→3 Reunión 4/0 1→2 Reunión 4/0 balance true
+OK · Combate · 640 pasos y balance
+OK · Flecha · 640 pasos y balance
+117933 1→3 Reunión 4/0 1→2 Marcha 4/10 balance true
+117938 1→2 Marcha 4/10 balance true
+117990 1→2 Marcha 4/10 3→1 Reunión 7/0 balance true
+OK · Retirada · 640 pasos y balance
+118269 1→2 Combate 4/10 3→1 Reunión 7/0 balance true
+118270 1→2 Asedio 4/10 3→1 Reunión 7/0 balance true
+OK · Asedio · restauración en 118270
+118350 1→2 Retirada 2/0 3→1 Reunión 7/0 balance true
+118352 1→2 Retirada 2/0 3→1 Marcha 7/8 balance true
+118539 1→2 Retirada 2/0 3→1 Combate 7/8 balance true
+118540 1→2 Retirada 2/0 3→1 Asedio 7/8 balance true
+118628 3→1 Asedio 7/8 balance true
+118640 3→1 Retirada 4/0 balance true
+118809 balance true
+OK · Asedio · 640 pasos y balance
+119880 1→0 Reunión 8/0 balance true
+120003 1→0 Marcha 8/10 balance true
+120275 1→0 Combate 8/10 balance true
+120356 1→0 Retirada 6/0 balance true
+120420 1→0 Retirada 6/0 0→1 Reunión 8/0 balance true
+120588 1→0 Retirada 6/0 0→1 Marcha 8/2 balance true
+120621 0→1 Marcha 8/2 balance true
+120788 0→1 Combate 8/2 balance true
+120789 0→1 Asedio 8/2 balance true
+120878 0→1 Asedio 8/9 balance true
+120879 0→1 Ocupación 8/9 balance true
+OK · Ocupación · restauración en 120879
+120929 0→1 Combate 8/9 balance true
+120939 0→1 Ocupación 8/9 balance true
+120949 0→1 Combate 8/9 balance true
+120968 0→1 Combate 8/10 balance true
+121009 0→1 Ocupación 8/10 balance true
+121019 0→1 Combate 8/10 balance true
+121049 0→1 Ocupación 8/10 balance true
+121069 0→1 Combate 8/10 balance true
+121079 0→1 Ocupación 8/10 balance true
+121119 0→1 Combate 8/10 balance true
+121129 0→1 Ocupación 8/10 balance true
+121159 0→1 Combate 8/10 balance true
+121179 0→1 Ocupación 8/10 balance true
+121199 0→1 Combate 8/10 balance true
+121209 0→1 Ocupación 8/10 balance true
+121349 0→1 Retirada 8/0 balance true
+OK · Cambio · restauración en 121349
+OK · Ocupación · 640 pasos y balance
+121654 balance true
+OK · Cambio · 640 pasos y balance
+[116052, 1, "Olmeda contra Sauceda · Control del valle"]
+[116052, 1, "Olmeda reúne 9 soldados hacia Sauceda"]
+[116201, 1, "Sauceda · Faltan provisiones · bajas 0"]
+[116280, 1, "Olmeda reúne 2 soldados hacia Sauceda"]
+[116354, 1, "Sauceda · Faltan provisiones · bajas 0"]
+[116370, 1, "Sauceda reúne 6 soldados hacia Olmeda"]
+[116558, 1, "Olmeda · Faltan provisiones · bajas 0"]
+[116640, 2, "Sauceda contra Ribera · Control de frontera"]
+[116640, 2, "Sauceda reúne 5 soldados hacia Ribera"]
+[116640, 1, "Olmeda reúne 8 soldados hacia Sauceda"]
+[116733, 2, "Ribera · Faltan provisiones · bajas 0"]
+[117276, 1, "Batalla de Sauceda"]
+[117397, 1, "Sauceda prepara la contraofensiva"]
+[117397, 1, "Sauceda · Defensa victoriosa · bajas 2"]
+[117810, 2, "Sauceda reúne 4 soldados hacia Ribera"]
+[117810, 1, "Sauceda reúne 4 soldados hacia Olmeda"]
+[117938, 2, "Ribera · Faltan provisiones · bajas 0"]
+[117990, 2, "Ribera reúne 7 soldados hacia Sauceda"]
+[118269, 1, "Batalla de Olmeda"]
+[118350, 1, "Olmeda prepara la contraofensiva"]
+[118350, 1, "Olmeda · Defensa victoriosa · bajas 2"]
+[118440, 1, "Sauceda y Olmeda · Agotamiento mutuo"]
+[118539, 2, "Batalla de Sauceda"]
+[118640, 2, "Sauceda prepara la contraofensiva"]
+[118640, 2, "Sauceda · Defensa victoriosa · bajas 3"]
+[118800, 2, "Sauceda y Ribera · Agotamiento mutuo"]
+[119880, 3, "Sauceda contra Ámbar · Control de frontera"]
+[119880, 3, "Sauceda reúne 8 soldados hacia Ámbar"]
+[120275, 3, "Batalla de Ámbar"]
+[120356, 3, "Ámbar prepara la contraofensiva"]
+[120356, 3, "Ámbar · Defensa victoriosa · bajas 3"]
+[120420, 3, "Ámbar reúne 8 soldados hacia Sauceda"]
+[120420, 3, "Contraofensiva de Ámbar"]
+[120788, 3, "Batalla de Sauceda"]
+[120878, 3, "Sauceda envía refuerzos · 7"]
+[120968, 3, "Sauceda envía refuerzos · 1"]
+[121349, 3, "Sauceda · Conquista 100 % · plaza asegurada"]
+[121349, 3, "Sauceda · Cambio de bandera · bajas 7"]
+[121349, 3, "Ámbar ocupa Sauceda · tropas incorporadas 3"]
+[121349, 3, "Desaparece el reino de Sauceda"]
+[121349, 3, "Ámbar y Sauceda · Rendición total"]
+OK · Conquista y final
+OK · Proyectil
+GUERRA | errores 0
+[{ "force": 15.3195888461538, "free": 11, "grain": 6, "cap": 0, "walls": 1, "busy": false }, { "force": 3.49627956, "free": 3, "grain": 0, "cap": 0, "walls": 2, "busy": false }, { "force": 14.2382175609756, "free": 11, "grain": 12, "cap": 2, "walls": 4, "busy": false }, { "force": 9.6689705882353, "free": 9, "grain": 5, "cap": 3, "walls": 2, "busy": false }]

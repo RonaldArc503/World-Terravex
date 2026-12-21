@@ -6,8 +6,8 @@ enum {CIVIL, SWORD, ARCHER, PIKE, SQUIRE, KNIGHT, GUARD, COMMANDER, GENERAL}
 const UNITS:=["Civil","Espadachín","Arquero","Lancero","Escudero","Caballero","Guardia","Comandante","General"]
 const RANKS:=["Recluta","Soldado","Veterano","Oficial","General"]
 const DUTIES:=["Ronda de frontera","Custodia al líder","Vigila el camino","Protege el puente","Guardia del portón","Vigila el granero","Entrenamiento","Repara el equipo","Descansa en el patio","Ahuyenta lobos"]
-enum {CALM, FLEE, COVER, RESIST, EXILE, RETURN, ENGAGE, RALLY, DOWN}
-const ALERT:=["","Huye del combate","A resguardo","Defensa civil","Evacúa a un aliado","Regresa a casa","En combate","Se repliega","Ha caído"]
+enum {CALM, FLEE, COVER, RESIST, EXILE, RETURN, ENGAGE, RALLY, DOWN, SURRENDER}
+const ALERT:=["","Huye del combate","A resguardo","Defensa civil","Evacúa a un aliado","Regresa a casa","En combate","Se repliega","Ha caído","Se ha rendido"]
 const TOOLS:=["","Hoz","Martillo","Hacha","Pico","Azadón","Pala","Palo","Piedra"]
 const RECORD:=[&"unit",&"army",&"rank",&"xp",&"morale",&"health",&"condition",&"post",&"rounds",&"alert",&"until",&"refuge",&"tool",&"target",&"strike",&"style",&"reaction",&"hit",&"position",&"previous",&"face",&"joined",&"sector"]
 const LEDGER:=[&"casualties",&"unrest",&"evacuated",&"sheltered",&"resistance",&"repairs",&"repelled"]
@@ -77,7 +77,7 @@ static func zone(net,i:int,c:Vector2i) -> int:
 	if j<0 or i>=net.realms.seats.size(): return 0
 	if net.territory.contested(net.territory.n.index(c),net): return 4
 	var a:int=net.realms.seats[i].capital
-	var b:int=net.realms.seats[j].capital
+	var b:int=net.territory.flag(net.territory.n.index(c))
 	if a==b: return 1
 	if net.realms.ties[net.realms.pair(a,b)].score>=net.realms.ALLY: return 2
 	if net.realms.enemies.has(net.realms.pair(a,b)): return 3
@@ -151,11 +151,6 @@ func prepare(t,net):
 	if t.tick%60==0:
 		roster(t,net)
 		unrest=maxi(0,unrest-1)
-	for p in t.living:
-		var s:Service=p.service
-		if s.alert==CALM and (t.tick+p.id)%30==0:
-			s.health=mini(100,s.health+4)
-			s.morale=mini(90,s.morale+2) if s.morale<90 else s.morale
 
 func _border(t,net,p) -> Vector2i:
 	var dir:=Vector2.from_angle(p.id*2.4+p.service.rounds*.41)

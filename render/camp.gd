@@ -83,6 +83,7 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 		material=primary.material
 		figures=primary.figures
 		art=primary.art
+		battle=primary.battle
 	else:
 		material.shader=MASTER
 		path_tex=ImageTexture.create_from_image(paths)
@@ -355,6 +356,9 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			sides=Vector2(get_viewport().get_visible_rect().size.aspect(),1.)*(screen_camera.size*.5)+Vector2(6.,6.)
 		for p in town.living:
 			var figure:=figures[p.id]
+			if battle.formation.active and battle.formation.supports(p):
+				if figure.visible: figure.visible=false
+				continue
 			var reenter:=not figure.visible and not p.sheltered
 			var position3:=p.previous.lerp(p.current,blend)
 			if screen_camera and p.service.joined<0 and p.task!=Town.SAIL:
@@ -402,7 +406,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 	_defenses()
 	var drawing_water:=false
 	for person in town.living:
-		if person.task in [Town.DRINK,Town.FILL] and person.cell==town.site.water and not person.walking(): drawing_water=true
+		if (person.task==Town.DRINK or person.task==Town.FILL) and person.cell==town.site.water and not person.walking(): drawing_water=true
 	if drawing_water or town.number==0: river.set_shader_parameter("drinking_spot",pool if drawing_water else Vector2(-500,-500))
 	for i in town.huts.size():
 		var hut:=town.huts[i]

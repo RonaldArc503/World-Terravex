@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+9738 movimientos · máximo 0.694 m por paso · 131 ataques · 26 salidas · espera máxima a alcance 2 pasos
+OK · Continúa a pie al dejar el combate
+OK · Combate activo con un adversario al alcance
+OK · Guardado y recursos tras la retirada
+OK · Contacto inmediato a corta distancia · espada
+OK · Contacto inmediato a corta distancia · arco
+OK · El rival cercano está disponible
+OK · Los caídos no ocultan a un rival vivo
+OK · Combatiente a pie con una casilla de salida
+OK · La retirada parte de la posición de combate
+OK · Una sola reserva de suelo por soldado
+MOVIMIENTO | errores 0
