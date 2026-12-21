@@ -1,15 +1,16 @@
-param([int[]]$Seeds=@(31415,31416,414,42,8765),[int]$Years=150,
+param([int[]]$Seeds=@(31415,31416,414,42,8765),[int]$Years=150,[switch]$Wars,
     [string]$Godot="$HOME\Desktop\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64.exe")
 $ErrorActionPreference='Stop'
 $project=Split-Path -Parent $PSScriptRoot
 $oldProfile=$env:APPDATA
 $jobs=@()
+$phase=if ($Wars) { 'guerras' } else { 'reinos' }
 try {
     foreach ($seed in $Seeds) {
-        $env:APPDATA=Join-Path $project "build\lab\reinos-$seed"
+        $env:APPDATA=Join-Path $project "build\lab\$phase-$seed"
         New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
         $duration=if ($seed -eq 31415) { [Math]::Max(300,$Years) } else { $Years }
-        $log=Join-Path $project "docs\pruebas\reinos\valle-$seed.txt"
+        $log=Join-Path $project "docs\pruebas\$phase\valle-$seed.txt"
         $err=Join-Path $env:APPDATA 'stderr.txt'
         $argsGame=@('--headless','--path','.','--script','res://tests/communities.gd','--',"--years=$duration","--seed=$seed")
         $game=Start-Process -FilePath $Godot -WorkingDirectory $project -ArgumentList $argsGame -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError $err -PassThru

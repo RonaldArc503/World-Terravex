@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 9 · identidades, gobierno y recursos
+OK · Movilización · restauración en 47845
+Campaña 0 → 2 tropas [59, 51, 55] defensa [93, 74] habitantes 63
+OK · Marcha · restauración en 48318
+OK · Defensor ajeno rechazado
+OK · Ración duplicada rechazada
+OK · Movilización · 640 pasos y balance
+OK · Batalla · restauración en 48559
+OK · Regreso · restauración en 48679
+OK · Marcha · 640 pasos y balance
+OK · Batalla · 640 pasos y balance
+OK · Regreso · 640 pasos y balance
+Independencia 49680 139  ·  Sauceda se independiza de Ámbar
+OK · Ruptura · restauración en 49680
+OK · Ruptura · 640 pasos y balance
+Ámbar conquista Sauceda · 50/43
+OK · Conquista · restauración en 53133
+OK · Conquista · 640 pasos y balance
+OK · Ruptura
+OK · Movilización
+OK · Marcha
+OK · Batalla
+OK · Regreso
+OK · Conquista
+GUARDADO DE GUERRA | errores 0

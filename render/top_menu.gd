@@ -1,18 +1,20 @@
 extends Control
 
 # Actions share the same dispatcher as the optional keyboard shortcuts.
+const Sim=preload("res://simulation/walkers.gd")
+const CREATURES:=8
 const GROUPS:=[
-	["Mundo",78,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
-	["Aldea",73,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
-	["Reinos",69,KEY_K],["Atlas",60,KEY_M],
-	["Vista",67,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
-	["Partida",81,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7]]],
-	["",32,KEY_SPACE],["",35,KEY_G]
+	["Mundo",73,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
+	["Aldea",54,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
+	["Reinos",65,KEY_K],["Atlas",45,KEY_M],
+	["Vista",48,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
+	["Partida",61,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6]]],
+	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",87,[]]
 ]
 const GLYPHS:=[
 	[8,28,62,28,62,127,8],[8,28,62,127,54,54,54],[8,73,107,127,62,0,62],
 	[102,89,89,89,89,89,38],[0,28,54,107,54,28,0],[127,93,93,65,127,99,127],
-	[54,54,54,54,54,54,54],[32,48,56,60,56,48,32]]
+	[54,54,54,54,54,54,54],[32,48,56,60,56,48,32],[34,85,85,8,28,62,54]]
 const GOLD:=Color("ffda83")
 const INK:=Color("101d20")
 const BASE:=Color("162c2bfa")
@@ -29,9 +31,10 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var x:=9
-	for group in GROUPS:
-		headers.append(Rect2(x,8,group[1],26))
-		x+=group[1]
+	headers.resize(GROUPS.size())
+	for i in [0,CREATURES,1,2,3,4,5,6,7]:
+		headers[i]=Rect2(x,8,GROUPS[i][1],26)
+		x+=GROUPS[i][1]
 
 func refresh(stopped:bool,rate:int):
 	if paused==stopped and speed==rate: return
@@ -61,6 +64,10 @@ func handle(event:InputEvent) -> bool:
 				if i!=previous:
 					opened=i
 					var start:=Vector2(minf(headers[i].position.x,330),38)
+					if i==CREATURES:
+						for kind in Sim.SPECIES.size()+1:
+							items[kind]=Rect2(start,Vector2(164,31))
+							start.y+=31
 					for entry in GROUPS[i][2]:
 						items[entry[1]]=Rect2(start,Vector2(174,24))
 						start.y+=24
@@ -68,8 +75,10 @@ func handle(event:InputEvent) -> bool:
 			return true
 		for code in items:
 			if items[code].has_point(event.position):
+				var creature:=opened==CREATURES
 				close()
-				get_parent().command(code)
+				if creature: get_parent().choose_creature(code)
+				else: get_parent().command(code)
 				return true
 	if opened<0: return false
 	close()
@@ -86,25 +95,52 @@ func _draw():
 	for i in headers.size():
 		var box:=headers[i]
 		var pt:=box.position
-		if box.has_point(mouse) or opened==i: draw_rect(box,ACTIVE)
+		if box.has_point(mouse) or opened==i or (i==CREATURES and get_parent().guide.creature>=0): draw_rect(box,ACTIVE)
 		if i>0: draw_rect(Rect2(pt+Vector2(0,5),Vector2(1,16)),Color("47604f"))
 		if i==7:
 			_label(pt+Vector2(7,17),"×%d"%speed,GOLD,12)
 			continue
 		var glyph:Array=GLYPHS[7 if i==6 and paused else i]
 		var color:=GOLD if i in [1,2,5] else Color("94dfbd")
-		for y in 7:
-			for x in 7:
-				if glyph[y]&(64>>x): draw_rect(Rect2(pt+Vector2(8+2*x,6+2*y),Vector2(2,2)),color)
-		_label(pt+Vector2(26,17),GROUPS[i][0],TEXT)
+		var icon:=i in [0,2,6,CREATURES]
+		if icon:
+			for y in 7:
+				for x in 7:
+					if glyph[y]&(64>>x): draw_rect(Rect2(pt+Vector2(5+2*x,6+2*y),Vector2(2,2)),color)
+		_label(pt+Vector2(21 if icon else 7,17),GROUPS[i][0],TEXT)
 		if GROUPS[i][2] is Array:
 			draw_rect(Rect2(box.end-Vector2(10,14),Vector2(5,1)),DIM)
 			draw_rect(Rect2(box.end-Vector2(9,13),Vector2(3,1)),DIM)
 			draw_rect(Rect2(box.end-Vector2(8,12),Vector2(1,1)),DIM)
 	if opened<0: return
+	if opened==CREATURES:
+		_draw_creatures(mouse)
+		return
 	for entry in GROUPS[opened][2]:
 		var box:Rect2=items[entry[1]]
 		draw_rect(box.grow(2),INK)
 		draw_rect(box,ACTIVE if box.has_point(mouse) else BASE)
 		_label(box.position+Vector2(9,16),entry[0],TEXT)
 		_label(box.position+Vector2(144,16),OS.get_keycode_string(entry[1]).left(4),GOLD,10)
+
+func _draw_creatures(mouse:Vector2):
+	var game=get_parent()
+	var counts:=PackedInt32Array()
+	counts.resize(Sim.SPECIES.size()+1)
+	for a in game.sim.animals:
+		if a.action!=Sim.ABSENT: counts[a.kind]+=1
+	counts[Sim.HUMAN]=game.sim.routes.total()
+	for kind in items:
+		var box:Rect2=items[kind]
+		var pt:=box.position
+		draw_rect(box.grow(2),INK)
+		draw_rect(box,ACTIVE if box.has_point(mouse) or game.guide.creature==kind else BASE)
+		var sprite:Texture2D
+		if kind==Sim.HUMAN:
+			if game.has_camp(): sprite=game.camp.art.portrait(game.sim.town.people[0])
+		else: sprite=game.forest.fauna[kind].mesh.material.get_shader_parameter("atlas")
+		if sprite:
+			var w:=roundf(26*sprite.get_size().aspect())
+			draw_texture_rect(sprite,Rect2(pt+Vector2(roundf(22-w/2),2),Vector2(w,26)),false)
+		_label(pt+Vector2(46,20),"Humano" if kind==Sim.HUMAN else Sim.SPECIES[kind],TEXT,12)
+		draw_string(ThemeDB.fallback_font,pt+Vector2(125,20),str(counts[kind]),HORIZONTAL_ALIGNMENT_RIGHT,30,10,GOLD)

@@ -1,5 +1,7 @@
 # Fase 9 · Gobiernos, reinos y fronteras
 
+Estas reglas describen la fase 9. Desde la [fase 10](GUERRAS.md) las uniones pueden romperse por independencia o conquista.
+
 ![Ámbar y Sauceda comparten corona](pruebas/reinos/reinos.png)
 
 ## Visitar el reino con el ratón

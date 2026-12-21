@@ -11,6 +11,7 @@ const Guide=preload("res://render/field_guide.gd")
 var guide:=Guide.new()
 var toolbar:=preload("res://render/top_menu.gd").new()
 var benchmark_realms:=false
+var benchmark_war:=false
 const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
 var camp:Camp
@@ -67,6 +68,9 @@ func _ready():
 			"--benchmark": benchmark=float(value)
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
+			"--benchmark-war":
+				benchmark_routes=true
+				benchmark_war=true
 			"--benchmark-realms":
 				benchmark_routes=true
 				benchmark_realms=true
@@ -124,7 +128,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.REALMS if benchmark_realms else Session.DEMO,true)
+		var example:=Session.Store._read(Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -361,6 +365,32 @@ func _locate(c:Vector2i):
 	target_zoom=minf(zoom,18.)
 	zoom=target_zoom
 
+func choose_creature(kind:int):
+	guide.clear()
+	guide.creature=kind
+	guide.placed=0
+	guide.timeout=0.
+	guide.preview=Guide.NONE
+	follow=-1
+	camp_view=false
+	guide.queue_redraw()
+
+func _place_creature(pos:Vector2):
+	if guide.cancel_placement.has_point(pos):
+		guide.creature=-1
+		return
+	if guide.placement_box().has_point(pos) or (pos.y<=36 and pos.x<=506): return
+	var cell:=guide.ground_cell(pos)
+	if not sim.nav.walkable(cell):
+		guide.notify("Busca tierra transitable")
+		return
+	if not sim.place(guide.creature,cell):
+		guide.notify("Sin cama o camino a la aldea" if guide.creature==Walkers.HUMAN else "Límite de fauna alcanzado")
+		return
+	population=sim.animals.size()
+	guide.placed+=1
+	guide.timeout=0.
+
 func _unhandled_input(e:InputEvent):
 	if saves.enabled and saves.menu.visible: return
 	if atlas.visible:
@@ -370,6 +400,13 @@ func _unhandled_input(e:InputEvent):
 		return
 	if toolbar.handle(e): return
 	if e is InputEventMouseButton and e.pressed:
+		if guide.creature>=0:
+			if e.button_index==MOUSE_BUTTON_LEFT:
+				_place_creature(e.position)
+				return
+			if e.button_index==MOUSE_BUTTON_RIGHT:
+				guide.creature=-1
+				return
 		if guide.realms_open and e.button_index==MOUSE_BUTTON_LEFT:
 			guide.realm_panel.click(guide,e.position)
 			return
@@ -396,6 +433,7 @@ func _unhandled_input(e:InputEvent):
 		command(e.keycode)
 
 func command(code:int):
+	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
 		KEY_K:
 			if guide.realms_open: _camp_focus()
@@ -440,6 +478,8 @@ func command(code:int):
 			else: guide.notify("El atlas está disponible en los mundos nuevos")
 		KEY_F5:
 			if saves.enabled: saves.manual()
+		KEY_F6:
+			if saves.enabled: saves.open_example(false,true)
 		KEY_F7:
 			if saves.enabled: saves.open_example(true)
 		KEY_F8:
@@ -532,9 +572,10 @@ func _sync_visuals(delta:float):
 	sim.eco.stone_changes.clear()
 	forest.sync_plants()
 	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
-	camp.sync(blend,camera.basis.x)
+	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
-	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x)
+	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
+	if sim.routes.campaign.battle_at>=0: _battle_line()
 	if guide.hut_id>=0:
 		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
 	elif guide.field_id>=0:
@@ -570,6 +611,23 @@ func _sync_visuals(delta:float):
 			print("Captura ",capture," ",error_string(err))
 			get_tree().quit()
 	if benchmark>0.: _measure()
+
+# People share the plaza's navigation cell. Spread each rank only for drawing.
+func _battle_line():
+	var r:=sim.routes
+	var time:=float(r.towns[0].tick-r.campaign.battle_at)
+	var spread:=clampf(minf(time,r.campaign.BATTLE-time)/12.,0.,1.)
+	var axis:=camera.basis.x
+	var depth:=Vector3(-axis.z,0,axis.x)
+	for side in [-1,1]:
+		var ids:=PackedInt32Array(r.party) if side<0 else r.campaign.defenders
+		for j in ids.size():
+			var p:=sim.town.people[ids[j]]
+			if p.walking() or p.cell!=r.towns[r.dest].site.store: continue
+			var figure:=camp.figures[p.id]
+			var step:=.67+.18*sin(time*.32+j)
+			figure.position+=spread*(axis*side*(step+.32*(j%2))+depth*(j-(ids.size()-1)*.5)*.92)
+			figure.material_override.set_shader_parameter("reverse",side>0)
 
 func _measure():
 	var now:=Time.get_ticks_usec()
@@ -607,6 +665,9 @@ func _measure():
 			report["roads"]=sim.routes.links.size()
 			report["speed"]=guide.speed
 			report["tick"]=sim.tick
+			report["campaigns"]=sim.routes.campaign.wars
+			report["conquests"]=sim.routes.campaign.conquests
+			report["revolts"]=sim.routes.campaign.revolts
 			report["realms_open"]=guide.realms_open
 			for t in sim.routes.towns:
 				report["births_human"]=report.get("births_human",0)+t.family.births

@@ -1,5 +1,11 @@
 # Partidas de Cuenca del Ámbar
 
+## Campañas y criaturas de fase 10
+
+**Partida → Ejemplo de guerra** (F6) conserva la partida actual y abre una copia en plena marcha. Los habitantes y animales añadidos desde **Criaturas** se guardan con el resto de la población. La especie seleccionada para colocar es temporal.
+
+El bloque opcional `region.campaign` versión 1 guarda autonomía, treguas, defensores, inicio de batalla, contadores y último resultado. La ruta mantiene el grupo movilizado, el objetivo y la etapa del viaje. Cada soldado conserva su identidad, su camino y su carga. También se recuerda la vista de ejércitos. En partidas anteriores, las aldeas arrancan sin campañas, treguas ni presión acumulada. Conservan los acuerdos y cargos que ya existían. Consulta las [pruebas de continuidad](pruebas/guerras/guardado.txt).
+
 ## Gobiernos y migración de fase 9
 
 Desde **Partida** en la barra superior se puede guardar, administrar mundos y abrir una copia independiente del ejemplo de aldeas o de [reinos](REINOS.md). **F7** abre el segundo ejemplo y **F8** conserva el primero.

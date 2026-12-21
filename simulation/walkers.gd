@@ -70,6 +70,7 @@ func _init(model:Basin,count:int,founders:=false):
 		town=Settlement.new(eco)
 		routes.register(town)
 		if map.version>1 and not town.people.is_empty(): routes.realms.sync(routes.towns)
+		routes.campaign.sync(routes.realms)
 	rng.seed=model.world_seed+41
 	var starts:Array[Vector2i]=[]
 	var close:Array[Vector2i]=[]
@@ -109,22 +110,69 @@ func _init(model:Basin,count:int,founders:=false):
 			else:
 				a.cell=cell
 				if nav.occupied[nav.index(a.cell)]==0: break
-		a.home=a.cell
-		nav.occupied[nav.index(a.cell)]+=1
-		positions.append(Vector3(a.cell.x,nav.heights[nav.index(a.cell)],a.cell.y))
-		a.appetite=rng.randf_range(.1,.92)
-		a.energy=rng.randf_range(.42,1.)
-		a.hunger_rate=rng.randf_range(.012,.019)
-		a.pace=rng.randf_range(1.31,1.77) if i%2==0 else rng.randf_range(1.06,1.41)
-		if map.version>1 and a.kind in [FOX,WOLF]:
-			a.appetite=maxf(.61,a.appetite)
-			a.hunger_rate*=.58
-			a.pace=1.74
-		a.until=rng.randi_range(0,mini(40,2+count/36))
-		animals.append(a)
-		headings.append(rng.randf()*TAU)
-		speeds.append(0.)
+		_add_animal(a,i,count)
 	previous=positions.duplicate()
+
+func _add_animal(a:Animal,i:int,count:int):
+	a.home=a.cell
+	nav.occupied[nav.index(a.cell)]+=1
+	positions.append(Vector3(a.cell.x,nav.heights[nav.index(a.cell)],a.cell.y))
+	a.appetite=rng.randf_range(.1,.92)
+	a.energy=rng.randf_range(.42,1.)
+	a.hunger_rate=rng.randf_range(.012,.019)
+	a.pace=rng.randf_range(1.31,1.77) if i%2==0 else rng.randf_range(1.06,1.41)
+	if map.version>1 and a.kind in [FOX,WOLF]:
+		a.appetite=maxf(.61,a.appetite)
+		a.hunger_rate*=.58
+		a.pace=1.74
+	a.until=tick+rng.randi_range(0,mini(40,2+count/36))
+	animals.append(a)
+	headings.append(rng.randf()*TAU)
+	speeds.append(0.)
+
+
+const HUMAN:=6
+const MAX_ANIMALS:=10000
+
+func host(c:Vector2i) -> Settlement:
+	if map.version<2 or not nav.walkable(c) or not town or town.people.size()>=65536: return null
+	var nearest:Settlement
+	var best:=INF
+	for t in routes.towns:
+		if t.completed<2 or t.family.expected(t)>=mini(t.family.beds(t),t.Family.LIMIT): continue
+		if nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: continue
+		var distance:=c.distance_squared_to(t.site.store)
+		if distance<best:
+			nearest=t
+			best=distance
+	return nearest
+
+func can_place(kind:int,c:Vector2i) -> bool:
+	if not nav.walkable(c): return false
+	if kind==HUMAN: return host(c)!=null
+	return kind>=0 and kind<SPECIES.size() and animals.size()<MAX_ANIMALS
+
+func place(kind:int,c:Vector2i) -> bool:
+	if not can_place(kind,c): return false
+	if kind==HUMAN:
+		var t:=host(c)
+		var p:Settlement.Person=t.family._newcomer(t,t.family.rng.randi_range(0,1)==1,t.family.rng.randi_range(18,36),0)
+		t.family.arrivals+=1
+		nav.occupied[nav.index(p.cell)]-=1
+		p.cell=c
+		p.previous=t.point(c)
+		p.current=p.previous
+		nav.occupied[nav.index(c)]+=1
+		t.family.house(t)
+		t.family.record(t,p.first_name+" llegó al valle")
+		routes.realms.sync(routes.towns)
+	else:
+		var a:=Animal.new()
+		a.cell=c
+		a.kind=kind
+		_add_animal(a,animals.size(),animals.size()+1)
+		previous.append(positions[-1])
+	return true
 
 func _release(a:Animal):
 	if a.target:

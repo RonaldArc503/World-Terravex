@@ -6,9 +6,10 @@ const LIMIT:=3
 const Realms=preload("res://simulation/realms.gd")
 const NAMES:=Realms.NAMES
 var realms:=Realms.new()
+var campaign:=preload("res://simulation/campaign.gd").new()
 const YEAR:=Town.Family.YEAR
 const KIT:=[Vector2i(Town.GRAIN,8),Vector2i(Town.WOOD,6),Vector2i(Town.STONE,3)]
-enum {IDLE, FOUND, MOVE, TRADE}
+enum {IDLE, FOUND, MOVE, TRADE, WAR}
 enum {GATHER, OUT, BACK}
 var towns:Array[Town]=[]
 var charter:=Charter.new()
@@ -170,7 +171,8 @@ func _dispatch():
 		p.path=path
 		p.waypoint=1
 		p.objective=towns[b].site.store
-		p.task=Town.MIGRATE if mode!=TRADE else (Town.RETURNING if back else Town.EXPORT)
+		if mode==WAR: p.task=Town.WITHDRAW if back else Town.MARCH
+		else: p.task=Town.MIGRATE if mode!=TRADE else (Town.RETURNING if back else Town.EXPORT)
 
 func _settle():
 	var a:=towns[origin]
@@ -251,6 +253,7 @@ func _migration() -> bool:
 		if a.living.size()<11 or a.lodge<0: continue
 		for b in towns:
 			if b==a or b.completed<2 or road(a.number,b.number)<0: continue
+			if campaign.hostile(realms,a.number,b.number): continue
 			var room:=b.family.beds(b)-b.family.expected(b)
 			var food:=b.family._free_food(b)
 			if room<=0 or food<maxi(5,b.living.size()/2): continue
@@ -362,6 +365,7 @@ func _barter() -> bool:
 		var b:=towns[pair.y]
 		if a.granary<0 or b.completed<2 or a.living.is_empty() or b.living.is_empty(): continue
 		if b.granary<0 and b.tick-b.founded<8*YEAR: continue
+		if campaign.hostile(realms,pair.x,pair.y): continue
 		var goods:=_offer(a,b)
 		if goods.y==0 or _offer(b,a,goods.x).y==0: continue
 		var id:=_merchant(a)
@@ -431,11 +435,13 @@ func _progress():
 			if site: _launch(site)
 			elif charter.source<0: _finish()
 		elif mode==TRADE: _load()
+		elif mode==WAR: campaign.launch(self)
 		else: _dispatch()
 		return
 	for id in party:
 		if a.people[id].walking(): return
-	if mode==TRADE: _exchange()
+	if mode==WAR: campaign.clash(self)
+	elif mode==TRADE: _exchange()
 	else: _settle()
 
 # Count each physical unit once, including unplanted bags, loads in transit
@@ -463,7 +469,10 @@ func advance():
 	var t:=towns[0]
 	if t.eco.map.version==1 or t.people.is_empty(): return
 	_decide(t)
-	realms.advance(towns)
+	if mode==WAR: realms.sync(towns)
+	else: realms.advance(towns,campaign.truce)
+	campaign.sync(realms)
+	campaign.yearly(self)
 
 func _decide(t:Town):
 	if mode!=IDLE:
@@ -480,5 +489,6 @@ func _decide(t:Town):
 			next_found=t.tick+YEAR
 			return
 	if towns.size()<2: return
+	if campaign.muster(self): return
 	if t.tick>=next_move and _migration(): return
 	_barter()

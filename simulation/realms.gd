@@ -129,7 +129,7 @@ func _union(a:Town,b:Town):
 		if s.capital==y: s.capital=x
 	record(a.family.clock,"%s se une a %s · alianza estable"%[NAMES[y],NAMES[x]])
 
-func advance(towns:Array):
+func advance(towns:Array,truce:=PackedInt32Array()):
 	sync(towns)
 	var clock:int=towns[0].family.clock
 	if clock%YEAR!=0: return
@@ -142,6 +142,7 @@ func advance(towns:Array):
 				_change(key,clock,-5,"escasez")
 			elif tie.score>0: _change(key,clock,-1,"sin trato")
 			elif tie.score<0: _change(key,clock,1,"tregua")
+		if key.y<truce.size() and clock<maxi(truce[key.x],truce[key.y]): continue
 		if tie.score>=UNION and tie.trades>=4 and clock-tie.allied>=5*YEAR:
 			_union(a,b)
 

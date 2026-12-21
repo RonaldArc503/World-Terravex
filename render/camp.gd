@@ -77,7 +77,7 @@ func _population():
 		person.extra_cull_margin=2.
 		figures[p.id]=person
 
-func sync(blend:float,right:Vector3):
+func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 	if not town or town.people.is_empty(): return
 	if town.number==0:
 		var population:=Vector2i(town.people.size(),0)
@@ -91,13 +91,13 @@ func sync(blend:float,right:Vector3):
 		figure.position=p.previous.lerp(p.current,blend)
 		var mat:=figure.material_override as ShaderMaterial
 		mat.set_shader_parameter("reverse",p.direction.dot(Vector2(right.x,right.z))<0.)
-		if last_tick!=town.tick:
+		if last_tick!=town.tick or figure.scale==Vector3.ONE:
 			var height:=1.55+.05*(p.id%3)
 			if p.age<3: height=.87
 			elif p.age<18: height=.87+p.age*.036
 			elif p.age>=60: height-=.11
 			figure.scale=Vector3.ONE*height
-			mat.set_shader_parameter("atlas",art.sprite(p,town.tick))
+			mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense))
 	if last_tick==town.tick: return
 	last_tick=town.tick
 	var drawing_water:=false

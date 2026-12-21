@@ -9,8 +9,8 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Site=preload("res://world/settlement_site.gd")
 const Trails=preload("res://world/trails.gd")
 const NAMES:=["Alba","Nilo","Mara","Ivo","Lina","Elio"]
-const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque"]
-const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso"]
+const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente"]
+const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada"]
 const GOODS:=["","fruta","madera","piedra","grano","semilla","agua"]
 enum {SHELTER,GRANARY,DEPOT,LODGE,FIELD,HOUSE}
 const BUILDINGS:=["Refugio","Granero","Almacén","Casa comunal","Campo","Vivienda"]
@@ -23,7 +23,7 @@ const LABOR:=[32,40,46,52]
 const TOTAL:=Vector2i(14,3)
 const PANTRY_TARGET:=10
 enum {IDLE, PICK, CHOP, MINE, DELIVER, BUILD, EAT, DRINK, REST, ROAM,
-	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING}
+	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW}
 enum {EMPTY, FRUIT, WOOD, STONE, GRAIN, SEED, PAIL}
 const BILLS:=[COSTS,
 	[Vector2i(0,4),Vector2i(5,0),Vector2i(5,0),Vector2i(6,0)],

@@ -1,4 +1,4 @@
-param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms)
+param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars)
 $ErrorActionPreference="Stop"
 $project=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $project 'build\CuencaDelAmbar.exe'
@@ -8,6 +8,7 @@ if ($Families) { $out=Join-Path $project 'docs\pruebas\familias' }
 if ($Trades) { $out=Join-Path $project 'docs\pruebas\oficios' }
 if ($Routes) { $out=Join-Path $project 'docs\pruebas\aldeas' }
 if ($Realms) { $out=Join-Path $project 'docs\pruebas\reinos' }
+if ($Wars) { $out=Join-Path $project 'docs\pruebas\guerras' }
 $threads=[Environment]::ProcessorCount
 $oldProfile=$env:APPDATA
 # Separate profile, so profiling never changes the player's checkpoints or logs.
@@ -20,6 +21,10 @@ try {
         if ($Village) { $arguments+='--benchmark-village' }
         if ($Families) { $arguments+='--benchmark-families' }
         if ($Trades) { $arguments+='--benchmark-trades' }
+        if ($Wars) {
+            if ($seed -ne 31415) { throw 'La campaña de ejemplo usa la semilla 31415.' }
+            $arguments+='--benchmark-war'
+        }
         if ($Realms) {
             if ($seed -ne 31415) { throw 'El ejemplo de reinos usa la semilla 31415.' }
             $arguments+='--benchmark-realms'

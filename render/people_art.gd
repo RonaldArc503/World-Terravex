@@ -20,18 +20,19 @@ func _stroke(x:int,y:int,dx:int,dy:int,c:Color,w:=2):
 func portrait(p:Town.Person) -> Texture2D:
 	return _frame(p,Town.IDLE,0,0)
 
-func sprite(p:Town.Person,tick:int) -> Texture2D:
+func sprite(p:Town.Person,tick:int,guard:=false) -> Texture2D:
 	var pose:=Town.ROAM if p.walking() else p.task
 	var frame:=((tick+2*p.id)/2)%4
 	if pose==Town.IDLE or pose==Town.REST: frame=0
-	return _frame(p,pose,p.cargo,frame)
+	return _frame(p,pose,p.cargo,frame,guard or p.task in [Town.MARCH,Town.WITHDRAW])
 
-func _frame(p:Town.Person,pose:int,cargo:int,frame:int) -> Texture2D:
+func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Texture2D:
 	var id:=p.style
 	var phase:=0 if p.age<3 else (1 if p.age<13 else (2 if p.age<18 else (4 if p.age>=60 else 3)))
 	var tunic:=p.id%6
 	var job:=p.trade if phase>=3 else -1
 	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1000+pose*40+cargo*4+frame
+	if military: key+=10000000+p.village*1000000
 	if cache.has(key): return cache[key]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
 	var cloth:=Color(COATS[tunic])
@@ -198,6 +199,22 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int) -> Texture2D:
 	_stroke(13,17+y,hand_x-13,hand_y-17,skin.darkened(.26),3)
 	_box(13,17+y,4,4,cloth.lightened(.12))
 	_box(hand_x,hand_y,3,3,skin)
+	if military:
+		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441")][p.village]
+		_box(9,4+y,14,5,INK)
+		_box(10,5+y,12,3,Color("98acaf"))
+		_box(13,3+y,6,4,Color("c1d2c7"))
+		_box(9,8+y,14,1,ROPE)
+		_box(26,4+y,2,25,INK)
+		_box(26,5+y,1,22,Color("b6814f"))
+		_stroke(26,2+y,0,5,Color("eef1cb"),2)
+		_box(24,6+y,6,2,Color("9abec3"))
+		_box(12,16+y,12,10,INK)
+		_box(14,26+y,8,2,INK)
+		_box(13,17+y,10,8,heraldry)
+		_box(15,25+y,6,2,heraldry)
+		_box(17,17+y,2,9,ROPE)
+		_box(14,20+y,8,2,ROPE)
 	if phase==0:
 		# Wrapped infant resting in a woven cradle.
 		img.fill_rect(Rect2i(0,16,32,16),Color.TRANSPARENT)

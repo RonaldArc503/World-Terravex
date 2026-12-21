@@ -36,6 +36,7 @@ func run(n:int,years:int):
 		if r.news_at==sim.tick and (r.swaps<3 or r.mode!=Network.IDLE or "muda" in r.notices[-1] or "funda" in r.notices[-1]):
 			print(n," paso ",sim.tick," ",r.notices[-1])
 		if sim.tick%20==0:
+			verify(r.campaign.valid(r),"Campaña "+str(sim.tick))
 			for i in r.realms.seats.size():
 				var seat:Dictionary=r.realms.seats[i]
 				verify(r.realms.seats[seat.capital].capital==seat.capital,"Capital")
@@ -76,6 +77,7 @@ func run(n:int,years:int):
 	for path in r.roads:
 		for i in range(1,path.size()):
 			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
+	print(n," guerras ",r.campaign.wars," conquistas ",r.campaign.conquests," independencias ",r.campaign.revolts)
 	print(n," gobiernos ",r.realms.seats," relaciones ",r.realms.ties)
 	for line in r.realms.history: print(line)
 	print(n," pico (µs) ",worst," en ",at," intercambios ",r.swaps," entregas ",r.exchanged," visitas ",r.uses)

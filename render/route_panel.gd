@@ -101,7 +101,7 @@ func _journey(g,r:Network,o:Vector2):
 	var p:Town.Person=g.town.people[r.party[0]]
 	var a:=r.dest if r.leg==Network.BACK else r.origin
 	var b:=r.origin if r.leg==Network.BACK else r.dest
-	var title:String=["","Fundación","Mudanza","Trueque"][r.mode]
+	var title:String=["","Fundación","Mudanza","Trueque","Guerra"][r.mode]
 	g._text(o+Vector2(0,13),title+"   ·   "+p.first_name,g.GOLD,12)
 	var route:String=Network.NAMES[a]+" → "+(Network.NAMES[b] if b>=0 else "Buscando tierras")
 	g._text(o+Vector2(0,31),route,g.TEXT,11)
@@ -109,7 +109,10 @@ func _journey(g,r:Network,o:Vector2):
 	var progress:=0.
 	if r.leg!=Network.GATHER:
 		progress=(p.waypoint-1+p.travel)/maxi(1,p.path.size()-1)
-		if r.mode==Network.TRADE:
+		if r.mode==Network.WAR:
+			status="Batalla" if r.campaign.battle_at>=0 else ("Marcha" if r.leg==Network.OUT else "Regreso")
+			status+=" · %d soldados"%r.party.size()
+		elif r.mode==Network.TRADE:
 			status="%s  ·  %d de %s"%["Ida" if r.leg==Network.OUT else "Regreso",p.load_count,Town.GOODS[p.cargo]]
 		else: status="%d personas en camino"%r.party.size()
 	g._text(o+Vector2(0,48),status,g.LEAF,11)

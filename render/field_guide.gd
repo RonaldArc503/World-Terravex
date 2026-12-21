@@ -39,6 +39,9 @@ var forest:Forest
 var terrain:Valley
 var opened:=false
 var planting:=false
+var creature:=-1
+var placed:=0
+var cancel_placement:=Rect2()
 var selected:Eco.Plant
 var stone:=NONE
 var preview:=NONE
@@ -86,8 +89,10 @@ func select_town(number:int):
 	buildings.clear()
 
 func clear():
+	creature=-1
 	realms_open=false
 	realm_panel.offset=0
+	realm_panel.military=false
 	routes_open=false
 	selected=null
 	stone=NONE
@@ -110,7 +115,7 @@ func update_view(dt:float,follow:int,f:float):
 	if stone!=NONE and not eco.stones.has(stone):
 		stone=NONE
 		notify("La roca ya fue extraída")
-	if planting:
+	if planting or creature>=0:
 		preview=ground_cell(get_local_mouse_position())
 	if timeout>0.: timeout-=dt
 	queue_redraw()
@@ -726,6 +731,29 @@ func _draw_selection():
 		_bar(o+Vector2(67,51),115,a.appetite,Color("f7ad69"))
 		_bar(o+Vector2(198,51),115,a.energy,LEAF)
 
+func placement_box() -> Rect2:
+	return Rect2(Vector2(roundf(size.x*.5)-211,size.y-42),Vector2(422,30))
+
+func _draw_placement():
+	var name_tag:String="Humano" if creature==Walkers.HUMAN else Walkers.SPECIES[creature]
+	if preview!=NONE:
+		var at:=camera.unproject_position(_cell_point(preview))
+		var shade:=LEAF if sim.can_place(creature,preview) else Color("ff805f")
+		draw_arc(at,9.,0.,TAU,16,INK,4.)
+		draw_arc(at,9.,0.,TAU,16,shade,2.)
+		draw_line(at-Vector2(4,0),at+Vector2(4,0),shade,2.)
+		draw_line(at-Vector2(0,4),at+Vector2(0,4),shade,2.)
+	var pt:=placement_box().position
+	_panel(placement_box())
+	_text(pt+Vector2(10,20),name_tag+"  ·  "+str(placed),GOLD,11)
+	var hint:="Un clic por criatura"
+	if timeout>0.: hint=message
+	elif creature==Walkers.HUMAN: hint="Necesita una cama y un camino"
+	_text(pt+Vector2(118,20),hint,TEXT,10)
+	cancel_placement=Rect2(pt+Vector2(337,4),Vector2(80,22))
+	draw_rect(cancel_placement,Color("466450"))
+	_text(cancel_placement.position+Vector2(9,15),"Terminar",TEXT,11)
+
 func _draw():
 	actions.clear()
 	panels.clear()
@@ -733,6 +761,9 @@ func _draw():
 	buildings.clear()
 	residents.clear()
 	relatives.clear()
+	if creature>=0:
+		_draw_placement()
+		return
 	if _founder(): _draw_walk(town.people[followed-sim.animals.size()])
 	elif followed>=0: _draw_route()
 	if realms_open: realm_panel.map(self)

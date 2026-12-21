@@ -1,6 +1,15 @@
 # Cuenca del Ámbar
 
-Simulador de reinos y aldeas agrícolas con gobiernos autónomos, diplomacia, migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+
+## Fase 10 · Ejércitos y criaturas
+
+![Ejército de Ámbar camino de Sauceda](docs/pruebas/guerras/campana.png)
+
+- Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Ejércitos** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
+- Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Para incorporar un adulto debe haber una aldea conectada con cama libre. Pulsa **Terminar** o usa el botón derecho para salir.
+
+[Reglas y pruebas de la fase 10](docs/GUERRAS.md) · [Criaturas](docs/pruebas/guerras/criaturas.png) · [Batalla](docs/pruebas/guerras/batalla.png) · [Conquista](docs/pruebas/guerras/conquista.png)
 
 ![La reina Elsa y el reino de Ámbar](docs/pruebas/reinos/reinos.png)
 
@@ -14,7 +23,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8` y `fase-9` identifican las versiones de aldeas y reinos.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9` y `fase-10` identifican las versiones de aldeas, reinos y guerras.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 

@@ -247,6 +247,16 @@ func track(i:int,p:Vector3,opening:=0.):
 		species[id].material.set_shader_parameter("opening",opening)
 
 func update_fauna(sim:Walkers,fraction:float,right:Vector3):
+	# Expand just the affected species. Godot resets the instance buffers on
+	# resize, so reapply tint before the normal transform update below.
+	while slots_fauna.size()<sim.animals.size():
+		var mesh:=fauna[sim.animals[slots_fauna.size()].kind]
+		var slot:=mesh.visible_instance_count if mesh.visible_instance_count>=0 else mesh.instance_count
+		if slot>=mesh.instance_count:
+			mesh.instance_count=maxi(4,slot*2)
+			for j in mesh.instance_count: mesh.set_instance_color(j,Color.WHITE)
+		mesh.visible_instance_count=slot+1
+		slots_fauna.append(slot)
 	for i in sim.positions.size():
 		var p:=sim.interpolated(i,fraction)
 		var k:=sim.animals[i].kind

@@ -24,6 +24,7 @@ const SITE:=[&"plots",&"water",&"store",&"starts"]
 const ECOSYSTEM:=[&"stages",&"food",&"available_wood",&"available_stone",&"wood",&"picked",&"stone",&"seeds",&"eaten",&"foraged",&"logged",&"quarried",&"born",&"deaths",&"produced",&"lost",&"cut",&"planted",&"stones"]
 const NAV:=[&"occupied",&"regions",&"sizes",&"unused",&"clearings",&"obstacles",&"routes",&"failures"]
 const SIMULATION:=[&"tick",&"phase",&"cursor",&"positions",&"previous",&"headings",&"speeds",&"replans",&"rests"]
+const CAMPAIGN:=[&"autonomy",&"truce",&"defenders",&"battle_at",&"wars",&"conquests",&"revolts",&"last_result"]
 const REGION:=[&"links",&"roads",&"uses",&"party",&"mode",&"leg",&"origin",&"dest",&"started",&"next_decision",&"next_move",&"next_found",&"give",&"take",&"swaps",&"migrants",&"settlers",&"exchanged",&"notices",&"news_at"]
 const CHARTER:=[&"source",&"cursor",&"shortlist",&"scores",&"water",&"attempt"]
 const LOCAL_STATE:=[&"tick",&"pantry",&"held_meals",&"meals",&"delivered_food",&"last_event",&"event_tick",&"cancellations",&"completed"]
@@ -121,6 +122,7 @@ static func capture(sim:Sim) -> Dictionary:
 				if t!=sim.town: area.villages.append(_capture_town(t,[],false))
 			for p in sim.town.people: area.residents.append(_row(p,RESIDENCE))
 			area.realms=r.realms.capture()
+			area.campaign={"version":1,"state":_row(r.campaign,CAMPAIGN)}
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -128,6 +130,13 @@ static func capture(sim:Sim) -> Dictionary:
 		data.wildlife=wildlife
 		data.kills=sim.kills
 		data.arrivals=sim.arrivals
+	else:
+		var kinds:=PackedByteArray()
+		var custom:=false
+		for i in sim.animals.size():
+			kinds.append(sim.animals[i].kind)
+			if sim.animals[i].kind!=i%2: custom=true
+		if custom: data.classic_kinds=kinds
 	return data
 
 static func capture_view(game:Node) -> Dictionary:
@@ -135,7 +144,7 @@ static func capture_view(game:Node) -> Dictionary:
 	return {"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
-		"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
+		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
 
 static func apply_view(game:Node,data:Dictionary):
@@ -144,6 +153,7 @@ static func apply_view(game:Node,data:Dictionary):
 	_assign(game.guide,UI,data.ui)
 	game.guide.routes_open=data.get("routes",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.military=data.get("military",false)
 	game.guide.realm_panel.offset=data.get("chronicle",0)
 	game.guide.field_id=data.get("field",-1)
 	game.guide.family_open=data.get("families",false)
@@ -171,6 +181,7 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("routes",false) is bool: return false
 	if data.get("routes",false) and (sim.map.version==1 or not g[2] or g[1] or c[5]!=-1): return false
 	if not data.get("realms",false) is bool or (data.get("realms",false) and not data.get("routes",false)): return false
+	if not data.get("military",false) is bool or (data.get("military",false) and not data.get("realms",false)): return false
 	var offset=data.get("chronicle",0)
 	if not offset is int or offset<0 or offset>maxi(0,sim.routes.realms.history.size()-1): return false
 	var huts:=sim.routes.towns[id].huts.size() if sim.town else 0
@@ -208,7 +219,7 @@ static func restore(data:Dictionary) -> Sim:
 	if not data.model is Array or not data.eco is Array or not data.nav is Array: return null
 	if not data.animals is Array or not data.plants is Array or not data.buckets is Array: return null
 	var count:int=data.animals.size()
-	if count<2 or count>10000 or data.plants.size()>65536 or data.buckets.size()!=10: return null
+	if count<2 or count>Sim.MAX_ANIMALS or data.plants.size()>65536 or data.buckets.size()!=10: return null
 	# Build a separate candidate. The current game is untouched until validation passes.
 	var settings:Dictionary={}
 	if data.generator>1:
@@ -276,6 +287,11 @@ static func restore(data:Dictionary) -> Sim:
 		if not data.kills is int or not data.arrivals is int or data.kills-data.arrivals!=absent: return null
 		sim.kills=data.kills
 		sim.arrivals=data.arrivals
+	elif data.has("classic_kinds"):
+		if not data.classic_kinds is PackedByteArray or data.classic_kinds.size()!=count: return null
+		for i in count:
+			if data.classic_kinds[i]>=Sim.SPECIES.size(): return null
+			sim.animals[i].kind=data.classic_kinds[i]
 	if data.has("region") and (not sim.town or sim.map.version==1 or not data.region is Dictionary): return null
 	if sim.town and not _restore_towns(sim,data.village,plants,data.get("region",{})): return null
 	sim.rng.state=data.fauna_rng
@@ -299,6 +315,11 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not area.get(key) is Array: return false
 		if area.villages.size()>=Sim.Routes.LIMIT or area.local.size()!=area.villages.size()+1 or area.residents.size()!=count: return false
 		if not _assign(r,REGION,area.state) or not _assign(r.charter,CHARTER,area.charter): return false
+		if area.has("campaign"):
+			var war=area.campaign
+			if not war is Dictionary or war.get("version")!=1 or not war.get("state") is Array: return false
+			if not _assign(r.campaign,CAMPAIGN,war.state): return false
+		elif r.mode==r.WAR: return false
 		for record in area.villages:
 			if not record is Dictionary or not record.has_all(["family","trades","farming"]): return false
 			r.register(Town.new(sim.eco,Town.Site.new(sim.eco,true)))
@@ -315,7 +336,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not area.is_empty():
 				if not area.residents[i] is Array or not _assign(p,RESIDENCE,area.residents[i]): return false
 				if p.village<0 or p.village>=r.towns.size(): return false
-				p.booked=i in r.party
+				p.booked=i in r.party or i in r.campaign.defenders
 			if p.alive: r.towns[p.village].living.append(p)
 	elif count!=first.people.size() or r.towns.size()!=1: return false
 	if d.has("trades") and (not d.trades is Dictionary or not d.trades.get("training") is Array or d.trades.training.size()!=count): return false
@@ -381,6 +402,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		if area.has("realms") and d.has("family"):
 			if not r.realms.restore(area.realms,r): return false
 		else: r.realms.sync(r.towns)
+		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0
@@ -390,7 +412,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 	for t in r.towns:
 		births-=t.family.births
 		arrivals-=t.family.arrivals
-	return births==0 and arrivals==0 and _valid_routes(r) and r.balanced()
+	return births==0 and arrivals==0 and _valid_routes(r) and r.campaign.valid(r) and r.balanced()
 
 static func _restore_local(s:Town,d:Dictionary) -> bool:
 	if not d.has_all(["town","site","huts","rng"]): return false
@@ -520,7 +542,7 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 			var c:=Vector2i(path[j])
 			if not first.nav.clearings.has(c) or path[j].distance_squared_to(path[j-1])>2.01: return false
 			if not first.nav.edge_clear(Vector2i(path[j-1]),c): return false
-	if r.mode<0 or r.mode>r.TRADE or r.leg<0 or r.leg>r.BACK: return false
+	if r.mode<0 or r.mode>r.WAR or r.leg<0 or r.leg>r.BACK: return false
 	var survey:=r.charter
 	if survey.attempt<0 or survey.attempt>survey.shortlist.size() or survey.shortlist.size()!=survey.scores.size(): return false
 	if survey.cursor<0 or survey.cursor>survey.SIDE*survey.SIDE: return false
@@ -537,7 +559,7 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		elif r.dest<0 or r.dest>=n or r.origin==r.dest: return false
 		if r.mode==r.FOUND and (r.party.size()<4 or (not scanning and (r.dest!=n-1 or r.towns[r.dest].founded!=0))): return false
 		if r.mode==r.TRADE and r.party.size()!=1: return false
-		if r.leg==r.BACK and r.mode!=r.TRADE: return false
+		if r.leg==r.BACK and r.mode not in [r.TRADE,r.WAR]: return false
 	var trading:=r.mode==r.TRADE and r.leg!=r.GATHER
 	if trading:
 		if r.give.x==r.take.x: return false
@@ -575,6 +597,9 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		if trading:
 			if p.task!=(Town.EXPORT if r.leg==r.OUT else Town.RETURNING): return false
 			load=r.give if r.leg==r.OUT else r.take
+		elif r.mode==r.WAR:
+			if p.task!=(Town.MARCH if r.leg==r.OUT else Town.WITHDRAW): return false
+			if r.leg==r.OUT: load=Vector2i(Town.GRAIN,1)
 		elif p.task!=Town.MIGRATE: return false
 		elif r.mode==r.FOUND and i<r.KIT.size(): load=r.KIT[i]
 		if p.cargo!=load.x or p.load_count!=load.y: return false
