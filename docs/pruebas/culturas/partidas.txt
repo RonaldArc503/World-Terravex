@@ -1,0 +1,55 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 | árboles 18887 | fauna 60 | generación ms 10497
+GPU  | (64, 64)
+OK · F5 y escritura en segundo plano
+OK · Lectura íntegra de disco
+Tamaño comprimido 1013112 bytes
+OK · Sin escrituras automáticas prematuras
+OK · Pausa sin autoguardado
+OK · F9 suspende mundo y reloj de autoguardado
+OK · Autoguardado a 60 segundos activos
+OK · El mundo sigue avanzando durante la escritura
+Semilla 31415 | árboles 20025 | fauna 60 | generación ms 3071
+OK · Recuperar manual en pausa con cámara, ciclo, seguimiento y velocidad
+OK · Primer cuadro exacto
+Semilla 31415 | árboles 20042 | fauna 60 | generación ms 3244
+OK · Recuperar automático sin afectar al manual
+OK · Copia independiente activa
+OK · Lado inicial de 384 metros
+Semilla 414 | árboles 6356 | fauna 48 | generación ms 3118
+OK · Parámetros del formulario
+OK · Nueva semilla y nuevo mundo
+Semilla 31415 | árboles 20049 | fauna 60 | generación ms 3111
+OK · Cambio por clic y recuperación de la copia
+Semilla 31415 | árboles 20025 | fauna 60 | generación ms 3133
+OK · El progreso original conserva el guardado manual
+OK · Rotación manual 1
+OK · Rotación manual 2
+OK · Rotación manual 3
+Semilla 31415 | árboles 20052 | fauna 60 | generación ms 3055
+OK · Recuperación del respaldo por fallo de integridad
+OK · El respaldo coincide con el último punto válido
+OK · Dos archivos dañados conservan el mundo en memoria
+OK · Versión desconocida rechazada sin perder la sesión
+Semilla 414 | árboles 6356 | fauna 48 | generación ms 1668
+OK · El tercer mundo continúa disponible
+OK · Punto de salida
+Semilla 414 | árboles 6370 | fauna 48 | generación ms 1636
+GPU  | (64, 64)
+OK · Inicio limpio en la última partida sin avance fuera de línea
+OK · Parámetros de generación tras reiniciar
+OK · Tres mundos independientes
+OK · Un error de escritura impide abandonar el mundo en memoria
+OK · Reintentar un guardado después de un error
+OK · El atlas pausa simulación y cámara
+OK · Capa 1
+OK · Capa 2
+OK · Capa 3
+OK · Capa 4
+OK · Capa 5
+OK · Capa 6
+OK · Capa 7
+OK · Capa 8
+OK · Ir al punto elegido en el atlas
+SESIÓN | errores 0

@@ -148,7 +148,8 @@ func _run():
 	await press("new")
 	menu.name_box.text="Ribera de otoño"
 	menu.seed_box.text="414"
-	await press("+size")
+	verify(menu.generation.size==384,"Lado inicial de 384 metros")
+	for step in 3: await press("-size")
 	await press("+rivers")
 	await press("+lakes")
 	await press("-trees")

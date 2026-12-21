@@ -100,7 +100,7 @@ func _walls(progress:float,accent:Color):
 	_pole(Vector3(0.,1.74,.98),Vector3(0.,1.77,1.02),.128,accent)
 	_pole(Vector3(0.,1.74,1.03),Vector3(0.,1.77,1.06),.067,CORD,4)
 
-func _roof(progress:float):
+func _roof(progress:float,tiles:=Color.TRANSPARENT):
 	for side:float in [-1.,1.]:
 		for layer in 4:
 			if progress<=layer*.25: break
@@ -110,6 +110,7 @@ func _roof(progress:float):
 				var height:=2.46-run*.995+layer*.047
 				var tip:=Vector3(side*run,height,z)
 				var tint:Color=STRAW[(rng.randi()%3+layer/2)%5]
+				if tiles.a>0.: tint=tiles.lightened(rng.randf_range(.02,.19))
 				_pole(tip,tip+Vector3(-.45*side,.445,0.),.108,tint)
 				_pole(tip+Vector3(.08*side,.048,0.),tip+Vector3(-.18*side,.32,0.),.019,tint.lightened(.25),4)
 		if progress>=1.:
@@ -120,15 +121,21 @@ func _roof(progress:float):
 		for z in [-1.13,0.,1.13]:
 			_pole(Vector3(0.,2.72,z-.051),Vector3(0.,2.72,z+.051),.123,CORD)
 
-func build(h:Town.Hut,world:Basin,id:int) -> ArrayMesh:
+func build(h:Town.Hut,world:Basin,id:int,culture:Town.Culture=null) -> ArrayMesh:
 	rng.seed=world.world_seed+id
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var amount:=float(h.stage)
 	if h.stage<4: amount+=floorf(h.labor*4./Town.LABOR[h.stage])*.25
 	_footings(h,world,minf(1.,amount))
 	if amount>1.: _frame(minf(1.,amount-1.))
-	if amount>2.: _walls(minf(1.,amount-2.),Color("cb552d") if id==0 else Color("338577"))
-	if amount>3.: _roof(minf(1.,amount-3.))
+	var style:=culture.style if culture else 0
+	var cloth:Color=culture.COLORS[culture.group] if style>0 else (Color("cb552d") if id==0 else Color("338577"))
+	if amount>2.: _walls(minf(1.,amount-2.),cloth)
+	if amount>3.: _roof(minf(1.,amount-3.),cloth.darkened(.2) if style==2 else Color.TRANSPARENT)
+	if amount>=4. and style>0:
+		for side in [-1.,1.]:
+			_pole(Vector3(1.22*side,1.34,1.29),Vector3(0.,2.75,1.29),.079,cloth)
+			_pole(Vector3(.81*side,1.53,1.29),Vector3(0.,2.38,1.29),.038,CORD)
 	var left:=h.delivered-h.used
 	var y:=world.height(h.base.x-.76,h.base.z+1.16)-h.base.y
 	for i in mini(6,left.x):

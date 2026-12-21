@@ -146,7 +146,11 @@ func _finish():
 				p.travel=0.
 				p.current=t.point(p.cell)
 			t._release(p)
-	if mode==MOVE: towns[dest].arrivals_due=0
+	if mode==MOVE:
+		var receiving:=towns[dest]
+		receiving.arrivals_due=0
+		# A cancelled move releases the beds reserved before any manual arrivals.
+		if leg==GATHER: receiving.family.house(receiving)
 	if mode==FOUND: charter.begin(-1)
 	party.clear()
 	mode=IDLE
@@ -453,7 +457,7 @@ func balanced() -> bool:
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals
 		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
@@ -474,7 +478,10 @@ func advance():
 	campaign.sync(realms)
 	campaign.yearly(self)
 	if t.family.clock%YEAR==0:
-		for village in towns: village.tech.research(village,realms)
+		for village in towns:
+			village.tech.research(village,realms)
+			village.culture.advance(village,self)
+			village.crossing.advance(village,self)
 
 func _decide(t:Town):
 	if mode!=IDLE:

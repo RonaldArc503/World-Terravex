@@ -132,14 +132,13 @@ func _add_animal(a:Animal,i:int,count:int):
 
 
 const HUMAN:=6
-const MAX_ANIMALS:=10000
-
 func host(c:Vector2i) -> Settlement:
-	if map.version<2 or not nav.walkable(c) or not town or town.people.size()>=65536: return null
+	if map.version<2 or not nav.walkable(c) or not town: return null
 	var nearest:Settlement
 	var best:=INF
 	for t in routes.towns:
-		if t.completed<2 or t.family.expected(t)>=mini(t.family.beds(t),t.Family.LIMIT): continue
+		# A party preparing a new destination has no settlement there yet.
+		if t.huts.is_empty() or (t.number>0 and t.founded==0): continue
 		if nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: continue
 		var distance:=c.distance_squared_to(t.site.store)
 		if distance<best:
@@ -150,7 +149,7 @@ func host(c:Vector2i) -> Settlement:
 func can_place(kind:int,c:Vector2i) -> bool:
 	if not nav.walkable(c): return false
 	if kind==HUMAN: return host(c)!=null
-	return kind>=0 and kind<SPECIES.size() and animals.size()<MAX_ANIMALS
+	return kind>=0 and kind<SPECIES.size()
 
 func place(kind:int,c:Vector2i) -> bool:
 	if not can_place(kind,c): return false
@@ -163,7 +162,10 @@ func place(kind:int,c:Vector2i) -> bool:
 		p.previous=t.point(c)
 		p.current=p.previous
 		nav.occupied[nav.index(c)]+=1
-		t.family.house(t)
+		# Accept the arrival even when the last bed is already reserved.
+		# Expansion uses the full census, including residents waiting for a home.
+		p.home=-1
+		if t.completed>=2 and t.family.expected(t)<=t.family.beds(t): t.family.house(t)
 		t.family.record(t,p.first_name+" llegó al valle")
 		routes.realms.sync(routes.towns)
 	else:
@@ -388,6 +390,8 @@ func _step(i:int,a:Animal):
 		a.waypoint+=1
 		a.travel=0.
 		h=nav.heights[nav.index(end)]
+	elif nav.bank[nav.index(a.cell)]==0 or nav.bank[nav.index(Vector2i(to))]==0:
+		h=lerpf(nav.heights[nav.index(a.cell)],nav.heights[nav.index(Vector2i(to))],a.travel)
 	else:
 		h=map.height(pos.x,pos.y)
 	positions[i]=Vector3(pos.x,h,pos.y)

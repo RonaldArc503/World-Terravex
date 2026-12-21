@@ -22,7 +22,11 @@ func _initialize():
 	quit(1 if errors else 0)
 
 func run(n:int,years:int):
-	var sim:=Sim.new(Sim.Basin.new(n),60,true)
+	var config:Dictionary={}
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--size="): config.size=int(arg.get_slice("=",1))
+	var sim:=Sim.new(Sim.Basin.new(n,config),60,true)
+	print("Mapa ",sim.map.settings.size," m")
 	var r:=sim.routes
 	var worst:=0
 	var at:=0
@@ -38,6 +42,7 @@ func run(n:int,years:int):
 		if sim.tick%20==0:
 			verify(r.campaign.valid(r),"Campaña "+str(sim.tick))
 			for i in r.realms.seats.size():
+				verify(r.towns[i].culture.valid(r.towns[i],r),"Cultura "+str(sim.tick))
 				verify(r.towns[i].tech.valid(r.towns[i],r),"Tecnología "+str(sim.tick))
 				var seat:Dictionary=r.realms.seats[i]
 				verify(r.realms.seats[seat.capital].capital==seat.capital,"Capital")
@@ -79,6 +84,7 @@ func run(n:int,years:int):
 		for i in range(1,path.size()):
 			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
 	for t in r.towns:
+		print(n," aldea ",t.number," cultura ",t.culture.nombre()," · ",t.culture.creencia()," · ",t.culture.rites," ritos · ",t.culture.STYLES[t.culture.style]," · fogata ",t.culture.fire," · muelle ",t.culture.dock," · estatua ",t.culture.statue," · puente ",t.crossing.span)
 		print(n," aldea ",t.number," avances ",t.tech.progress," fabricación ",t.tech.made," pérdidas ",t.tech.lost," bajas ",t.tech.fallen.size())
 	print(n," guerras ",r.campaign.wars," conquistas ",r.campaign.conquests," independencias ",r.campaign.revolts)
 	print(n," gobiernos ",r.realms.seats," relaciones ",r.realms.ties)

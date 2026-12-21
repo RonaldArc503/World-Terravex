@@ -91,23 +91,41 @@ func advance(town,kind:int) -> Vector2i:
 		best=NONE
 		score=-INF
 	var side:=radius*2+1
+	# The most attractive site can seal a small pocket, including its own
+	# door. During a housing shortage, retry from the centre outwards and
+	# advance past rejected sites instead of selecting that same site forever.
+	var urgent:bool=radius>13 and town.living.size()>town.family.beds(town)
 	for n in 38:
-		var anchor:Vector2i=town.site.store+Vector2i(cursor%side-radius,cursor/side-radius)
+		var offset:=Vector2i(cursor%side,cursor/side)
+		if urgent:
+			offset=Vector2i(_distance(offset.x),_distance(offset.y))
+		else: offset-=Vector2i.ONE*radius
+		var anchor:Vector2i=town.site.store+offset
 		var rating:=_rating(town,anchor)
-		if rating>score:
+		cursor+=1
+		if urgent and rating>-INF:
+			if _reserve(town,anchor):
+				project=-1
+				return anchor
+			# Bound the number of topology checks per tick.
+			if cursor<side*side: return NONE
+		elif rating>score:
 			best=anchor
 			score=rating
-		cursor+=1
 		if cursor<side*side: continue
 		reviewed+=1
 		if best!=NONE and _rating(town,best)>-INF and _reserve(town,best):
 			var origin:=best
 			project=-1
 			return origin
-		radius=mini(29,radius+8)
+		# Keep surveying new land beyond the original village as it grows.
+		radius=mini(town.nav.area.size.x,radius+8)
 		cursor=0
 		score=-INF
 		best=NONE
 		retry=town.tick+12
 		break
 	return NONE
+
+static func _distance(index:int) -> int:
+	return (index+1)/2 if index%2 else -index/2

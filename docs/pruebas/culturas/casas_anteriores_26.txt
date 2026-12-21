@@ -1,0 +1,17 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · 26 clics · 26 llegadas, 49 habitantes
+OK · Adultos sin cama en espera
+OK · Población sobrevenida · restauración
+OK · Población sobrevenida · 120 pasos idénticos
+Paso 42023 · habitantes 49 · en espera 20 · plazas 29 · edificios 9 · parcelas 9 · stock (9, 10)
+Paso 43200 · habitantes 48 · en espera 19 · plazas 29 · edificios 9 · parcelas 10 · stock (12, 4)
+Paso 43425 · habitantes 48 · en espera 14 · plazas 34 · edificios 10 · parcelas 10 · stock (22, 4)
+Paso 44912 · habitantes 46 · en espera 7 · plazas 39 · edificios 11 · parcelas 12 · stock (24, 8)
+Paso 45000 · habitantes 46 · en espera 7 · plazas 39 · edificios 11 · parcelas 13 · stock (22, 7)
+Paso 46591 · habitantes 43 · en espera 0 · plazas 44 · edificios 12 · parcelas 13 · stock (11, 12)
+OK · Reservas de camas y materiales
+OK · Más de 24 residentes, 3 casas y 9 parcelas
+OK · Barrio ampliado · restauración
+OK · Barrio ampliado · 120 pasos idénticos
+POBLACIÓN | errores 0

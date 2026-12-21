@@ -23,7 +23,7 @@ La muestra es una partida de la [fase 9](REINOS.md) que avanzó con las reglas n
 - **Batalla.** Tras llegar los atacantes, el combate dura 120 pasos. La fuerza combina energía, viajes y experiencia en tala, minería y construcción. La defensa suma los edificios terminados y los defensores que llegaron a la plaza. El empate favorece a quien defiende. Se consumen las raciones y la expedición regresa a pie. El coste personal es fatiga. En esta fase no hay bajas por combate ni producción de armamento. Los cascos, las lanzas y los escudos son visuales.
 - **Conquista.** La aldea vencida y su territorio pasan a la capital vencedora. Se mantienen personas, familias, gobernante local, edificios y almacenes. La autonomía parte de 20. Si cae una capital, las demás aldeas que dependían de ella recuperan su soberanía. Después de una batalla, ambos bandos entran en tregua durante diez años.
 
-Hay una misión regional simultánea entre viajes civiles y militares. Continúa el límite de tres aldeas con un máximo de 24 personas cada una. El territorio cambia por aldeas completas. [Panel militar](pruebas/guerras/campana.png) · [Resultado](pruebas/guerras/conquista.png) · [Continuidad de las partidas](PARTIDAS.md).
+Hay una misión regional simultánea entre viajes civiles y militares. La fase 10 admitía tres aldeas de hasta 24 personas. La [fase 12](CULTURAS.md) mantiene tres aldeas y elimina el cupo por aldea. El territorio cambia por aldeas completas. [Panel militar](pruebas/guerras/campana.png) · [Resultado](pruebas/guerras/conquista.png) · [Continuidad de las partidas](PARTIDAS.md).
 
 ## Colocar criaturas con el ratón
 
@@ -31,7 +31,7 @@ Hay una misión regional simultánea entre viajes civiles y militares. Continúa
 
 Selecciona **Criaturas** y elige zorro, conejo, ciervo, lobo, jabalí, cabra montés o humano. El [indicador sobre el terreno](pruebas/guerras/colocar.png) señala si el lugar es válido. Cada pulsación del botón izquierdo añade un individuo. La selección sigue activa hasta pulsar **Terminar**, el botón derecho o Esc. Puedes repetir la celda en pausa y los individuos pueden quedar superpuestos hasta moverse.
 
-La fauna necesita suelo transitable y admite hasta 10.000 animales. Un adulto se integra en la aldea accesible más cercana que tenga alojamiento libre tras contar reservas, en un valle regional. Su edad, familia, posición y actividad se conservan al guardar. La intervención no añade alimentos ni materiales.
+La fauna necesita suelo transitable. Desde la fase 12 se eliminó el cupo de 10.000 animales y un adulto se integra en la aldea accesible más cercana aunque deba esperar vivienda. Su edad, familia, posición y actividad se conservan al guardar. La intervención no añade alimentos ni materiales.
 
 ## Pruebas con Godot 4.6.3
 

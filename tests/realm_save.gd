@@ -19,8 +19,9 @@ func _initialize():
 	original.region.erase("realms")
 	original.region.erase("campaign")
 	original.region.erase("technology")
+	original.region.erase("culture")
 	check(var_to_bytes(original)==var_to_bytes(previous.snapshot.world),"Identidades, reservas, viajes y recursos originales")
-	var sim:=Sim.new(Sim.Basin.new(31415),60,true)
+	var sim:=Sim.new(Sim.Basin.new(31415,{"size":192}),60,true)
 	var r:=sim.routes
 	var early:=Territory.survey(r)
 	if "--fixture" in OS.get_cmdline_user_args():

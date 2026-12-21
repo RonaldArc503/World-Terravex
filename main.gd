@@ -13,6 +13,7 @@ var toolbar:=preload("res://render/top_menu.gd").new()
 var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
+var benchmark_culture:=false
 const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
 var camp:Camp
@@ -33,6 +34,11 @@ var hud:=Label.new()
 var focus:=Vector3.ZERO
 var yaw:=.37
 var zoom:=23.0
+var left_down:=false
+var dragging:=false
+var left_start:=Vector2.ZERO
+var zoom_point:=false
+var zoom_cursor:=Vector2.ZERO
 var target_zoom:=23.0
 var hour:=0.0
 var cycling:=false
@@ -65,10 +71,11 @@ func _ready():
 		if field in Basin.Options.FIELDS and value.is_valid_int(): options[field]=int(value)
 		match option.get_slice("=",0):
 			"--seed": world_seed=int(value)
-			"--count","--fauna": population=clampi(int(value),2,10000)
+			"--count","--fauna": population=maxi(int(value),2)
 			"--benchmark": benchmark=float(value)
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
+			"--benchmark-culture": benchmark_culture=true
 			"--benchmark-tech":
 				benchmark_routes=true
 				benchmark_tech=true
@@ -95,7 +102,7 @@ func _ready():
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps=0
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.far=350.
+	camera.far=650.
 	camera.near=.2
 	add_child(camera)
 	env.background_mode=Environment.BG_COLOR
@@ -165,6 +172,9 @@ func _exit_tree():
 
 func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	atlas.close()
+	left_down=false
+	dragging=false
+	zoom_point=false
 	toolbar.close()
 	var start:=Time.get_ticks_msec()
 	if terrain:
@@ -185,6 +195,7 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	terrain=Valley.new()
 	add_child(terrain)
 	terrain.build(map,sim.eco)
+	sim.eco.stone_changes.clear()
 	forest=Forest.new()
 	add_child(forest)
 	forest.populate(map,sim)
@@ -279,6 +290,7 @@ func _frame_routes():
 
 func _camp_focus():
 	if not has_camp(): return
+	zoom_point=false
 	guide.clear()
 	guide.trades_open=false
 	guide.family_open=false
@@ -341,7 +353,38 @@ func _visit_house():
 	guide.opened=false
 	_inspect_site(guide.town.huts[next].base)
 
+func view_landmark(kind:String):
+	var t:=guide.town
+	var c:=t.culture
+	follow=-1
+	camp_view=true
+	zoom_point=false
+	yaw=.58
+	target_zoom=18.
+	var at:=t.center()+Vector3.UP
+	match kind:
+		"bridge":
+			if t.crossing.span==Vector2i.ZERO: return
+			at=t.crossing.center(t)
+			target_zoom=maxf(12.,float(t.crossing.span.y-t.crossing.span.x))
+			yaw=.42
+		"dock":
+			yaw=.83
+			if c.dock==t.Site.NONE: return
+			at=t.point(c.dock)
+			at.x=map.shoreline(at.x,at.z,1.)
+			at.y=map.water_at(at.x,at.z)+.45
+			target_zoom=10.
+		"fire","statue":
+			yaw=-.78
+			var cell:Vector2i=c.get(kind)
+			if cell==t.Site.NONE: return
+			at=t.point(cell)+Vector3.UP*.94
+			target_zoom=8.5 if kind=="fire" else 9.5
+	focus=at+Vector3(cos(yaw),0.,-sin(yaw))*target_zoom*.295
+
 func _inspect_site(point:Vector3):
+	zoom_point=false
 	follow=-1
 	camp_view=true
 	focus=point+Vector3.UP*.25
@@ -389,11 +432,44 @@ func _place_creature(pos:Vector2):
 		guide.notify("Busca tierra transitable")
 		return
 	if not sim.place(guide.creature,cell):
-		guide.notify("Sin cama o camino a la aldea" if guide.creature==Walkers.HUMAN else "Límite de fauna alcanzado")
+		guide.notify("Necesita un camino a la aldea" if guide.creature==Walkers.HUMAN else "Busca tierra transitable")
 		return
 	population=sim.animals.size()
 	guide.placed+=1
 	guide.timeout=0.
+
+# Wheel zoom keeps the world point under the cursor fixed throughout the ease.
+# A horizontal displacement is projected through the orthographic camera pitch.
+func _pan_units(pixels:Vector2) -> Vector3:
+	var right:=Vector3(cos(yaw),0,-sin(yaw))
+	var down:=Vector3(sin(yaw),0,cos(yaw))/sin(.76)
+	return (right*pixels.x+down*pixels.y)/get_viewport().get_visible_rect().size.y
+
+func _wheel(pos:Vector2,inward:bool):
+	var size:=get_viewport().get_visible_rect().size
+	var max_zoom:float=map.extent*1.25 if guide.routes_open else (map.extent-4.)*2./Vector2(size.aspect(),1./sin(.76)).length()
+	target_zoom=clampf(target_zoom*(.86 if inward else 1./.86),5.,max_zoom)
+	zoom_cursor=pos-size*.5
+	zoom_point=true
+	follow=-1
+	camp_view=false
+
+func _left_click(pos:Vector2):
+	if guide.creature>=0:
+		_place_creature(pos)
+		return
+	if guide.realms_open:
+		guide.realm_panel.click(guide,pos)
+		return
+	if guide.routes_open and guide.route_panel.click(guide,pos): return
+	var pick:=guide.click(pos)
+	if pick!=-2: follow=pick
+	if pick==-1 and guide.field_id>=0: _inspect_site(guide.town.fields[guide.field_id].base)
+	if pick==-1 and guide.hut_id>=0: _inspect_site(guide.town.huts[guide.hut_id].base)
+	if pick>=0:
+		zoom_point=false
+		target_zoom=7.5 if pick>=population else 9.
+		camp_view=false
 
 func _unhandled_input(e:InputEvent):
 	if saves.enabled and saves.menu.visible: return
@@ -403,47 +479,69 @@ func _unhandled_input(e:InputEvent):
 			elif e.keycode>=KEY_1 and e.keycode<=KEY_9: atlas._layer(e.keycode-KEY_1)
 		return
 	if toolbar.handle(e): return
-	if e is InputEventMouseButton and e.pressed:
-		if guide.creature>=0:
-			if e.button_index==MOUSE_BUTTON_LEFT:
-				_place_creature(e.position)
-				return
-			if e.button_index==MOUSE_BUTTON_RIGHT:
-				guide.creature=-1
-				return
-		if guide.realms_open and e.button_index==MOUSE_BUTTON_LEFT:
-			guide.realm_panel.click(guide,e.position)
+	if e is InputEventMouseButton:
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				left_down=true
+				left_start=e.position
+				dragging=false
+				for panel in guide.panels:
+					if panel.has_point(e.position):
+						left_down=false
+						_left_click(e.position)
+						return
+			else:
+				var select:bool=left_down and not dragging and e.position.distance_to(left_start)<4.
+				left_down=false
+				dragging=false
+				if select: _left_click(e.position)
 			return
-		match e.button_index:
-			MOUSE_BUTTON_WHEEL_UP: target_zoom=maxf(5.,target_zoom*.86)
-			MOUSE_BUTTON_WHEEL_DOWN: target_zoom=minf(72.,target_zoom/.86)
-			MOUSE_BUTTON_LEFT:
-				if guide.routes_open and guide.route_panel.click(guide,e.position): return
-				var pick:=guide.click(e.position)
-				if pick!=-2: follow=pick
-				if pick==-1 and guide.field_id>=0: _inspect_site(guide.town.fields[guide.field_id].base)
-				if pick==-1 and guide.hut_id>=0: _inspect_site(guide.town.huts[guide.hut_id].base)
-				if pick>=0:
-					target_zoom=7.5 if pick>=population else 9.
-					camp_view=false
+		if not e.pressed: return
+		if e.button_index==MOUSE_BUTTON_RIGHT and guide.creature>=0:
+			guide.creature=-1
+			return
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			_wheel(e.position,e.button_index==MOUSE_BUTTON_WHEEL_UP)
 	if e is InputEventMouseMotion:
 		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+			zoom_point=false
 			yaw-=e.relative.x*.008
-		if e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
+		var motion:Vector2=e.relative
+		var pan:bool=(e.button_mask&MOUSE_BUTTON_MASK_MIDDLE)!=0
+		if left_down and e.button_mask&MOUSE_BUTTON_MASK_LEFT:
+			if not dragging:
+				motion=e.position-left_start
+				if motion.length()<4.: return
+				dragging=true
+			pan=true
+		if pan:
 			camp_view=false
+			# Keep the viewing plane fixed when the button is released over a slope.
+			target_zoom=zoom
+			zoom_point=true
+			zoom_cursor=Vector2.ZERO
 			follow=-1
-			focus-=(camera.basis.x*e.relative.x+Vector3(sin(yaw),0,cos(yaw))*e.relative.y*1.45)*zoom/get_viewport().get_visible_rect().size.y
+			focus-=_pan_units(motion)*zoom
 	if e is InputEventKey and e.pressed and not e.echo:
 		command(e.keycode)
 
 func command(code:int):
+	if code in [KEY_H,KEY_TAB,KEY_Y,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]: zoom_point=false
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
+		KEY_Z:
+			show_routes(true)
+			if guide.realms_open:
+				guide.realm_panel.culture=true
+				view_landmark("village")
 		KEY_I:
 			show_routes(true)
 			if guide.realms_open: guide.realm_panel.technology=true
 		KEY_K:
-			if guide.realms_open and guide.realm_panel.technology:
+			if guide.realms_open and guide.realm_panel.culture:
+				guide.realm_panel.culture=false
+				_frame_routes()
+			elif guide.realms_open and guide.realm_panel.technology:
 				guide.realm_panel.technology=false
 			elif guide.realms_open: _camp_focus()
 			else: show_routes(true)
@@ -487,6 +585,8 @@ func command(code:int):
 			else: guide.notify("El atlas está disponible en los mundos nuevos")
 		KEY_F5:
 			if saves.enabled: saves.manual()
+		KEY_F12:
+			if saves.enabled: saves.open_example(false,false,false,true)
 		KEY_F10:
 			if saves.enabled: saves.open_example(false,false,true)
 		KEY_F6:
@@ -517,6 +617,7 @@ func _view(delta:float):
 	var move:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
 	if delta>0. and move.length_squared()>0:
 		camp_view=false
+		zoom_point=false
 		follow=-1
 		var d:=move.normalized().rotated(-yaw)*delta*zoom*.75
 		focus+=Vector3(d.x,0,d.y)
@@ -524,10 +625,16 @@ func _view(delta:float):
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
+		if benchmark_culture:
+			guide.speed=4
+			target_zoom=71.-58.*cos(elapsed*TAU/benchmark)
+	var old_zoom:=zoom
 	zoom=lerpf(zoom,target_zoom,1.-exp(-delta*12.))
 	var size:=get_viewport().get_visible_rect().size
 	var span:=Vector2(size.aspect(),1.0/sin(.76)).length()*.5
-	zoom=minf(zoom,map.extent*1.25 if guide.routes_open else (map.extent-14.)/span)
+	zoom=minf(zoom,map.extent*1.25 if guide.routes_open else (map.extent-4.)/span)
+	if zoom_point:
+		focus+=_pan_units(zoom_cursor)*(old_zoom-zoom)
 	camera.size=zoom
 	if follow>=population:
 		var p:=sim.town.people[follow-population]
@@ -535,12 +642,13 @@ func _view(delta:float):
 	elif follow>=0:
 		focus=sim.interpolated(follow,accumulator/Walkers.SLICE)+Vector3.UP*.45
 	elif not camp_view:
-		var bound:=maxf(0.,map.extent-13.-zoom*span)
+		var bound:=maxf(0.,map.extent-2.-zoom*span)
 		focus.x=clampf(focus.x,-bound,bound)
 		focus.z=clampf(focus.z,-bound,bound)
-		focus.y=lerpf(focus.y,map.height(focus.x,focus.z)+1.,1.-exp(-delta*5.))
+		if not zoom_point and not dragging:
+			focus.y=lerpf(focus.y,map.height(focus.x,focus.z)+1.,1.-exp(-delta*5.))
 	camera.rotation=Vector3(-.76,yaw,0)
-	camera.position=focus+camera.basis.z*112.
+	camera.position=focus+camera.basis.z*maxf(112.,zoom+45.)
 
 func _process(delta:float):
 	if atlas.visible:
@@ -581,6 +689,13 @@ func _sync_visuals(delta:float):
 		guide.notify("La presa ha sido capturada")
 		follow=-1
 	_view(delta)
+	forest.set_zoom(zoom)
+	terrain.set_zoom(zoom)
+	var distant:=zoom>68.
+	if sun.shadow_enabled==distant:
+		sun.shadow_enabled=not distant
+		env.ssao_enabled=not distant
+	for local in camps: local.set_far(distant)
 	for key in sim.eco.stone_changes: terrain.draw_stones(key)
 	sim.eco.stone_changes.clear()
 	forest.sync_plants()
@@ -588,7 +703,7 @@ func _sync_visuals(delta:float):
 	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
-	if sim.routes.campaign.battle_at>=0: _battle_line()
+	if not distant and sim.routes.campaign.battle_at>=0: _battle_line()
 	if guide.hut_id>=0:
 		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
 	elif guide.field_id>=0:
@@ -602,17 +717,17 @@ func _sync_visuals(delta:float):
 	if paused: lines.append("En pausa")
 	if hint>0. and not help and not stats and capture.is_empty() and benchmark<=0.:
 		hint-=delta
-		lines.append("Arrastra con el botón central para mover y con el derecho para girar.")
+		lines.append("Arrastra con el izquierdo para mover, gira con el derecho y acerca con la rueda.")
 		hud.modulate.a=clampf(hint,0.,1.)
 	else:
 		hint=0.
 		hud.modulate.a=1.
 	if help:
-		lines.append("WASD · mover    Q/E · girar    Rueda · zoom    H · volver\nClic · inspeccionar    Tab · seguir    Esc · soltar    T · despejar copas\nC · ciclo solar    N · día/noche    Espacio · pausa\nR · nuevo mundo    F1 · ayuda    F3 · rendimiento    F11 · pantalla completa")
+		lines.append("WASD · mover    Q/E · girar    Rueda · zoom    H · volver\nClic · inspeccionar    Arrastrar · mover    Tab · seguir    Esc · soltar    T · despejar copas\nC · ciclo solar    N · día/noche    Espacio · pausa\nR · nuevo mundo    F1 · ayuda    F3 · rendimiento    F11 · pantalla completa")
 		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad ×1, ×2, ×4")
 		lines.append("B · aldea    J · cultivos    U · viviendas    F4 · grupo\nL · familias    O · oficios    Re Pág / Av Pág · lista    1–6 · seguir")
 		lines.append("V · aldeas y rutas    1–3 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nK · reinos    M · atlas    F5 · guardar    F7 · ejemplo de reinos    F9 · partidas")
-		lines.append("I · tecnología    F6 · ejemplo de guerra    F10 · ejemplo de tecnología")
+		lines.append("I · tecnología    Z · cultura    F12 · ejemplo de culturas")
 		lines.append("Godot Engine   godotengine.org/license")
 	if stats:
 		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nGrupo %.2f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
@@ -673,6 +788,7 @@ func _measure():
 		}
 		if has_camp():
 			report["people"]=sim.routes.total()
+			report["map_size"]=map.extent*2
 			report["towns"]=sim.routes.towns.size()
 			report["trades"]=sim.routes.swaps
 			report["migrants"]=sim.routes.migrants

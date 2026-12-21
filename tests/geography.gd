@@ -70,7 +70,9 @@ func audit(value:int,options:Dictionary):
 	if options.is_empty():
 		prev=Eco.new(Basin.new(value,{},1)).trees.size()
 	var amount:=e.trees.size()
-	var reduction:=snappedf((1.-float(amount)/maxi(1,prev))*100.,.1) if prev else 0.
-	print("Semilla ",value," | lado ",m.extent*2," | % regiones ",region," | % plano ",snappedf(flat*100./land,.1)," | solar ",largest,"x",largest," | meseta ",table," | árboles ",amount," antes ",prev," reducción ",reduction," % | ríos ",m.channels.size()," lagos ",lakes," saltos ",falls," | % orillas accesibles ",snappedf(accessible*100./maxi(1,edge),.1)," | % proyección copas ",snappedf(footprint.size()*100./land,.1)," | casas ",site.plots.size())
+	# Compare density over equal areas. The legacy navigation grid spans 176 m.
+	var density:=amount*176.*176./nav.area.get_area()
+	var reduction:=snappedf((1.-density/maxi(1,prev))*100.,.1) if prev else 0.
+	print("Semilla ",value," | lado ",m.extent*2," | % regiones ",region," | % plano ",snappedf(flat*100./land,.1)," | solar ",largest,"x",largest," | meseta ",table," | árboles ",amount," antes ",prev," reducción de densidad ",reduction," % | ríos ",m.channels.size()," lagos ",lakes," saltos ",falls," | % orillas accesibles ",snappedf(accessible*100./maxi(1,edge),.1)," | % proyección copas ",snappedf(footprint.size()*100./land,.1)," | casas ",site.plots.size())
 	if site.starts.size()!=6 or lakes!=m.settings.lakes: errors+=1
 	if options.is_empty() and (largest<26 or footprint.size()>.65*land or reduction<25. or reduction>35.): errors+=1

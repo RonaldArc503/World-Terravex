@@ -34,7 +34,7 @@ func _initialize():
 	verify(old!=null and State.valid_view(saved.snapshot.view,old) and old.routes.total()==20 and old.routes.balanced() and old.town.trades.inherited_homes>0,"Guardado anterior de oficios con 20 habitantes, títulos y herramientas")
 	if old: compare(old,"Migración de formato")
 	# This valley still founds three villages while the workshop consumes timber.
-	var sim:=Sim.new(Basin.new(8765),60,true)
+	var sim:=Sim.new(Basin.new(8765,{"size":192}),60,true)
 	var r:=sim.routes
 	while sim.tick<33500:
 		sim.advance()

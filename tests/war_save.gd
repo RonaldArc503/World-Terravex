@@ -37,6 +37,7 @@ func _initialize():
 	var original:=State.capture(sim)
 	original.region.erase("campaign")
 	original.region.erase("technology")
+	original.region.erase("culture")
 	check(var_to_bytes(original)==var_to_bytes(item.snapshot.world),"Fase 9 · identidades, gobierno y recursos")
 	var prev:=0
 	while sim.tick<360*205:
@@ -67,10 +68,23 @@ func _initialize():
 				compare(sim,"Batalla")
 		if r.leg==Routes.BACK:
 			compare(sim,"Regreso")
-			if r.campaign.conquests>0 and not seen.has("Conquista"):
-				print(r.campaign.last_result)
-				compare(sim,"Conquista")
-			if prev>0 and seen.has("Conquista") and seen.has("Marcha"): break
+			if prev>0 and seen.has("Marcha") and seen.has("Batalla"): break
+	while not pending.is_empty():
+		sim.advance()
+		validate(sim)
+	# A growing defender may repel the first expedition. Replay the archived
+	# campaign to exercise a real change of capital without forcing a winner.
+	item=Store._read("res://examples/guerra.sav",true)
+	sim=State.restore(item.snapshot.world)
+	r=sim.routes
+	var before:=r.campaign.conquests
+	for i in 1800:
+		sim.advance()
+		if r.campaign.conquests==before: continue
+		print("Campaña de fase 10 · ",r.campaign.last_result)
+		check(r.realms.seats[r.dest].capital==r.origin,"Capital conquistada")
+		compare(sim,"Conquista")
+		break
 	while not pending.is_empty():
 		sim.advance()
 		validate(sim)

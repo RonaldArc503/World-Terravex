@@ -94,6 +94,7 @@ func clear():
 	realm_panel.offset=0
 	realm_panel.military=false
 	realm_panel.technology=false
+	realm_panel.culture=false
 	routes_open=false
 	selected=null
 	stone=NONE
@@ -125,7 +126,7 @@ func ground_cell(screen:Vector2) -> Vector2i:
 	var origin:=camera.project_ray_origin(screen)
 	var ray:=camera.project_ray_normal(screen)
 	var length:=(32.-origin.y)/ray.y
-	while length<170.:
+	while length<camera.far:
 		var p:=origin+ray*length
 		if p.y< -16.: break
 		if p.y<=sim.map.height(p.x,p.z):
@@ -158,6 +159,7 @@ func action(code:int):
 		routes_open=false
 		realms_open=false
 	match code:
+		KEY_J,KEY_U: get_parent().command(code)
 		KEY_V: get_parent().show_routes()
 		KEY_L,KEY_O:
 			if sim.map.version==1:
@@ -251,7 +253,7 @@ func click(screen:Vector2) -> int:
 	if town:
 		for local in sim.routes.towns:
 			for p in local.living:
-				if p.sheltered or not camp.figures.has(p.id): continue
+				if camp.far or p.sheltered or not camp.figures.has(p.id): continue
 				var pos:=camp.figures[p.id].position+Vector3.UP*camp.figures[p.id].scale.y*.52
 				var diff:=camera.unproject_position(pos)-screen
 				if absf(diff.x)<maxf(5.,px*.46) and absf(diff.y)<maxf(6.,px*.9):
@@ -272,6 +274,7 @@ func click(screen:Vector2) -> int:
 						select_town(local.number)
 						field_id=i
 						return -1
+	if camp.far: return -1
 	for i in sim.positions.size():
 		if sim.animals[i].action==Walkers.ABSENT: continue
 		var pos:=sim.interpolated(i,fraction)+Vector3.UP*.4
@@ -538,10 +541,13 @@ func _draw_family(o:Vector2):
 			else: _relatives(o+Vector2(10,283),"Hijos",p.children,LEAF)
 		else:
 			_text(o+Vector2(10,283),"Mayoría de edad a los 18 años",DIM,10)
-		var home:=town.huts[p.home]
-		buildings[p.home]=Rect2(o+Vector2(8,287),Vector2(171,17))
-		if buildings[p.home].has_point(get_local_mouse_position()): draw_rect(buildings[p.home],LINE)
-		_text(o+Vector2(10,300),"Hogar   "+(home.title(p.home) if home.stage==4 else "En obras"),DIM,11)
+		if p.home<0:
+			_text(o+Vector2(10,300),"En espera de vivienda",GOLD,11)
+		else:
+			var home:=town.huts[p.home]
+			buildings[p.home]=Rect2(o+Vector2(8,287),Vector2(171,17))
+			if buildings[p.home].has_point(get_local_mouse_position()): draw_rect(buildings[p.home],LINE)
+			_text(o+Vector2(10,300),"Hogar   "+(home.title(p.home) if home.stage==4 else "En obras"),DIM,11)
 	else:
 		_text(o+Vector2(10,233),"Vida en la aldea",TEXT,13)
 		_text(o+Vector2(10,252),"Bebés en camino   %d"%family.pending_births(town),LEAF,11)
@@ -555,7 +561,12 @@ func _draw_family(o:Vector2):
 
 func _draw_production(o:Vector2,compact:bool):
 	var y:=182
-	_text(o+Vector2(10,y),"Refugios  2/2",LEAF,11)
+	var total:=town.family.beds(town)
+	var need:=town.family.expected(town)
+	if need>total:
+		_text(o+Vector2(10,y),"Sin cama  %d"%(need-total),GOLD,11)
+	else:
+		_text(o+Vector2(10,y),"Camas  %d/%d"%[need,total],LEAF,11)
 	_text(o+Vector2(105,y),"Semillas  %d"%town.seeds,GOLD,10)
 	for i in range(2,mini(5,town.huts.size())):
 		var h:=town.huts[i]
@@ -568,9 +579,13 @@ func _draw_production(o:Vector2,compact:bool):
 		else: _bar(o+Vector2(105,y-7),71,h.progress(),GOLD)
 	if compact:
 		y+=18
-		_text(o+Vector2(10,y),"U   Viviendas",GOLD,11)
-		for i in range(5,town.huts.size()):
-			var r:=Rect2(o+Vector2(98+(i-5)*28,y-12),Vector2(24,16))
+		var houses:=maxi(0,town.huts.size()-5)
+		_text(o+Vector2(10,y),"Viviendas %d ›"%houses,GOLD,10)
+		if houses>0: actions[KEY_U]=Rect2(o+Vector2(7,y-13),Vector2(88,17))
+		var start:=maxi(5,town.huts.size()-3)
+		if hut_id>=5: start=5+(hut_id-5)/3*3
+		for i in range(start,mini(start+3,town.huts.size())):
+			var r:=Rect2(o+Vector2(98+(i-start)*28,y-12),Vector2(24,16))
 			buildings[i]=r
 			draw_rect(r,Color("425c48") if i==hut_id or r.has_point(get_local_mouse_position()) else LINE)
 			_text(r.position+Vector2(8,12),str(i-4),TEXT,10)
@@ -579,18 +594,20 @@ func _draw_production(o:Vector2,compact:bool):
 	_text(o+Vector2(10,y),"Madera  %d     Piedra  %d"%[town.stock.x,town.stock.y],DIM,11)
 	y+=10
 	draw_line(o+Vector2(10,y),o+Vector2(179,y),LINE)
-	_text(o+Vector2(10,y+16),"Cultivos",GOLD,12)
-	_text(o+Vector2(113,y+16),"J · visitar",DIM,10)
+	_text(o+Vector2(10,y+16),"Cultivos  %d"%town.fields.size(),GOLD,12)
+	_text(o+Vector2(118,y+16),"Visitar  ›",DIM,10)
+	actions[KEY_J]=Rect2(o+Vector2(7,y+2),Vector2(172,18))
 	y+=21
-	for i in town.fields.size():
+	var first:=maxi(0,field_id)/9*9
+	for i in range(first,mini(first+9,town.fields.size())):
 		var f:=town.fields[i]
 		if compact:
-			var tile:=Rect2(o+Vector2(9+(i%3)*57,y+(i/3)*22),Vector2(54,20))
+			var tile:=Rect2(o+Vector2(9+(i%3)*57,y+((i-first)/3)*22),Vector2(54,20))
 			plots[i]=tile
 			var fill:Color=[Color("65513c"),Color("745134"),Color("36545d"),Color("41643c"),Color("88642b"),Color("483c37")][f.stage]
 			draw_rect(tile,fill)
 			if i==field_id or tile.has_point(get_local_mouse_position()): draw_rect(tile,GOLD,false)
-			_text(tile.position+Vector2(4,13),f.title()+" "+str(i+1),TEXT,10)
+			_text(tile.position+Vector2(4,13),f.title()+" "+str(i+1),TEXT,9 if i>=9 else 10)
 			if f.stage==Town.Field.GROWING: _bar(tile.position+Vector2(1,15),52,f.progress(),LEAF)
 			continue
 		var rect:=Rect2(o+Vector2(7,y+i*20),Vector2(175,19))
@@ -755,7 +772,7 @@ func _draw_placement():
 	_text(pt+Vector2(10,20),name_tag+"  ·  "+str(placed),GOLD,11)
 	var hint:="Un clic por criatura"
 	if timeout>0.: hint=message
-	elif creature==Walkers.HUMAN: hint="Necesita una cama y un camino"
+	elif creature==Walkers.HUMAN: hint="Necesita acceso a una aldea"
 	_text(pt+Vector2(118,20),hint,TEXT,10)
 	cancel_placement=Rect2(pt+Vector2(337,4),Vector2(80,22))
 	draw_rect(cancel_placement,Color("466450"))
@@ -771,11 +788,12 @@ func _draw():
 	if creature>=0:
 		_draw_placement()
 		return
-	if _founder(): _draw_walk(town.people[followed-sim.animals.size()])
+	if camp.far: pass
+	elif _founder(): _draw_walk(town.people[followed-sim.animals.size()])
 	elif followed>=0: _draw_route()
 	if realms_open: realm_panel.map(self)
 	elif routes_open: route_panel.map(self)
-	if town and camp_open and not routes_open:
+	if town and camp_open and not routes_open and not camp.far:
 		for i in town.huts.size():
 			var asleep:=0
 			for person in town.living:

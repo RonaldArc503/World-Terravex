@@ -54,6 +54,8 @@ func _ready():
 
 func open(worlds:Array,id:String,label:String,current_seed:int,settings:Dictionary):
 	defaults=settings.duplicate()
+	# Loading an older, smaller valley must not shrink the next new world.
+	defaults.size=Options.FIELDS.size[4]
 	entries=worlds
 	active=id
 	title=label
@@ -283,4 +285,4 @@ func _world_form():
 	_text(18,264,"Relieve estimado",DIM,11)
 	for i in 4:
 		_text(144+i*112,264,["Llano","Suave","Colinas","Sierra"][i]+" %d %%"%roundi(proportions[i]*100.),colors[i],11)
-	if not status: _text(18,331,"El mundo actual se guardará antes de crear el nuevo.",DIM,11,570,HORIZONTAL_ALIGNMENT_CENTER)
+	if not status: _text(18,331,"%d × %d m   ·   El mundo actual se guardará antes de crear el nuevo."%[generation.size,generation.size],DIM,11,570,HORIZONTAL_ALIGNMENT_CENTER)

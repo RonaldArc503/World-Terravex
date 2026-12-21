@@ -9,7 +9,7 @@ var pending:={}
 var notes:=[]
 
 func _initialize():
-	var sim:=Sim.new(Basin.new(31415),60,true)
+	var sim:=Sim.new(Basin.new(31415,{"size":192}),60,true)
 	var town:=sim.town
 	var stages:=["regional","estudio","semilla","riego","cultivo","siega","transporte","granero","almacén","obra","aldea"]
 	for i in 6080:

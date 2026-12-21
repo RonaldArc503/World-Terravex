@@ -6,9 +6,6 @@ const YEAR:=360
 const TERM:=YEAR*3/4
 const ADULT:=18
 const SENIOR:=60
-const LIMIT:=24
-const MAX_HOMES:=3
-const MAX_FIELDS:=9
 const DAUGHTERS:=["Vera","Sol","Nora","Inés","Alma","Eva","Luna","Iria","Aina","Lía","Clara","Aroa","Mía","Ada","Vega","Noa","Alda","Ema"]
 const SONS:=["Teo","Bruno","Gael","Leo","Dani","Noel","Raúl","Hugo","Iván","Eric","Luis","Ciro","Omar","Ariel","Axel","Saúl","Roque","Nil"]
 var clock:=0
@@ -98,11 +95,22 @@ func house(town):
 	for h in town.huts: free.append(h.beds())
 	var groups:=[]
 	var grouped:={}
+	# Once a bed is reserved for a child or a migrating household, an
+	# intervention may not take it away. Queue newer adults first instead.
+	var waiting:=expected(town)-beds(town)
+	if waiting>0:
+		for index in range(town.living.size()-1,-1,-1):
+			var newcomer=town.living[index]
+			if newcomer.age<ADULT or newcomer.due>0: continue
+			newcomer.home=-1
+			grouped[newcomer.id]=true
+			waiting-=1
+			if waiting==0: break
 	for p in town.living:
 		if p.age<ADULT or grouped.has(p.id): continue
 		var group:=[p.id]
 		grouped[p.id]=true
-		if p.partner>=0:
+		if p.partner>=0 and not grouped.has(p.partner):
 			group.append(p.partner)
 			grouped[p.partner]=true
 		var expecting:=false
@@ -205,7 +213,7 @@ func _decide(town):
 		_pair(town,p,town.people[other])
 		return
 	var size:=expected(town)
-	if town.lodge<0 or size>=mini(beds(town),LIMIT) or _free_food(town)<maxi(6,size-2): return
+	if town.lodge<0 or size>=beds(town) or _free_food(town)<maxi(6,size-2): return
 	var choice=null
 	for p in town.living:
 		if p.booked or not p.female or p.partner<0 or p.due>0 or p.ready_at>clock: continue

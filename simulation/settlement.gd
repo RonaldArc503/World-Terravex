@@ -4,6 +4,10 @@ const Trades=preload("res://simulation/trades.gd")
 var trades:=Trades.new()
 const Technology=preload("res://simulation/technology.gd")
 var tech:=Technology.new()
+const Culture=preload("res://simulation/culture.gd")
+const Crossing=preload("res://world/crossing.gd")
+var culture:=Culture.new()
+var crossing:=Crossing.new()
 const Family=preload("res://simulation/families.gd")
 const Plan=preload("res://world/expansion.gd")
 const Field=preload("res://simulation/cropland.gd")
@@ -306,6 +310,10 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 	var i:=0
 	var budget:=420 if eco.map.version>1 else 220
 	if from_plaza or (granary>=0 and good!=FRUIT): budget=1000
+	# Before looking across the whole region, favour timber within a short
+	# walk. Trees across a river may be close as the crow flies but require
+	# a detour of hundreds of steps, longer than the lifetime of the tree.
+	if good==WOOD and depot>=0 and living.size()>family.beds(self): budget=4000
 	while i<pending.size() and i<budget:
 		var pos:=pending[i]
 		if chosen!=Site.NONE and i>45: break
@@ -336,6 +344,27 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 				score=cost
 				chosen=c
 				stand=pos
+	# A village can exhaust nearby quarries before it can send pioneers or
+	# house new residents. Distant sources still require a worker and a trip.
+	if chosen==Site.NONE and good!=FRUIT and depot>=0:
+		var founding:=good==STONE and specialty==EMPTY and lodge>=0 and completed>=7 and living.size()>=16 \
+			and stock.x>=11 and stock.y+incoming(STONE,depot)<6
+		if not founding and living.size()<=family.beds(self): return false
+		var region:=nav.regions[nav.index(dest)]
+		var sources:Dictionary=eco.stones if good==STONE else eco.trees
+		for c:Vector2i in sources:
+			if c.distance_squared_to(dest)>score or claims.has(c): continue
+			if good==WOOD:
+				var tree:Eco.Plant=eco.trees[c]
+				if tree.stage<2 or not Eco.FRUIT[tree.kind].is_empty(): continue
+			for dir:Vector2i in Eco.NEAR:
+				var pos:=c+dir
+				if not nav.walkable(pos) or nav.regions[nav.index(pos)]!=region: continue
+				if absf(nav.heights[nav.index(c)]-nav.heights[nav.index(pos)])>1.1: continue
+				score=c.distance_squared_to(dest)
+				chosen=c
+				stand=pos
+				break
 	if chosen==Site.NONE:
 		# A worksite at the edge of a meadow can be far from the timber
 		# and stone surveyed at the plaza.
@@ -416,8 +445,7 @@ func _choose(p:Person):
 		return
 	if p.energy<.23:
 		var home_id:=p.home if eco.map.version>1 else p.id%2
-		var home:=huts[home_id]
-		if home.stage==4 and _plan(p,REST,home.door,48):
+		if home_id>=0 and huts[home_id].stage==4 and _plan(p,REST,huts[home_id].door,48):
 			p.hut=home_id
 			return
 		_plan(p,REST,p.cell,76)
@@ -473,7 +501,9 @@ func _move(p:Person):
 	p.travel+=speed*.1/p.cell.distance_to(dest)
 	if p.travel<1.:
 		var at:=Vector2(p.cell).lerp(Vector2(dest),p.travel)
-		p.current=Vector3(at.x,eco.map.height(at.x,at.y),at.y)
+		if nav.bank[nav.index(p.cell)]==0 or nav.bank[nav.index(dest)]==0:
+			p.current=point(p.cell).lerp(point(dest),p.travel)
+		else: p.current=Vector3(at.x,eco.map.height(at.x,at.y),at.y)
 		return
 	nav.clearings[p.cell]=true
 	if dest.x!=p.cell.x and dest.y!=p.cell.y:
@@ -635,9 +665,13 @@ func _project() -> int:
 		return -1
 	if fields.size()==2 and grain<GRANARY_LIMIT/2 and grain_meals>=9: return Plan.FIELD
 	var residents:=family.expected(self)
-	if residents>=8 and fields.size()<mini(Family.MAX_FIELDS,1+ceili(residents/3.)):
+	var beds:=family.beds(self)
+	# Alternate homes with food production. A large wave of arrivals must
+	# not postpone the first house until a field exists for every newcomer.
+	if residents>beds and fields.size()>=ceili(beds/3.): return HOUSE
+	if residents>=8 and fields.size()<1+ceili(residents/3.):
 		return Plan.FIELD
-	if residents>=family.beds(self)-1 and huts.size()<5+Family.MAX_HOMES:
+	if residents>=beds-1:
 		return HOUSE
 	return -1
 

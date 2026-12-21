@@ -4,7 +4,16 @@ const Town=preload("res://simulation/settlement.gd")
 const HutArt=preload("res://render/hut_art.gd")
 const PeopleArt=preload("res://render/people_art.gd")
 const VillageArt=preload("res://render/village_art.gd")
+const CivicArt=preload("res://render/civic_art.gd")
+const Bridge=preload("res://render/bridge.gd")
+const Flame=preload("res://render/hearth.gdshader")
 var village:=VillageArt.new()
+var civic:=CivicArt.new()
+var bridge:MeshInstance3D
+var dock:MeshInstance3D
+var hearth:MeshInstance3D
+var statue:MeshInstance3D
+var far:=false
 var plots:Array[MeshInstance3D]=[]
 var growth:Array[int]=[]
 var crops:Array[MultiMesh]=[]
@@ -40,6 +49,7 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 	settlements=all
 	river=stream
 	if primary:
+		far=primary.far
 		paths=primary.paths
 		path_tex=primary.path_tex
 		material=primary.material
@@ -57,6 +67,7 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 		path_tex.set_image(paths)
 	pool=Vector2(town.eco.map.shoreline(tap.x,tap.y,.61),tap.y)
 	basket=_object(town.point(town.site.store)+Vector3(.27,0,.18))
+	basket.visible=not far
 	path_tex.update(paths)
 	sync(0.,Vector3.RIGHT)
 
@@ -76,6 +87,63 @@ func _population():
 		person.material_override=mat
 		person.extra_cull_margin=2.
 		figures[p.id]=person
+		person.visible=not far
+
+func set_far(value:bool):
+	if value==far: return
+	far=value
+	last_tick=-1
+	if town==null: return
+	if town.number==0 and far:
+		for figure in figures.values(): figure.visible=false
+	for plot in plots: plot.get_child(0).visible=not far
+	if basket: basket.visible=not far
+	if hearth: hearth.visible=not far
+
+func _landmarks():
+	var culture:=town.culture
+	if not bridge and town.crossing.span!=Vector2i.ZERO:
+		bridge=_object(Vector3.ZERO)
+		bridge.mesh=Bridge.new().build(town)
+		for x in range(town.crossing.span.x,town.crossing.span.y+1):
+			_clear_brush(Vector2i(x,town.crossing.row))
+	if not dock and culture.dock!=Town.Site.NONE:
+		dock=_object(town.point(culture.dock))
+		dock.mesh=civic.pier(town)
+		var c:=culture.dock
+		var land:=town.eco.map.shoreline(c.x,c.y)
+		for i in ceili(absf(land-c.x))+1:
+			_clear_brush(c+Vector2i(i*signi(roundi(land)-c.x),0))
+	if not statue and culture.statue!=Town.Site.NONE:
+		statue=_object(town.point(culture.statue))
+		statue.mesh=civic.idol(town)
+		_clear_brush(culture.statue)
+	if not hearth and culture.fire!=Town.Site.NONE:
+		hearth=_object(town.point(culture.fire))
+		hearth.mesh=civic.hearth()
+		_clear_brush(culture.fire)
+		var embers:=MeshInstance3D.new()
+		var quad:=QuadMesh.new()
+		quad.size=Vector2(1.25,1.62)
+		embers.mesh=quad
+		embers.position=Vector3.UP*.95
+		embers.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var blaze:=ShaderMaterial.new()
+		blaze.shader=Flame
+		embers.material_override=blaze
+		hearth.add_child(embers)
+		var glow:=OmniLight3D.new()
+		glow.light_color=Color("ff9137")
+		glow.light_energy=2.
+		glow.omni_range=3.9
+		glow.position=Vector3.UP*.76
+		hearth.add_child(glow)
+		hearth.visible=not far
+
+func _clear_brush(c:Vector2i):
+	var at:=c+Vector2i.ONE*town.eco.map.extent
+	paths.set_pixelv(at,Color(paths.get_pixelv(at).r,1.,0.))
+	painted=true
 
 func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 	if not town or town.people.is_empty(): return
@@ -85,21 +153,23 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 		if population!=last_population:
 			_population()
 			last_population=population
-	for p in town.living:
-		var figure:=figures[p.id]
-		figure.visible=not p.sheltered
-		figure.position=p.previous.lerp(p.current,blend)
-		var mat:=figure.material_override as ShaderMaterial
-		mat.set_shader_parameter("reverse",p.direction.dot(Vector2(right.x,right.z))<0.)
-		if last_tick!=town.tick or figure.scale==Vector3.ONE:
-			var height:=1.55+.05*(p.id%3)
-			if p.age<3: height=.87
-			elif p.age<18: height=.87+p.age*.036
-			elif p.age>=60: height-=.11
-			figure.scale=Vector3.ONE*height
-			mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense))
+	if not far:
+		for p in town.living:
+			var figure:=figures[p.id]
+			figure.visible=not p.sheltered
+			figure.position=p.previous.lerp(p.current,blend)
+			var mat:=figure.material_override as ShaderMaterial
+			mat.set_shader_parameter("reverse",p.direction.dot(Vector2(right.x,right.z))<0.)
+			if last_tick!=town.tick or figure.scale==Vector3.ONE:
+				var height:=1.55+.05*(p.id%3)
+				if p.age<3: height=.87
+				elif p.age<18: height=.87+p.age*.036
+				elif p.age>=60: height-=.11
+				figure.scale=Vector3.ONE*height
+				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense))
 	if last_tick==town.tick: return
 	last_tick=town.tick
+	_landmarks()
 	var drawing_water:=false
 	for person in town.living:
 		if person.task in [Town.DRINK,Town.FILL] and not person.walking(): drawing_water=true
@@ -110,13 +180,15 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			meshes.append(_object(hut.base))
 			signatures.append(Vector3i(-1,-1,-1))
 			_footprint(hut.origin,hut.kind)
-		var signature:=Vector3i(floori(hut.progress()*16.),hut.delivered.x,hut.delivered.y)
-		if i==town.granary: signature.y=ceili(town.grain/7.)
-		if i==town.depot:
+		var signature:=Vector3i(floori(hut.progress()*16.)+town.culture.style*20,hut.delivered.x,hut.delivered.y)
+		if far: signature=Vector3i(80+town.culture.style,hut.stage,0)
+		elif i==town.granary: signature.y=ceili(town.grain/7.)
+		elif i==town.depot:
 			signature.y=town.stock.x
 			signature.z=town.stock.y
 		if signature!=signatures[i]:
-			if hut.kind==Town.SHELTER: meshes[i].mesh=builder.build(hut,town.eco.map,i)
+			if far: meshes[i].mesh=village.silhouette(hut,town)
+			elif hut.kind==Town.SHELTER: meshes[i].mesh=builder.build(hut,town.eco.map,i,town.culture)
 			else: meshes[i].mesh=village.structure(hut,i,town)
 			signatures[i]=signature
 	for i in town.fields.size():
@@ -128,9 +200,13 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			node.multimesh=MultiMesh.new()
 			node.multimesh.transform_format=MultiMesh.TRANSFORM_3D
 			plots[i].add_child(node)
+			node.visible=not far
 			crops.append(node.multimesh)
 			growth.append(-1)
 			_footprint(f.origin,Town.Plan.FIELD)
+		if far:
+			if not plots[i].mesh: plots[i].mesh=village.plot(f)
+			continue
 		var level:=floori(f.progress()*7.) if f.stage==Town.Field.GROWING else 0
 		var next:=f.stage*10+level
 		if next!=growth[i]:
@@ -143,13 +219,14 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				var worker:=town.people[f.worker]
 				if worker.task==Town.REAP: show_rows=ceili(worker.remaining*9./38.)
 			crops[i].visible_instance_count=show_rows*15
-	if last_food!=town.pantry:
+	if not far and last_food!=town.pantry:
 		last_food=town.pantry
 		basket.mesh=builder.basket(last_food)
 	if painted or not town.dirty_steps.is_empty():
 		painted=false
 		for c in town.dirty_steps:
-			paths.set_pixel(c.x+town.eco.map.extent,c.y+town.eco.map.extent,Color(town.steps[c]/12.,0.,0.))
+			var at:=c+Vector2i.ONE*town.eco.map.extent
+			paths.set_pixelv(at,Color(town.steps[c]/12.,paths.get_pixelv(at).g,0.))
 		town.dirty_steps.clear()
 		path_tex.update(paths)
 

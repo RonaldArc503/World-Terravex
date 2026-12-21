@@ -125,6 +125,9 @@ static func capture(sim:Sim) -> Dictionary:
 			area.campaign={"version":1,"state":_row(r.campaign,CAMPAIGN)}
 			area.technology={"version":1,"villages":[]}
 			for t in r.towns: area.technology.villages.append(_row(t.tech,t.tech.FIELDS))
+			area.culture={"version":1,"villages":[]}
+			for t in r.towns:
+				area.culture.villages.append([_row(t.culture,t.culture.FIELDS),_row(t.crossing,t.crossing.FIELDS)])
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -144,18 +147,23 @@ static func capture(sim:Sim) -> Dictionary:
 static func capture_view(game:Node) -> Dictionary:
 	var tree:Eco.Plant=game.guide.selected
 	return {"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
+		"wheel":game.zoom_cursor if game.zoom_point else null,
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
+		"culture":game.guide.realms_open and game.guide.realm_panel.culture,
 		"technology":game.guide.realms_open and game.guide.realm_panel.technology,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
 
 static func apply_view(game:Node,data:Dictionary):
 	_assign(game,VIEW,data.camera)
+	game.zoom_point=data.get("wheel")!=null
+	if game.zoom_point: game.zoom_cursor=data.wheel
 	if game.sim.town: game.guide.select_town(data.get("settlement",0))
 	_assign(game.guide,UI,data.ui)
 	game.guide.routes_open=data.get("routes",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.culture=data.get("culture",false)
 	game.guide.realm_panel.technology=data.get("technology",false)
 	game.guide.realm_panel.military=data.get("military",false)
 	game.guide.realm_panel.offset=data.get("chronicle",0)
@@ -172,6 +180,7 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	var g=data.ui
 	if not c is Array or c.size()!=VIEW.size() or not g is Array or g.size()!=UI.size(): return false
 	if not data.cover is bool: return false
+	if data.get("wheel")!=null and (not data.wheel is Vector2 or not data.wheel.is_finite()): return false
 	if data.selection!=null and (not data.selection is Vector2i or not sim.eco.trees.has(data.selection)): return false
 	for i in [0,1,2,6,9,10]:
 		if not c[i] is float or not is_finite(c[i]): return false
@@ -188,6 +197,8 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("military",false) is bool or (data.get("military",false) and not data.get("realms",false)): return false
 	if not data.get("technology",false) is bool: return false
 	if data.get("technology",false) and (not data.get("realms",false) or data.get("military",false)): return false
+	if not data.get("culture",false) is bool: return false
+	if data.get("culture",false) and (not data.get("realms",false) or data.get("military",false) or data.get("technology",false)): return false
 	var offset=data.get("chronicle",0)
 	if not offset is int or offset<0 or offset>maxi(0,sim.routes.realms.history.size()-1): return false
 	var huts:=sim.routes.towns[id].huts.size() if sim.town else 0
@@ -200,7 +211,7 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if g[2] and people==0: return false
 	if c[5]>=sim.animals.size() and not sim.town.people[c[5]-sim.animals.size()].alive: return false
 	if not data.get("families",false) is bool or not data.get("page",0) is int: return false
-	if data.get("page",0)<0 or data.get("page",0)>Town.Family.LIMIT: return false
+	if data.get("page",0)<0 or data.get("page",0)>people/6: return false
 	if not data.get("trades",false) is bool: return false
 	if data.get("trades",false) and data.get("families",false): return false
 	if (data.get("families",false) or data.get("trades",false)) and (people==0 or sim.map.version==1): return false
@@ -225,7 +236,7 @@ static func restore(data:Dictionary) -> Sim:
 	if not data.model is Array or not data.eco is Array or not data.nav is Array: return null
 	if not data.animals is Array or not data.plants is Array or not data.buckets is Array: return null
 	var count:int=data.animals.size()
-	if count<2 or count>Sim.MAX_ANIMALS or data.plants.size()>65536 or data.buckets.size()!=10: return null
+	if count<2 or data.buckets.size()!=10: return null
 	# Build a separate candidate. The current game is untouched until validation passes.
 	var settings:Dictionary={}
 	if data.generator>1:
@@ -314,7 +325,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 	var r:=sim.routes
 	if not d.get("people") is Array: return false
 	var count:int=d.people.size()
-	if count<first.people.size() or count>65536: return false
+	if count<first.people.size(): return false
 	if not area.is_empty():
 		if area.get("version")!=1: return false
 		for key in ["state","charter","local","villages","residents"]:
@@ -417,6 +428,17 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			var row=tech.villages[t.number]
 			if not row is Array or not _assign(t.tech,t.tech.FIELDS,row) or not t.tech.valid(t,r): return false
 			for p in t.living: p.gear=t.tech.kit(p.id)
+	if area.has("culture"):
+		var customs=area.culture
+		if not d.has("family") or not customs is Dictionary or customs.get("version")!=1: return false
+		if not customs.get("villages") is Array or customs.villages.size()!=r.towns.size(): return false
+		for t in r.towns:
+			var pair=customs.villages[t.number]
+			if not pair is Array or pair.size()!=2 or not pair[0] is Array or not pair[1] is Array: return false
+			if not _assign(t.culture,t.culture.FIELDS,pair[0]) or not _assign(t.crossing,t.crossing.FIELDS,pair[1]): return false
+			if not t.crossing.restore(t): return false
+		for t in r.towns:
+			if not t.culture.valid(t,r): return false
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0
@@ -437,7 +459,7 @@ static func _restore_local(s:Town,d:Dictionary) -> bool:
 		var book:Dictionary=d.family
 		if not book.has_all(["history","rng","version"]) or book.version!=1 or not book.history is Array or not book.rng is int: return false
 		if not _assign(s.family,FAMILY,book.history): return false
-		if not book.get("extra_seed") is int or book.extra_seed<0 or book.extra_seed>Town.Family.MAX_FIELDS-Town.SEED_BAGS: return false
+		if not book.get("extra_seed") is int or book.extra_seed<0: return false
 		s.extra_seed=book.extra_seed
 		s.family.rng.state=book.rng
 	if d.has("farming"):
@@ -481,16 +503,21 @@ static func _valid_family(s:Town) -> bool:
 	var living:=s.living.size()
 	var beds:={}
 	var deaths:=0
-	if book.clock<0 or book.clock>s.tick or living>Town.Family.LIMIT: return false
+	var waiting:=0
+	if book.clock<0 or book.clock>s.tick: return false
 	for p in s.people:
 		if p.village!=s.number: continue
 		if not p.alive: deaths+=1
 		if p.style<0 or p.style>=6 or p.born>book.clock or p.lifespan<70 or p.lifespan>84: return false
 		if p.alive:
 			if p.died!=-1 or p.age!=(book.clock-p.born)/Town.Family.YEAR: return false
-			if p.home<0 or p.home>=s.huts.size(): return false
-			beds[p.home]=beds.get(p.home,0)+1
-			if s.completed>=2 and beds[p.home]>s.huts[p.home].beds(): return false
+			if p.home< -1 or p.home>=s.huts.size(): return false
+			if p.home==-1:
+				if p.age<Town.Family.ADULT or p.due>0: return false
+				waiting+=1
+			else:
+				beds[p.home]=beds.get(p.home,0)+1
+				if s.completed>=2 and beds[p.home]>s.huts[p.home].beds(): return false
 		elif p.died<0 or p.died>book.clock or p.partner>=0 or p.task!=Town.IDLE or p.cargo!=Town.EMPTY: return false
 		if p.partner< -1 or p.partner>=s.people.size(): return false
 		if p.partner>=0:
@@ -506,7 +533,7 @@ static func _valid_family(s:Town) -> bool:
 		elif p.father!=-1 or p.mother!=-1 or p.generation!=1: return false
 		for id in p.children:
 			if id<=p.id or id>=s.people.size() or p.id not in [s.people[id].mother,s.people[id].father]: return false
-	if s.completed>=2 and book.expected(s)>book.beds(s): return false
+	if s.completed>=2 and waiting!=maxi(0,book.expected(s)-book.beds(s)): return false
 	var founders:=6 if s.number==0 and not s.people.is_empty() else 0
 	return deaths==book.deaths and living==founders+book.births+book.arrivals+s.immigrants-s.emigrants-deaths
 
@@ -522,11 +549,12 @@ static func _restore_farms(s:Town,d:Dictionary,count:int) -> bool:
 	if not d.has_all(["version","ledger","survey","fields","workers","buildings"]) or d.version!=1: return false
 	for k in ["ledger","survey","fields","workers","buildings"]:
 		if not d[k] is Array: return false
-	if count<s.huts.size() or count>5+Town.Family.MAX_HOMES or d.buildings.size()!=count or d.workers.size()!=(s.people.size() if s.number==0 else 0) or d.fields.size()>Town.Family.MAX_FIELDS: return false
+	if count<s.huts.size() or d.buildings.size()!=count or d.workers.size()!=(s.people.size() if s.number==0 else 0): return false
+	if count+d.fields.size()>s.nav.area.get_area() or s.extra_seed>maxi(0,d.fields.size()-Town.SEED_BAGS): return false
 	if not _assign(s,AGRICULTURE,d.ledger) or not _assign(s.plan,SURVEY,d.survey): return false
 	if s.grain<s.held_grain or s.held_grain<0 or s.grain>Town.GRANARY_LIMIT or s.seeds<0: return false
 	if s.stock.x<0 or s.stock.y<0 or s.stock.x>Town.DEPOT_LIMIT.x or s.stock.y>Town.DEPOT_LIMIT.y: return false
-	if s.plan.project< -1 or s.plan.project>Town.HOUSE or s.plan.radius<1 or s.plan.radius>29: return false
+	if s.plan.project< -1 or s.plan.project>Town.HOUSE or s.plan.radius<1 or s.plan.radius>s.nav.area.size.x: return false
 	for i in count:
 		if d.buildings[i]!=(Town.HOUSE if i>=5 else maxi(0,i-1)): return false
 		if i>=s.huts.size(): s.huts.append(Town.Hut.new())

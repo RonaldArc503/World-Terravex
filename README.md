@@ -2,6 +2,18 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 12 · Culturas, creencias y arquitectura
+
+![Sauceda y el Espíritu del río](docs/pruebas/culturas/cultura.png)
+
+Abre **Partida → Ejemplo de culturas** para visitar Sauceda en el año 240. En **Aldea → Cultura y religión** puedes centrar la cámara en la fogata, el muelle, el puente o la estatua. Prueba **Mundo → Día o noche** en la fogata. Al cambiar de aldea podrás comparar sus creencias, ritos y edificios.
+
+- Arrastra con el **botón izquierdo** para recorrer el valle. La rueda acerca la zona bajo el puntero. Al alejarte mucho se simplifica el dibujo y el mundo sigue activo.
+- Los mundos nuevos miden **384 × 384 m** por defecto. Los mundos guardados conservan su tamaño. En **Partida → Cargar, copiar o crear** puedes elegir el lado del mapa.
+- En **Criaturas**, cada clic sobre terreno válido incorpora un animal o un adulto. Los vecinos que esperan vivienda cuentan para decidir cuándo ampliar las casas y los cultivos. Puedes consultar la demanda de camas y recorrer las viviendas desde **Aldea**.
+
+[Reglas y pruebas de la fase 12](docs/CULTURAS.md) · [Puente](docs/pruebas/culturas/bridge.png) · [Rito nocturno](docs/pruebas/culturas/noche.png) · [Barrio en expansión](docs/pruebas/culturas/barrio.png)
+
 ## Fase 11 · Tecnología, arsenales y bajas
 
 ![Taller y avances de Ámbar](docs/pruebas/tecnologia/taller.png)
@@ -17,7 +29,7 @@ En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran*
 ![Ejército de Ámbar camino de Sauceda](docs/pruebas/guerras/campana.png)
 
 - Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Ejércitos** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
-- Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Para incorporar un adulto debe haber una aldea conectada con cama libre. Pulsa **Terminar** o usa el botón derecho para salir.
+- Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Los adultos se integran en la aldea conectada más cercana, aunque falten camas. Pulsa **Terminar** o usa el botón derecho para salir.
 
 [Reglas y pruebas de la fase 10](docs/GUERRAS.md) · [Criaturas](docs/pruebas/guerras/criaturas.png) · [Batalla](docs/pruebas/guerras/batalla.png) · [Conquista](docs/pruebas/guerras/conquista.png)
 
@@ -29,11 +41,11 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 - En **Reinos**, elige la aldea, pulsa el retrato para seguir al gobernante o abre **Ver fronteras**. El atlas muestra la influencia de cada gobierno. La crónica se recorre con las flechas.
 - **Aldea** reúne familias, oficios, viviendas, campos, rutas y viajes. **Mundo** permite observar animales, intervenir en la vegetación y controlar la luz. **Vista** incluye seguimiento, ayuda y rendimiento. Los dos botones finales controlan pausa y velocidad.
-- En **Partida → Cargar, copiar o crear** puedes volver a otro mundo o crear uno desde cero. Arrastra con el botón central para mover la cámara y con el derecho para girar. Usa la rueda para acercarte o alejarte.
+- En **Partida → Cargar, copiar o crear** puedes volver a otro mundo o crear uno desde cero. Arrastra con el botón izquierdo o central para mover la cámara y con el derecho para girar. Usa la rueda para acercarte o alejarte.
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10` y `fase-11` identifican las versiones de aldeas, reinos, guerras y tecnología.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11` y `fase-12` identifican las versiones de aldeas, reinos, guerras, tecnología y culturas.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
@@ -43,7 +55,7 @@ Abre **[CuencaDelAmbar.exe](build/CuencaDelAmbar.exe)**. Pulsa **V** para ver la
 
 Con **F8** puedes guardar el mundo actual y crear una copia jugable del ejemplo de tres aldeas. Empieza en pausa en el año 113, con 55 habitantes. Pulsa **Y** y después **Espacio** para acompañar a Joel. **F9** permite volver al mundo anterior. Cada uso de **F8** crea una partida nueva.
 
-En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. El límite actual es de tres aldeas de hasta 24 habitantes cada una.
+En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. Cada región admite hasta tres aldeas. Desde la fase 12 la población de cada una puede superar las 24 personas.
 
 [Reglas, capturas y pruebas en cinco semillas](docs/ALDEAS.md) · [Expedición](docs/pruebas/aldeas/fundacion.png) · [Mercader](docs/pruebas/aldeas/mercader.png) · [Olmeda](docs/pruebas/aldeas/olmeda.png)
 
@@ -115,9 +127,10 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 
 | Control | Acción |
 |---|---|
-| WASD o arrastrar con botón central | Mover la cámara |
+| Arrastrar con botón izquierdo o central, o WASD | Mover la cámara |
 | Q / E o arrastrar con botón derecho | Girar |
-| Rueda | Acercar y alejar |
+| Rueda | Acercar y alejar con el puntero como referencia |
+| Z / F12 | Consultar la cultura local / abrir una copia del ejemplo de culturas |
 | Clic izquierdo en animal o Tab | Seguir un animal o recorrerlos |
 | K | Consultar reinos, gobernantes, diplomacia y crónica |
 | F7 | Guardar y crear una copia independiente del ejemplo de reinos |

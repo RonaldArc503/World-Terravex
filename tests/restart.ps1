@@ -1,5 +1,5 @@
 # Exercise the real Windows export in a separate profile without focusing it.
-param([switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech)
+param([switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $root 'build\CuencaDelAmbar.exe'
@@ -41,8 +41,8 @@ function Read-GameBody([string]$Path) {
 $previous=$env:APPDATA
 try {
     $env:APPDATA=$lab
-    if ($Village -or $Families -or $Trades -or $Routes -or $Realms -or $Wars -or $Tech) {
-        $labName=if ($Tech) { 'tecnologia' } elseif ($Wars) { 'guerras' } elseif ($Realms) { 'reinos' } elseif ($Routes) { 'aldeas' } elseif ($Trades) { 'oficios' } elseif ($Families) { 'familia' } else { 'agro' }
+    if ($Village -or $Families -or $Trades -or $Routes -or $Realms -or $Wars -or $Tech -or $Culture) {
+        $labName=if ($Culture) { 'culturas' } elseif ($Tech) { 'tecnologia' } elseif ($Wars) { 'guerras' } elseif ($Realms) { 'reinos' } elseif ($Routes) { 'aldeas' } elseif ($Trades) { 'oficios' } elseif ($Families) { 'familia' } else { 'agro' }
         $fixture=Get-ChildItem -Path (Join-Path $root "build\lab\$labName-*\*\manual.sav") -File |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if (-not $fixture) { throw 'Ejecuta la prueba de escena antes de esta prueba.' }
@@ -57,10 +57,10 @@ try {
         $window=[IntPtr]::Zero
         $game=Start-Process -FilePath $exe -WorkingDirectory $root -WindowStyle Hidden -ArgumentList @('--resolution','768x432','--position','-5200,-5200','--quit-after','9000') -PassThru
         try {
-            Start-Sleep -Seconds 8
+            Start-Sleep -Seconds $(if ($Culture) { 10 } else { 18 })
             $window=[GameWindowTest]::Find($game.Id)
             if ($game.HasExited -or $window -eq [IntPtr]::Zero) { throw 'No se pudo iniciar el juego.' }
-            if ($iteration -eq 1 -and -not $Village -and -not $Families -and -not $Trades -and -not $Routes -and -not $Realms -and -not $Wars -and -not $Tech) {
+            if ($iteration -eq 1 -and -not $Village -and -not $Families -and -not $Trades -and -not $Routes -and -not $Realms -and -not $Wars -and -not $Tech -and -not $Culture) {
                 Send-GameKey $window 32
                 Send-GameKey $window 116
                 Start-Sleep -Seconds 1

@@ -1,7 +1,7 @@
 extends RefCounted
 # Integer ranges are shared by the menu, command line, generator and saved maps.
 const FIELDS:={
-	"size":["Tamaño",144,240,48,192],
+	"size":["Lado (m)",144,384,48,384],
 	"rivers":["Ríos",1,3,1,1],
 	"lakes":["Lagos",0,3,1,1],
 	"fauna":["Animales",12,120,12,60],

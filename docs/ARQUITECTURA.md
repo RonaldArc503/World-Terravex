@@ -32,6 +32,14 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Cultura, construcción y escala del valle
+
+En la [fase 12](CULTURAS.md), `simulation/culture.gd` evalúa las costumbres, los ritos y las obras cívicas de cada aldea cada año. `world/crossing.gd` conecta ambas orillas mediante una superficie elevada que comparten el buscador de rutas, los personajes y la malla. El coste entra en el balance regional. La partida conserva tanto las decisiones como las ubicaciones.
+
+`simulation/families.gd` cuenta las camas reservadas y las personas que aún esperan vivienda. `world/expansion.gd` puede ampliar la búsqueda de suelo y volver a intentar otra ubicación si una obra cortaría el paso. Las aldeas siguen entregando los recursos a las viviendas en construcción.
+
+Los mundos nuevos miden 384 m de lado por defecto. `world/trails.gd` intercala las búsquedas de componentes en mapas grandes para evitar recorrer toda una orilla cuando se cierra una sola casilla. A gran distancia, `render/forest.gd` y `render/valley.gd` agrupan las copas y simplifican las mallas visibles. Los cambios de vista dejan intacto el modelo.
+
 ## Tecnología y arsenales
 
 En la [fase 11](TECNOLOGIA.md), cada aldea dispone de una instancia de `simulation/technology.gd`. La red regional revisa los proyectos anualmente. Los oficios aportan experiencia y el taller utiliza el mismo turno de fabricación que las herramientas. El balance incluye el coste de todas las piezas terminadas, incluso las perdidas. Las listas de entrega vinculan el equipo con los identificadores de los combatientes.
@@ -105,6 +113,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6a · Reinos | [Fase 9](REINOS.md) con sucesión, integración voluntaria, fronteras, reputación y acuerdos comerciales. Probada en cinco semillas. |
 | 6b · Conflictos y logística | [Fase 10](GUERRAS.md) con secesiones, reclutamiento, raciones, batallas, conquistas, treguas y colocación de criaturas. Probada durante 1.020 años entre cinco semillas. |
 | 6c · Tecnología y equipo | [Fase 11](TECNOLOGIA.md) con investigación local, cinco avances, fabricación, distribución, bajas y reposición. Probada en cinco semillas. |
+| 6d · Culturas y arquitectura | [Fase 12](CULTURAS.md) con cultos locales, tres estilos, obras de ribera, ampliación de viviendas, cámara con ratón y vista lejana en mapas de 384 m. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

@@ -34,7 +34,7 @@ static func survey(network:Network) -> PackedInt32Array:
 				var c:=cell+dir
 				if not nav.area.has_point(c): continue
 				var dst:=nav.index(c)
-				if nav.costs[dst]<=0. or nav.bank[src]!=nav.bank[dst]: continue
+				if nav.costs[dst]<=0. or (nav.bank[src]!=nav.bank[dst] and nav.bank[src]!=0 and nav.bank[dst]!=0): continue
 				var diagonal:=dir.x!=0 and dir.y!=0
 				if diagonal:
 					var side_x:=nav.index(Vector2i(c.x,cell.y))

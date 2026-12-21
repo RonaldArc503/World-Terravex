@@ -11,6 +11,8 @@ var clusters:Dictionary[Vector2i,MeshInstance3D]={}
 var rng := RandomNumberGenerator.new()
 var turf := ShaderMaterial.new()
 var stream := ShaderMaterial.new()
+var detail:=Node3D.new()
+var panorama:=Node3D.new()
 
 class Surface:
 	var points := PackedVector3Array()
@@ -27,6 +29,18 @@ class Surface:
 			indices.append_array(PackedInt32Array([a,d,b,b,d,c]))
 		else:
 			indices.append_array(PackedInt32Array([a,b,d,b,c,d]))
+	# Sample the existing grid, retaining both outer rows so adjoining chunks
+	# meet exactly. The river and banks use the same 1.5 metre row spacing.
+	func overview(parent:Node3D,mat:Material,width:int,step_x:int,step_z:int,reverse:=false):
+		var coarse:=Surface.new()
+		var cols:=ceili((width-1.)/step_x)+1
+		for row in range(0,points.size()/width,step_z):
+			for col in cols:
+				var old:=row*width+mini(col*step_x,width-1)
+				var i:=coarse.point(points[old],colors[old],coords[old])
+				if row>0 and col>0:
+					coarse.quad(i-cols-1,i-cols,i,i-1,reverse)
+		coarse.finish(parent,mat,false)
 	func finish(parent:Node3D,mat:Material,cast:=true):
 		var normals := PackedVector3Array()
 		normals.resize(points.size())
@@ -60,6 +74,9 @@ class Surface:
 func build(model:Basin,resources:Eco):
 	eco=resources
 	basin=model
+	add_child(detail)
+	add_child(panorama)
+	panorama.hide()
 	rng.seed=model.world_seed
 	turf.shader=GROUND
 	stream.shader=RIVER
@@ -80,6 +97,13 @@ func build(model:Basin,resources:Eco):
 		deposits[key].append(cell)
 	for key in deposits: draw_stones(key)
 
+func set_zoom(zoom:float):
+	var far:=zoom>68.
+	if panorama.visible==far: return
+	detail.visible=not far
+	panorama.visible=far
+	turf.set_shader_parameter("overview",far)
+
 func draw_stones(key:Vector2i):
 	if clusters.has(key):
 		clusters[key].queue_free()
@@ -92,7 +116,7 @@ func draw_stones(key:Vector2i):
 		var p:=Vector3(c.x,basin.height(c.x,c.y)-size*.44,c.y)
 		_rock(mesh,p,size,size*.85,size*rng.randf_range(.85,1.35),1.)
 	if not mesh.points.is_empty():
-		clusters[key]=mesh.finish(self,turf)
+		clusters[key]=mesh.finish(detail,turf)
 
 func _bank(start:float,s:float,course:Basin.Course):
 	var ground := Surface.new()
@@ -131,7 +155,9 @@ func _bank(start:float,s:float,course:Basin.Course):
 				wall.point(Vector3(x,bottom,z),Color(0,1,.34))
 				if iz>0:
 					wall.quad(j-2,j-1,j+1,j,s<0)
-	ground.finish(self,turf)
+	ground.finish(detail,turf)
+	ground.overview(panorama,turf,count,2,4,s<0)
+	wall.overview(panorama,turf,2,1,4,s<0)
 	var zz:=start
 	while zz < start+24.0:
 		var x := basin.shore(zz,s)
@@ -149,7 +175,7 @@ func _bank(start:float,s:float,course:Basin.Course):
 		if rng.randf()<.36:
 			_rock(wall,Vector3(x-s*width*.72,w-.34,zz),width*.47,width*.54,rng.randf_range(.4,.91),.85)
 		zz+=width*1.18
-	wall.finish(self,turf)
+	wall.finish(detail,turf)
 
 # Irregular rock faces with separate normals, a sunlit bevel and fractured top.
 func _rock(mesh:Surface,base:Vector3,rx:float,rz:float,h:float,tint:float):
@@ -198,8 +224,10 @@ func _channel(start:float,course:Basin.Course):
 			if ix>0 and iz>0:
 				river.quad(i-26,i-25,i,i-1)
 				bed.quad(i-26,i-25,i,i-1)
-	bed.finish(self,turf,false)
-	river.finish(self,stream,false)
+	bed.finish(detail,turf,false)
+	river.finish(detail,stream,false)
+	bed.overview(panorama,turf,25,4,12)
+	river.overview(panorama,stream,25,4,12)
 
 func _mist(f:float,course:Basin.Course):
 	# Each drop has a fixed phase. Restoring the clock restores the entire spray.
@@ -231,4 +259,4 @@ func _mist(f:float,course:Basin.Course):
 		node.position=Vector3(p.x,p.w+.05,f+.85)
 	node.custom_aabb=AABB(Vector3(-width-1.,-2,-2),Vector3(2.*width+2.,5,6))
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	detail.add_child(node)

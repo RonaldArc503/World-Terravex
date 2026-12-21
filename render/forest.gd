@@ -14,6 +14,10 @@ var slots_fauna:=PackedInt32Array()
 var tree_count:=0
 var batches:Dictionary[Vector3i,Grove]={}
 var slots:Dictionary[Vector2i,Grove]={}
+var detail:=Node3D.new()
+var panorama:=Node3D.new()
+var crowns:Dictionary[Vector2i,Grove]={}
+var crown_mesh:=QuadMesh.new()
 var contact:=Image.create(192,192,false,Image.FORMAT_R8)
 var contact_tex:ImageTexture
 var eco:Eco
@@ -31,7 +35,7 @@ class Grove:
 		var scale:=Vector3(.77*h,h,.77*h)
 		mesh.set_instance_transform(index,Transform3D(Basis.from_scale(scale),t.point))
 		mesh.set_instance_color(index,t.tint)
-		mesh.set_instance_custom_data(index,Color(t.fruit/5.,0.,0.,1.))
+		mesh.set_instance_custom_data(index,Color(t.art if art_id<0 else t.fruit/5.,0.,0.,1.))
 
 	func put(t:Eco.Plant):
 		if ids.has(t.cell):
@@ -84,7 +88,7 @@ func _card(texture:Texture2D,sway:float,animal:=false) -> QuadMesh:
 	quad.material=material
 	return quad
 
-func _batch(quad:QuadMesh,count:int,animals:=false,shadow:=true) -> MultiMesh:
+func _batch(quad:QuadMesh,count:int,animals:=false,shadow:=true,overview:=false) -> MultiMesh:
 	var mm:=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_colors=true
@@ -96,7 +100,7 @@ func _batch(quad:QuadMesh,count:int,animals:=false,shadow:=true) -> MultiMesh:
 	node.extra_cull_margin=5.0
 	if not shadow:
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	(panorama if overview else detail).add_child(node)
 	return mm
 
 func _pose(p:Vector3,h:float,aspect:float) -> Transform3D:
@@ -104,6 +108,9 @@ func _pose(p:Vector3,h:float,aspect:float) -> Transform3D:
 
 func populate(map:Basin,walkers:Walkers):
 	eco=walkers.eco
+	add_child(detail)
+	add_child(panorama)
+	panorama.hide()
 	var span:=map.extent*2
 	shade.resize(span*4,span*4)
 	contact.resize(span,span)
@@ -120,6 +127,7 @@ func populate(map:Basin,walkers:Walkers):
 			if palette in [2,3,5]:
 				material.set_shader_parameter("orchard",true)
 				material.set_shader_parameter("fruit_color",{2:Color("ff3524"),3:Color("ff7e16"),5:Color("b75bff")}[palette])
+	_make_crowns()
 	for palette in [2,5,3,0]:
 		species.append(_card(art.shrub(palette),.048))
 	for kind in 5:
@@ -144,6 +152,44 @@ func populate(map:Basin,walkers:Walkers):
 			fauna[kind].set_instance_color(i,Color.WHITE)
 	update_fauna(walkers,0.,Vector3.RIGHT)
 	_add_fireflies(map)
+
+# One small texture sheet for the entire forest at a distance. Forest edits
+# update both representations so switching back never needs a rebuild.
+func _make_crowns():
+	var sheet:=Image.create(7*16,2*20,false,Image.FORMAT_RGBA8)
+	for i in 14:
+		var image:=masks[i].duplicate() as Image
+		image.resize(16,20,Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(image,Rect2i(0,0,16,20),Vector2i(i/2*16,i%2*20))
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://render/crowns.gdshader")
+	material.set_shader_parameter("atlas",ImageTexture.create_from_image(sheet))
+	crown_mesh.material=material
+
+func set_zoom(zoom:float):
+	var far:=zoom>68.
+	if panorama.visible==far: return
+	panorama.visible=far
+	detail.visible=not far
+
+func _crown(c:Vector2i,t:Eco.Plant):
+	var key:=(c+Vector2i.ONE*eco.map.extent)/64
+	var group:Grove=crowns.get(key)
+	if not t or t.stage<2:
+		if group and group.ids.has(c): group.take(c)
+		return
+	if not group:
+		group=Grove.new()
+		group.art_id=-1
+		group.mesh=_batch(crown_mesh,512,true,false,true)
+		group.mesh.custom_aabb=_bounds(key,64)
+		crowns[key]=group
+	group.put(t)
+
+func _bounds(key:Vector2i,side:int) -> AABB:
+	# Unused MultiMesh slots are at the origin. Bound only the real sector.
+	var corner:=key*side-Vector2i.ONE*eco.map.extent
+	return AABB(Vector3(corner.x,-15.,corner.y),Vector3(side,56.,side))
 
 func _add_fireflies(map:Basin):
 	var quad:=QuadMesh.new()
@@ -202,6 +248,7 @@ func _sector(map:Basin,x0:float,z0:float):
 		var group:=groups[id]
 		if group.is_empty(): continue
 		var mm:=_batch(species[id],group.size(),false,id<18)
+		mm.custom_aabb=AABB(Vector3(x0,-15.,z0),Vector3(32,56,32))
 		for j in group.size():
 			mm.set_instance_transform(j,group[j])
 			var t:=rng.randf_range(.78,1.16)
@@ -211,6 +258,7 @@ func sync_plants():
 	if eco.changes.is_empty(): return
 	for c in eco.changes:
 		var t:Eco.Plant=eco.trees.get(c)
+		_crown(c,t)
 		var id:=-1 if not t else (23 if t.stage==0 else t.art)
 		var batch:Grove=slots.get(c)
 		if batch and batch.art_id!=id:
@@ -225,6 +273,7 @@ func sync_plants():
 				var grove:=Grove.new()
 				grove.art_id=id
 				grove.mesh=_batch(species[id],8,true)
+				grove.mesh.custom_aabb=_bounds(Vector2i(key.x,key.y),32)
 				batches[key]=grove
 			batch=batches[key]
 			slots[c]=batch
@@ -235,6 +284,7 @@ func sync_plants():
 
 func toggle_cover():
 	hidden=!hidden
+	crown_mesh.material.set_shader_parameter("hide_trees",hidden)
 	for id in 14:
 		species[id].material.set_shader_parameter("hide_trees",hidden)
 
@@ -247,6 +297,7 @@ func track(i:int,p:Vector3,opening:=0.):
 		species[id].material.set_shader_parameter("opening",opening)
 
 func update_fauna(sim:Walkers,fraction:float,right:Vector3):
+	if panorama.visible: return
 	# Expand just the affected species. Godot resets the instance buffers on
 	# resize, so reapply tint before the normal transform update below.
 	while slots_fauna.size()<sim.animals.size():

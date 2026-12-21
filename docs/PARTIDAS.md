@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Culturas y ampliación del valle en la fase 12
+
+**Partida → Ejemplo de culturas** (F12) guarda el mundo activo y abre una copia independiente de Sauceda. **Aldea → Cultura y religión** (Z) abre la ficha de la comunidad elegida. La pestaña se conserva en `view.culture`. El punto de referencia del zoom se guarda en `view.wheel` para mantener el encuadre durante una transición.
+
+El bloque opcional `region.culture` versión 1 conserva por aldea la tradición, la creencia, las celebraciones, el fervor, el último rito, el estilo, las tres obras cívicas y los extremos y la fila del puente. Al cargar se validan sus emplazamientos y se reconstruye la altura del paso sobre el agua. El balance incluye la obra ya pagada. Las aldeas de partidas regionales anteriores desarrollan su cultura a partir de los siguientes ciclos anuales.
+
+El lado guardado y los identificadores originales se respetan. Solo al crear un mundo se propone el nuevo lado de 384 m. También se guardan los adultos en espera de cama, las viviendas adicionales y los cultivos más allá de la novena parcela. El archivo mantiene la protección previa de 64 MiB en el almacenamiento y al descomprimir. [Ensayo de continuidad](pruebas/culturas/guardado.txt) · [Ampliación de una partida anterior](pruebas/culturas/casas_anterior.txt).
+
 ## Tecnología y bajas de fase 11
 
 **Partida → Ejemplo de tecnología** (F10) guarda el mundo activo y crea una copia en pausa. **Aldea → Tecnología** (I) permite comparar aldeas. Al guardar se conserva la pestaña abierta.

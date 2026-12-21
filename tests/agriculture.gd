@@ -15,7 +15,7 @@ func _initialize():
 	if long_run or "--short" in OS.get_cmdline_user_args(): seeds.resize(1)
 	if "--large" in OS.get_cmdline_user_args(): seeds=[414]
 	for n in seeds:
-		var options:={}
+		var options:={"size":192}
 		if "--large" in OS.get_cmdline_user_args(): options={"size":240,"rivers":2,"lakes":2,"trees":90,"mountains":15}
 		var sim:=Sim.new(Basin.new(n,options),60,true)
 		var t:=sim.town
@@ -35,7 +35,7 @@ func _initialize():
 			verify(t.living.size()==6+t.family.births+t.family.arrivals-t.family.deaths+t.immigrants-t.emigrants,"Población")
 			if t.completed>milestones.size(): milestones.append(t.tick)
 			if first<0 and t.grain>0: first=t.tick
-			var balance:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()
+			var balance:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()
 			var fruit:=t.pantry+t.meals-t.grain_meals
 			var food:=t.grain+t.grain_meals
 			var bags:=t.seeds+t.sown

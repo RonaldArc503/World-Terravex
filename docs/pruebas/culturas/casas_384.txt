@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Lado del valle · 384
+OK · 26 clics · 26 llegadas, 32 habitantes
+OK · Adultos sin cama en espera
+OK · Llegadas antes de los refugios · restauración
+OK · Llegadas antes de los refugios · 120 pasos idénticos
+Paso 339 · habitantes 32 · en espera 26 · plazas 3 · edificios 1 · parcelas 0 · stock (0, 0)
+Paso 505 · habitantes 32 · en espera 26 · plazas 6 · edificios 2 · parcelas 0 · stock (0, 0)
+Paso 1177 · habitantes 32 · en espera 26 · plazas 6 · edificios 3 · parcelas 1 · stock (0, 0)
+Paso 1800 · habitantes 32 · en espera 26 · plazas 6 · edificios 3 · parcelas 1 · stock (0, 0)
+Paso 2293 · habitantes 32 · en espera 26 · plazas 6 · edificios 4 · parcelas 1 · stock (0, 0)
+Paso 3600 · habitantes 32 · en espera 26 · plazas 6 · edificios 4 · parcelas 2 · stock (23, 10)
+Paso 3775 · habitantes 32 · en espera 23 · plazas 9 · edificios 5 · parcelas 2 · stock (23, 10)
+Paso 4676 · habitantes 32 · en espera 18 · plazas 14 · edificios 6 · parcelas 3 · stock (17, 9)
+Paso 5400 · habitantes 32 · en espera 18 · plazas 14 · edificios 6 · parcelas 5 · stock (18, 9)
+Paso 6019 · habitantes 32 · en espera 13 · plazas 19 · edificios 7 · parcelas 5 · stock (18, 8)
+Paso 7200 · habitantes 32 · en espera 13 · plazas 19 · edificios 7 · parcelas 7 · stock (24, 7)
+Paso 7628 · habitantes 32 · en espera 8 · plazas 24 · edificios 8 · parcelas 7 · stock (14, 6)
+Paso 8661 · habitantes 32 · en espera 3 · plazas 29 · edificios 9 · parcelas 8 · stock (22, 10)
+Paso 9000 · habitantes 32 · en espera 3 · plazas 29 · edificios 9 · parcelas 10 · stock (10, 8)
+Paso 9978 · habitantes 32 · en espera 0 · plazas 34 · edificios 10 · parcelas 10 · stock (16, 11)
+OK · Reservas de camas y materiales
+OK · Más de 24 residentes, 3 casas y 9 parcelas
+OK · Barrio ampliado · restauración
+OK · Barrio ampliado · 120 pasos idénticos
+OK · 10.010 animales sin bloqueo por especie ni celda
+OK · Fauna ampliada · restauración
+POBLACIÓN | errores 0

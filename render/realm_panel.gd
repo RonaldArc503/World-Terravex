@@ -11,6 +11,7 @@ const PAGE:=5
 var offset:=0
 var military:=false
 var technology:=false
+var culture:=false
 var buttons:Dictionary={}
 var pins:Dictionary={}
 
@@ -18,9 +19,12 @@ func select(g,i:int):
 	if i<0 or i>=g.sim.routes.realms.seats.size(): return
 	var keep:=military
 	var tech:=technology
+	var local:=culture
 	g.select_town(i)
 	military=keep
 	technology=tech
+	culture=local
+	if local: g.get_parent().view_landmark("village")
 	g.routes_open=true
 	g.realms_open=true
 	g.queue_redraw()
@@ -36,7 +40,12 @@ func click(g,pos:Vector2):
 	for action in buttons:
 		if not buttons[action].has_point(pos): continue
 		match action:
-			"military","technology","government":
+			"bridge","fire","statue","dock","village":
+				game.view_landmark(action)
+			"military","technology","government","culture":
+				if culture and action!="culture": game._frame_routes()
+				culture=action=="culture"
+				if culture: game.view_landmark("village")
 				military=action=="military"
 				technology=action=="technology"
 				g.queue_redraw()
@@ -77,6 +86,7 @@ func _flag(g,pos:Vector2,id:int):
 
 func map(g):
 	pins.clear()
+	if culture: return
 	var r:Realms=g.sim.routes.realms
 	var net=g.sim.routes
 	if net.mode==net.WAR and net.leg!=net.GATHER:
@@ -112,7 +122,8 @@ func _button(g,action,box:Rect2,label:String,active:=false):
 	buttons[action]=box
 	var hover:=box.has_point(g.get_local_mouse_position())
 	g.draw_rect(box,Color("527058") if hover else (Color("405b49") if active else Color("2c4541")))
-	g._text(box.position+Vector2(7,15),label,g.GOLD if active else g.TEXT,11)
+	var small:=box.size.x<62 and box.position.y<42
+	g._text(box.position+Vector2(4 if small else 7,15),label,g.GOLD if active else g.TEXT,10 if small else 11)
 
 func draw(g):
 	buttons.clear()
@@ -120,10 +131,11 @@ func draw(g):
 	var o:=Vector2(g.size.x-254,12)
 	var i:int=g.town.number
 	g._panel(Rect2(o,Vector2(242,407)))
-	_button(g,"government",Rect2(o+Vector2(10,6),Vector2(62,22)),"Gobierno",not military and not technology)
-	_button(g,"military",Rect2(o+Vector2(74,6),Vector2(61,22)),"Ejércitos",military)
-	_button(g,"technology",Rect2(o+Vector2(137,6),Vector2(71,22)),"Tecnología",technology)
-	_button(g,"close",Rect2(o+Vector2(210,6),Vector2(22,22)),"×")
+	_button(g,"government",Rect2(o+Vector2(5,6),Vector2(53,22)),"Gobierno",not military and not technology and not culture)
+	_button(g,"military",Rect2(o+Vector2(60,6),Vector2(51,22)),"Ejércitos",military)
+	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
+	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
+	_button(g,"close",Rect2(o+Vector2(221,6),Vector2(16,22)),"×")
 	for j in r.seats.size():
 		_button(g,j,Rect2(o+Vector2(10+j*75,35),Vector2(72,22)),Realms.NAMES[j],i==j)
 	if i>=r.seats.size():
@@ -135,6 +147,9 @@ func draw(g):
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
 	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.PEOPLES[i],g.town.living.size()],g.DIM,11)
+	if culture:
+		_culture(g,o)
+		return
 	if technology:
 		_technology(g,o)
 		return
@@ -182,6 +197,47 @@ func draw(g):
 		g._text(o+Vector2(10,279+18*j),text,g.TEXT if j==0 else g.DIM,pt)
 	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ver fronteras",true)
 	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
+
+func _culture(g,o:Vector2):
+	var t:Town=g.town
+	var c:=t.culture
+	var tint:Color=c.COLORS[c.group].lightened(.42) if c.group>=0 else g.DIM
+	var card:=o+Vector2(10,108)
+	g.draw_rect(Rect2(card,Vector2(222,50)),Color("263e39"))
+	g.draw_rect(Rect2(card,Vector2(3,50)),tint)
+	g._text(card+Vector2(10,19),c.nombre(),g.GOLD,14)
+	g._text(card+Vector2(10,37),c.STYLES[c.style],g.TEXT,11)
+	for i in 3:
+		var pt:=card+Vector2(164+i*16,29-i*4)
+		g.draw_rect(Rect2(pt,Vector2(12,11+i*4)),tint if i<=c.style else g.LINE)
+		for j in 5:
+			g.draw_rect(Rect2(pt+Vector2(j-2,-1-j*2),Vector2(16-j*2,2)),g.GOLD if i<=c.style else g.LINE)
+		g.draw_rect(Rect2(pt+Vector2(4,4+i*4),Vector2(4,7)),g.INK)
+	g._text(o+Vector2(10,179),"Creencia",g.DIM,11)
+	g._text(o+Vector2(82,179),c.creencia(),g.TEXT,12)
+	g._text(o+Vector2(10,198),"Rito",g.DIM,11)
+	g._text(o+Vector2(82,198),c.rito(),g.TEXT,11)
+	g._text(o+Vector2(10,221),"Devoción  %d %%"%c.devotion,g.LEAF,11)
+	g._text(o+Vector2(130,221),"%d ceremonias"%c.rites,g.DIM,11)
+	g._bar(o+Vector2(10,228),222,c.devotion*.01,g.LEAF)
+	var hint:="Las costumbres nacen en la aldea."
+	if t.depot<0: hint="El culto surge al abrir el almacén."
+	elif c.fire==c.NONE: hint="La fogata necesita madera y piedra."
+	elif c.last_rite>=0: hint="Última ceremonia en el año %d"%(1+c.last_rite/t.Family.YEAR)
+	g._text(o+Vector2(10,250),hint,g.DIM,10)
+	g.draw_line(o+Vector2(10,262),o+Vector2(232,262),g.LINE)
+	g._text(o+Vector2(10,283),"Lugares de la aldea",g.GOLD,13)
+	var available:=[c.fire!=c.NONE,c.statue!=c.NONE,c.dock!=c.NONE,t.crossing.span!=Vector2i.ZERO]
+	for j in 4:
+		var rect:=Rect2(o+Vector2(10+j%2*113,294+j/2*33),Vector2(109,29))
+		var title:String=["Fogata","Estatua","Muelle","Puente"][j]
+		if available[j]:
+			_button(g,["fire","statue","dock","bridge"][j],rect,title,true)
+			g._text(rect.position+Vector2(92,18),"›",g.GOLD,14)
+		else:
+			g.draw_rect(rect,Color("233632"))
+			g._text(rect.position+Vector2(7,18),title+"  ·  pendiente",g.DIM,9)
+	_button(g,"village",Rect2(o+Vector2(10,366),Vector2(222,27)),"Vista de la aldea")
 
 func _technology(g,o:Vector2):
 	var t:Town=g.town

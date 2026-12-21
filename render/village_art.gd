@@ -41,6 +41,35 @@ func _sack(p:Vector3):
 	_pole(p+Vector3.UP*.36,p+Vector3.UP*.42,.067,TIMBER)
 	_pole(p+Vector3.UP*.42,p+Vector3.UP*.48,.09,LINEN)
 
+func silhouette(h:Town.Hut,town:Town) -> ArrayMesh:
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var size:Vector2i=town.Plan.SIZES[h.kind]
+	var x:=size.x*.44
+	var z:=size.y*.44
+	var wall:=(1.42 if h.kind==Town.SHELTER else 2.)*minf(1.,(h.stage+.5)/3.)
+	_box(Vector3(0.,wall*.5-.1,0.),Vector3(x*2.,wall+.2,z*2.),LINEN if h.kind in [Town.HOUSE,Town.LODGE] else WOOD[1])
+	if h.stage>=3:
+		var roof:Color=town.culture.COLORS[town.culture.group] if town.culture.style==2 else (STRAW[2] if h.kind in [Town.SHELTER,Town.LODGE] else CLAY[2])
+		for side in [-1.,1.]:
+			_tile(Vector3(side*(x+.18),wall,0),Vector3(0,wall+1.16,0),z*2.+.4,roof)
+			_tri(Vector3(-x,wall,z*side),Vector3(x,wall,z*side),Vector3(0,wall+1.16,z*side),Vector3.BACK*side,LINEN)
+	return st.commit()
+
+func _turret(color:Color):
+	var base:=Vector3(-.85,3.,-.53)
+	_box(base,Vector3(.92,2.4,.92),LINEN)
+	for i in 4:
+		var axis:=Vector3.RIGHT.rotated(Vector3.UP,i*PI*.5)
+		_box(base+axis*.47+Vector3.UP*.68,Vector3(.25,.48,.25),Color("472832"))
+		var post:=base+axis*.46+axis.cross(Vector3.UP)*.46
+		_pole(post-Vector3.UP*.78,post+Vector3.UP*1.3,.083,TIMBER)
+	_box(base+Vector3.UP*1.13,Vector3(1.15,.14,1.15),CORD)
+	for layer in 5:
+		var side:=1.5-.26*layer
+		_box(base+Vector3.UP*(1.28+.17*layer),Vector3(side,.18,side),color.lightened(layer*.05))
+	_pole(base+Vector3.UP*2.,base+Vector3.UP*2.39,.071,CORD)
+	_pole(base+Vector3.UP*2.32,base+Vector3.UP*2.51,.13,Color("ffe16a"))
+
 func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 	rng.seed=id*74+town.eco.map.world_seed
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -48,6 +77,8 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 	var shed:=h.kind==Town.DEPOT
 	var lodge:=h.kind==Town.LODGE
 	var cottage:=h.kind==Town.HOUSE
+	var style:=town.culture.style
+	var trim:Color=town.culture.COLORS[town.culture.group] if style>0 else Color("26716b")
 	var plaster:=Color("ead19e") if id%2==1 else Color("ddac82")
 	var x:=1.69 if lodge else 1.19
 	var z:=.74 if shed else 1.19
@@ -116,6 +147,7 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 					_box(Vector3(dx,1.28,z+.2),Vector3(.54,.06,.076),WOOD[1])
 		var palette:Array=SLATE if shed else (STRAW if lodge else CLAY)
 		if cottage and id%2==0: palette=SLATE
+		if style==2: palette=[trim.darkened(.18),trim,trim.lightened(.12),trim.lightened(.2)]
 		for side:float in [-1.,1.]:
 			for layer in floori((work-3.)*4.):
 				var u:=layer*.25
@@ -128,10 +160,24 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 					_tile(start,eave.lerp(ridge,v)+Vector3.UP*layer*.027,(z+.28)/5.5+.01,palette[rng.randi()%palette.size()])
 	if work>=4.:
 		_pole(Vector3(0,peak+.2,-z-.42),Vector3(0,peak+.2,z+.42),.12,TIMBER)
+		if style>0:
+			for side in [-1.,1.]:
+				for end in [-1.,1.]:
+					var eave:=Vector3(side*(x+.29),wall_y,(z+.31)*end)
+					var ridge:=Vector3(0.,peak+.16,(z+.31)*end)
+					_pole(eave,ridge,.095,trim if style==1 else TIMBER)
+					_pole(eave+Vector3.UP*.075,ridge+Vector3.UP*.08,.042,CORD)
+				if lodge or cottage:
+					_box(Vector3(side*(x-.06),wall_y*.53,z+.145),Vector3(.114,wall_y,.1),trim)
+			if lodge or cottage:
+				var crest:=Vector3(0.,wall_y+.54,z+.17)
+				_pole(crest,crest+Vector3.BACK*.095,.325,trim,4)
+				_pole(crest+Vector3.BACK*.1,crest+Vector3.BACK*.14,.163,CORD,6)
+			if style==2 and lodge: _turret(trim)
 		if lodge:
 			for i in 8: _box(Vector3(.86,2.57+i*.18,-.63),Vector3(.44,.18,.44),STONE[i%4])
 			_box(Vector3(.86,3.97,-.63),Vector3(.59,.15,.59),TIMBER)
-			for i in 4: _box(Vector3(-.33+i*.22,1.97,z+.17),Vector3(.22,.36,.065),Color("26716b") if i%2 else Color("4ba18b"))
+			for i in 4: _box(Vector3(-.33+i*.22,1.97,z+.17),Vector3(.22,.36,.065),trim if i%2 else trim.lightened(.25))
 		if cottage:
 			_box(Vector3(-.62,2.93,-.61),Vector3(.36,1.65,.39),STONE[1])
 			_box(Vector3(-.62,3.77,-.61),Vector3(.49,.17,.5),TIMBER)

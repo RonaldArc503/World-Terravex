@@ -75,11 +75,19 @@ func block(c:Vector2i,solid:bool):
 	else:
 		obstacles.erase(c)
 		if walkable(c): _join(c)
-	if whole: whole.set_point_solid(c,solid or costs[index(c)]==0.)
-	for key in windows:
-		var grid:=windows[key]
-		if grid.region.has_point(c):
-			grid.set_point_solid(c,solid or costs[index(c)]==0.)
+	var closed:=solid or costs[index(c)]==0.
+	if whole: whole.set_point_solid(c,closed)
+	if windows.is_empty(): return
+	# Only windows that overlap this cell need to see the change.
+	var lo:=_key(c-Vector2i.ONE*BORDER)
+	var hi:=_key(c+Vector2i.ONE*BORDER)
+	for z in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1):
+			var grid:AStarGrid2D=windows.get(Vector2i(x,z))
+			if grid: grid.set_point_solid(c,closed)
+
+func _key(c:Vector2i) -> Vector2i:
+	return Vector2i(floori(float(c.x)/STRIDE),floori(float(c.y)/STRIDE))
 
 func _label() -> int:
 	if unused.is_empty():
@@ -99,6 +107,10 @@ func _split(c:Vector2i):
 	var waiting:Array[Vector2i]=[]
 	for dir:Vector2i in DIRS:
 		if walkable(c+dir): waiting.append(c+dir)
+	# Keep label ordering in the original worlds (up to 240 m).
+	if area.size.x>224 and waiting.size()>1:
+		_split_large(waiting,label)
+		return
 	while waiting.size()>1:
 		var pending:Array[Vector2i]=[waiting.pop_back()]
 		var seen:Dictionary[Vector2i,bool]={}
@@ -118,6 +130,57 @@ func _split(c:Vector2i):
 		for p in pending: regions[index(p)]=new_label
 		sizes[new_label]=pending.size()
 		sizes[label]-=pending.size()
+
+# A trunk can isolate a tiny pocket from tens of thousands of connected cells.
+# Expand one cell per neighbour in lockstep. Fronts that meet share a group.
+# Once just one group still has unexplored cells, leave that region in place:
+# every other group is closed and can be relabelled from its visited cells.
+func _split_large(starts:Array[Vector2i],label:int):
+	var queues:Array[Array]=[]
+	var owners:Dictionary[Vector2i,int]={}
+	var group:=[0,1,2,3]
+	var count:=starts.size()
+	for j in starts.size():
+		queues.append([starts[j]])
+		owners[starts[j]]=j
+	var cursor:=0
+	var keep:=-1
+	while true:
+		for j in queues.size():
+			if cursor>=queues[j].size(): continue
+			var cell:Vector2i=queues[j][cursor]
+			for step:Vector2i in DIRS:
+				var next:=cell+step
+				if regions[index(next)]!=label: continue
+				if not owners.has(next):
+					queues[j].append(next)
+					owners[next]=j
+					continue
+				var other:int=group[owners[next]]
+				if other==group[j]: continue
+				count-=1
+				if count==1: return
+				for k in queues.size():
+					if group[k]==other: group[k]=group[j]
+		cursor+=1
+		keep=-1
+		for j in queues.size():
+			if cursor>=queues[j].size(): continue
+			if keep==-1: keep=group[j]
+			elif keep!=group[j]:
+				keep=-2
+				break
+		if keep!=-2: break
+	if keep<0: keep=group[0]
+	var labels:=[0,0,0,0]
+	for j in queues.size():
+		var id:int=group[j]
+		if id==keep: continue
+		if labels[id]==0: labels[id]=_label()
+		var new_label:int=labels[id]
+		for p:Vector2i in queues[j]: regions[index(p)]=new_label
+		sizes[new_label]+=queues[j].size()
+		sizes[label]-=queues[j].size()
 
 # Removing an obstacle joins all adjacent regions to the largest one.
 func _join(c:Vector2i):
@@ -162,13 +225,6 @@ func build():
 					regions[index(next)]=label
 					pending.append(next)
 			sizes.append(count)
-	var reach:=ceili(float(area.end.x)/STRIDE)
-	for j in range(-reach,reach):
-		for i in range(-reach,reach):
-			var key:=Vector2i(i,j)
-			var region:=Rect2i(key*STRIDE,Vector2i.ONE*STRIDE).grow(BORDER).intersection(area)
-			if not region.has_area(): continue
-			windows[key]=_grid(region)
 
 func _grid(region:Rect2i) -> AStarGrid2D:
 	var grid:=AStarGrid2D.new()
@@ -196,7 +252,13 @@ func expedition(a:Vector2i,b:Vector2i) -> PackedVector2Array:
 func path(a:Vector2i,b:Vector2i) -> PackedVector2Array:
 	if not walkable(a) or not walkable(b) or regions[index(a)]!=regions[index(b)]:
 		return PackedVector2Array()
-	var key:=Vector2i(floori(float(a.x)/STRIDE),floori(float(a.y)/STRIDE))
+	# Large regions contain hundreds of overlapping search windows. Build one
+	# only when needed, from current terrain, bridges and obstacles.
+	var key:=_key(a)
+	if not windows.has(key):
+		var region:=Rect2i(key*STRIDE,Vector2i.ONE*STRIDE).grow(BORDER).intersection(area)
+		if not region.has_point(b): return PackedVector2Array()
+		windows[key]=_grid(region)
 	var grid:=windows[key]
 	if not grid.region.has_point(b): return PackedVector2Array()
 	routes+=1
