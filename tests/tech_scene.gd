@@ -15,7 +15,8 @@ func load_state(label:String):
 	game._process(0.)
 
 func _run():
-	folder="res://docs/pruebas/tecnologia/"
+	folder="res://docs/pruebas/tecnologia/" if "--example" in OS.get_cmdline_user_args() else "res://build/lab/tecnologia-anterior/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	game=Scene.new()
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/tecnologia-")+str(int(Time.get_unix_time_from_system()*1e6))
 	root.add_child(game)
@@ -65,7 +66,7 @@ func _run():
 		if net.campaign.battle_at>=0 and sim.tick-net.campaign.battle_at==50: break
 	check(net.campaign.battle_at>=0,"Batalla")
 	await snap("batalla")
-	for step in 120:
+	for step in net.campaign.BATTLE:
 		sim.advance()
 		if net.leg==net.BACK: break
 	game._process(0.)

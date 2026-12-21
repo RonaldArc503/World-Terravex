@@ -168,7 +168,7 @@ func house(town):
 			if group[k]>=0: town.people[group[k]].home=at
 
 	for p in town.living:
-		if p.age>=3 or p.cell==town.huts[p.home].door: continue
+		if p.service.alert or p.age>=3 or p.cell==town.huts[p.home].door: continue
 		town.nav.occupied[town.nav.index(p.cell)]-=1
 		p.cell=town.huts[p.home].door
 		p.current=town.point(p.cell)
@@ -240,10 +240,10 @@ func _decide(town):
 	if town.lodge<0 or size>=beds(town) or _free_food(town)<maxi(6,size-2): return
 	var choice=null
 	for p in town.living:
-		if p.booked or not p.female or p.partner<0 or p.due>0 or p.ready_at>clock: continue
+		if p.service.alert or p.booked or not p.female or p.partner<0 or p.due>0 or p.ready_at>clock: continue
 		if p.age<ADULT or p.age>=48 or p.children.size()>=3: continue
 		var mate=town.people[p.partner]
-		if mate.booked or mate.age>=SENIOR or p.appetite>.72 or mate.appetite>.72: continue
+		if mate.service.alert or mate.booked or mate.age>=SENIOR or p.appetite>.72 or mate.appetite>.72: continue
 		if choice==null or p.children.size()<choice.children.size(): choice=p
 	if choice!=null:
 		choice.due=clock+TERM

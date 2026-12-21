@@ -19,7 +19,8 @@ func _example():
 	check(DirAccess.copy_absolute(game.save_folder+"/"+slot+"/manual.sav",ProjectSettings.globalize_path(game.saves.BATTLE))==OK,"Ejemplo de arqueros")
 
 func _run():
-	folder="res://docs/pruebas/molinos/"
+	folder="res://build/lab/ejercito/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	game=Scene.new()
 	game.options.size=192
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/arqueros-")+str(int(Time.get_unix_time_from_system()*1e6))
@@ -44,28 +45,33 @@ func _run():
 	var pair:=PackedInt32Array([net.origin,net.dest])
 	check(tags.fighting==pair and tags.labels.has(net.dest) and tags.labels.has(net.origin),"Ambos contendientes visibles")
 	check(not game.guide.routes_open and not game.guide.realms_open,"Nombres sin rutas")
+	for tick in 80:
+		game.sim.advance()
+		game._process(0.)
+		if not fx.arrows.is_empty(): break
 	check(not fx.arrows.is_empty(),"Flecha visible")
 	var old:=fx.arrows.duplicate(true)
 	game._process(.25)
 	check(fx.arrows==old,"Pausa del vuelo")
 	var baseline:=States.restore(States.capture(game.sim))
 	var flashes:={}
-	for frame in 69:
+	for frame in net.campaign.BATTLE:
+		if net.leg==net.BACK: break
 		game.sim.advance()
 		baseline.advance()
 		game._process(0.)
 		for id in fx.hits:
-			check(id in net.campaign.defenders or id in net.party,"Objetivo militar")
+			check(game.sim.town.people[id].village in [net.dest,net.origin],"Objetivo de una facción en guerra")
 			if fx.hits[id]<1.:
 				flashes[id]=true
 				check(game.camp.figures[id].material_override.get_shader_parameter("impact")>.8,"Rojo al recibir daño")
-		match game.sim.tick-net.campaign.battle_at:
-			54:
-				check(not fx.hits.is_empty(),"Impacto de flecha")
-				await snap("impacto")
-			59: await snap("vuelo")
-			64:
-				check(not fx.hits.is_empty(),"Golpe de infantería")
+		for id in fx.hits:
+			var projectile:=game.sim.town.people[id].service.reaction==net.campaign.Combat.PIERCE
+			if projectile and not done.has("impacto"): await snap("impacto")
+			if not projectile and not done.has("golpe"): await snap("golpe")
+		match frame:
+			1: await snap("vuelo")
+			10:
 				await snap("espada")
 				game.zoom=69.
 				game.target_zoom=69.
@@ -74,7 +80,7 @@ func _run():
 				game.target_zoom=9.
 				game.zoom=9.
 				game._process(0.)
-			69:
+			19:
 				game.show_routes(true)
 				game.zoom=game.target_zoom
 				await snap("disputa")
@@ -104,6 +110,7 @@ func _run():
 	for figure in game.camp.figures.values():
 		check(not figure.material_override.get_shader_parameter("impact"),"Sin destellos residuales")
 	print("Personas alcanzadas ",flashes.size()," · ",net.campaign.last_result)
+	check(done.has("impacto") and done.has("golpe"),"Daño de proyectil y contacto")
 	check(flashes.size()>=4,"Varios objetivos")
 	print("ESCENA DE BATALLA | errores ",errors)
 	quit(1 if errors else 0)

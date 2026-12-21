@@ -425,6 +425,32 @@ func _step(i:int,a:Animal):
 	positions[i]=Vector3(pos.x,h,pos.y)
 	a.energy=maxf(0.,a.energy-.0022)
 
+# A patrol can break a wolf's hunt near inhabitants. Use the animal's
+# existing escape action, only at a free edge to keep reservations balanced.
+func _watch():
+	for a in animals:
+		if a.kind!=WOLF or a.action!=HUNT or a.travel>0.: continue
+		for t in routes.towns:
+			if t.site.store.distance_squared_to(a.cell)>1296: continue
+			var sentinel
+			for p in t.living:
+				if not p.service.unit or p.booked or p.cell.distance_squared_to(a.cell)>81: continue
+				sentinel=p
+				break
+			if not sentinel: continue
+			var away:=Vector2(a.cell-sentinel.cell).normalized()
+			for angle in [0.,.72,-.72,1.3,-1.3]:
+				var dest:=a.cell+Vector2i((away.rotated(angle)*6.).round())
+				var path:=nav.path(a.cell,dest)
+				if path.size()<2 or path.size()>10: continue
+				a.prey=-1
+				a.path=path
+				a.waypoint=1
+				a.action=FLEE
+				t.guard.repelled+=1
+				break
+			if a.action==FLEE: break
+
 func advance():
 	for i in GROUPS: advance_slice()
 
@@ -438,7 +464,9 @@ func advance_slice():
 	if phase==0:
 		tick+=1
 		eco.advance(tick)
-		if town: routes.advance()
+		if town:
+			routes.advance()
+			if tick%5==0: _watch()
 	var size:=(animals.size()+GROUPS-1-phase)/GROUPS
 	var budget:=maxi(2,ceili(size/31.))
 	var offset:int=cursor[phase]

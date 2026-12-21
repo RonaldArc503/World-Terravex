@@ -144,6 +144,10 @@ static func capture(sim:Sim) -> Dictionary:
 					area.walls={"version":1,"villages":[]}
 					for local in r.towns: area.walls.villages.append(_row(local.works,local.works.FIELDS))
 					break
+			if r.campaign.active:
+				area.army={"version":1,"people":[],"towns":[],"shots":r.campaign.shots.duplicate(true)}
+				for p in sim.town.people: area.army.people.append(_row(p.service,Town.Army.RECORD))
+				for t in r.towns: area.army.towns.append(_row(t.guard,Town.Army.LEDGER))
 			if r.territory.active: area.territory=r.territory.capture(r)
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
@@ -180,6 +184,8 @@ static func capture_view(game:Node) -> Dictionary:
 		"tower_index":game.guide.realm_panel.tower_index if game.guide.realm_panel.districts else -1,
 		"culture":game.guide.realms_open and game.guide.realm_panel.culture,
 		"technology":game.guide.realms_open and game.guide.realm_panel.technology,
+		"roster":game.guide.realms_open and game.guide.realm_panel.military and game.guide.realm_panel.roster,
+		"squad":game.guide.realm_panel.squad,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
 
@@ -208,6 +214,8 @@ static func apply_view(game:Node,data:Dictionary):
 	game.guide.realm_panel.tower_index=data.get("tower_index",-1)
 	game.guide.realm_panel.culture=data.get("culture",false)
 	game.guide.realm_panel.technology=data.get("technology",false)
+	game.guide.realm_panel.roster=data.get("roster",false)
+	game.guide.realm_panel.squad=data.get("squad",0)
 	game.guide.realm_panel.military=data.get("military",false)
 	game.guide.realm_panel.offset=data.get("chronicle",0)
 	game.guide.field_id=data.get("field",-1)
@@ -237,6 +245,8 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("routes",false) is bool: return false
 	if data.get("routes",false) and (sim.map.version==1 or not g[2] or g[1] or c[5]!=-1): return false
 	if not data.get("realms",false) is bool or (data.get("realms",false) and not data.get("routes",false)): return false
+	if not data.get("roster",false) is bool or (data.get("roster",false) and not data.get("military",false)): return false
+	if not data.get("squad",0) is int or data.get("squad",0)<0: return false
 	if not data.get("military",false) is bool or (data.get("military",false) and not data.get("realms",false)): return false
 	if not data.get("technology",false) is bool: return false
 	if data.get("technology",false) and (not data.get("realms",false) or data.get("military",false)): return false
@@ -508,6 +518,14 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not r.realms.restore(area.realms,r): return false
 		else: r.realms.sync(r.towns)
 		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
+	if area.has("army"):
+		if not _service(area.army,r): return false
+	elif area.has("campaign"):
+		# Legacy saves used a temporary draft. Preserve its actual members.
+		for p in first.people:
+			if p.alive and (p.task==Town.TRAIN or (r.mode==r.WAR and (p.id in r.party or p.id in r.campaign.defenders))):
+				if p.village>=r.realms.seats.size(): return false
+				r.towns[p.village].guard.enlist(p,r.realms.seats[p.village].capital)
 	if area.has("districts"):
 		var works=area.districts
 		if not area.has("river") or not works is Dictionary or works.get("version")!=1: return false
@@ -530,7 +548,9 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		for t in r.towns:
 			var row=tech.villages[t.number]
 			if not row is Array or not _assign(t.tech,t.tech.FIELDS,row) or not t.tech.valid(t,r): return false
-			for p in t.living: p.gear=t.tech.kit(p.id)
+			for p in t.living:
+				p.gear=t.tech.kit(p.id)
+				if p.service.unit and not r.campaign.active: t.guard.specialize(p)
 	if area.has("culture"):
 		var customs=area.culture
 		if not d.has("family") or not customs is Dictionary or customs.get("version")!=1: return false
@@ -599,6 +619,14 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not t.wards.valid(t,r,used) or not t.mill.valid(t,used): return false
 		for t in r.towns:
 			if not t.works.valid(t,r,used): return false
+	if area.has("army"):
+		var occupancy:={}
+		for p in first.people:
+			var slot:=p.service.refuge
+			if slot==Vector2i(-1,-1): continue
+			var host:=r.towns[slot.x]
+			occupancy[slot]=occupancy.get(slot,0)+1
+			if occupancy[slot]>Town.Evac.capacity(host,host.huts[slot.y]): return false
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0
@@ -612,6 +640,59 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 	for t in r.towns:
 		if not t.works.restore_roads(t,r): return false
 	return r.balanced()
+
+static func _service(data,r) -> bool:
+	if not data is Dictionary or data.get("version")!=1: return false
+	var people=r.towns[0].people
+	if not data.get("people") is Array or data.people.size()!=people.size(): return false
+	if not data.get("towns") is Array or data.towns.size()!=r.towns.size(): return false
+	if not data.get("shots") is Array or data.shots.size()>64: return false
+	for t in r.towns:
+		var row=data.towns[t.number]
+		if not row is Array or not _assign(t.guard,Town.Army.LEDGER,row): return false
+		for v in row:
+			if not v is int or v<0: return false
+	for p in people:
+		var row=data.people[p.id]
+		var s=p.service
+		if not row is Array or not _assign(s,Town.Army.RECORD,row): return false
+		if s.unit<0 or s.unit>=Town.Army.UNITS.size() or s.rank<0 or s.rank>4 or s.xp<0: return false
+		if s.alert<0 or s.alert>=Town.Army.ALERT.size() or s.tool<0 or s.tool>=Town.Army.TOOLS.size(): return false
+		if s.post<0 or s.post>=Town.Army.DUTIES.size() or s.rounds<0 or s.target< -1 or s.target>=people.size(): return false
+		if not s.position.is_finite() or not s.previous.is_finite() or not s.face.is_finite(): return false
+		for value in [s.health,s.condition,s.morale]:
+			if value<0 or value>100: return false
+		if s.style<0 or s.style>=r.campaign.Combat.CONTACT.size() or s.reaction<0 or s.reaction>4: return false
+		if s.alert==Town.Army.DOWN and s.health!=0: return false
+		if p.alive and s.health==0 and s.alert!=Town.Army.DOWN: return false
+		if s.joined>=0 and (r.campaign.battle_at<0 or s.joined>r.towns[0].tick): return false
+		if s.alert in [Town.Army.ENGAGE,Town.Army.DOWN,Town.Army.RALLY,Town.Army.RESIST] and (r.mode!=r.WAR or r.leg!=r.OUT): return false
+		if s.refuge!=Vector2i(-1,-1):
+			var slot:Vector2i=s.refuge
+			if s.unit or slot.x<0 or slot.x>=r.towns.size(): return false
+			var host=r.towns[slot.x]
+			if slot.y<0 or slot.y>=host.huts.size() or host.huts[slot.y].door!=p.objective: return false
+		if s.unit:
+			if p.age<18 or p.village>=r.realms.seats.size(): return false
+			if p.alive and s.army!=r.realms.seats[p.village].capital: return false
+			if p.alive and p.task not in [Town.IDLE,Town.ROAM,Town.MEET,Town.TRAIN,Town.MARCH,Town.WITHDRAW,Town.EAT,Town.EAT_GRAIN,Town.DRINK,Town.REST]:
+				if r.mode!=r.WAR or not p.booked: return false
+		elif p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN] or (r.mode==r.WAR and p.booked): return false
+	for shot in data.shots:
+		if r.campaign.battle_at<0 or not shot is Array or shot.size()!=8: return false
+		for k in [0,1,4,5,7]:
+			if not shot[k] is int: return false
+		if not shot[6] is float or not is_finite(shot[6]) or shot[6]<=0. or shot[6]>1.: return false
+		for k in [0,1]:
+			if shot[k]<0 or shot[k]>=people.size() or not people[shot[k]].alive: return false
+			if not shot[2+k] is Vector3 or not shot[2+k].is_finite(): return false
+		if people[shot[0]].village==people[shot[1]].village: return false
+		if people[shot[0]].village not in [r.origin,r.dest] or people[shot[1]].village not in [r.origin,r.dest]: return false
+		if shot[4]<r.campaign.battle_at or shot[4]>r.towns[0].tick or shot[5]<3 or shot[5]>6: return false
+		if shot[7] not in [r.campaign.Combat.BOW,r.campaign.Combat.STONE]: return false
+	r.campaign.shots=data.shots.duplicate(true)
+	r.campaign.active=true
+	return true
 
 static func _restore_local(s:Town,d:Dictionary) -> bool:
 	if not d.has_all(["town","site","huts","rng"]): return false

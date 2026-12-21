@@ -1,0 +1,169 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Mapa 192 m
+8765 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 0, 10, (18, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+8765 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[11, 6, 5, 5, 10, (14, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+8765 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[15, 7, 7, 13, 4, (5, 4)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+8765 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 7, 7, 22, 4, (5, 8)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+8765 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 9, 9, 18, 4, (8, 1)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+8765 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[25, 9, 10, 24, 5, (18, 2)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+8765 paso 22566 Expedición fluvial de Ámbar hacia Sauceda
+8765 paso 22715 Ariel y su grupo fundaron Sauceda
+8765 paso 24417 Teo se muda de Ámbar a Sauceda
+8765 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[28, 9, 11, 20, 0, (13, 9)], [5, 3, 1, 9, 7, (0, 0)]] trueques 0 colonos 4 mudanzas 1 estado 3/1
+8765 paso 25976 Ámbar ↔ Sauceda · 3 grano por 4 fruta
+8765 paso 26550 Roque se muda de Ámbar a Sauceda
+8765 paso 27850 Ámbar ↔ Sauceda · 3 madera por 4 fruta
+8765 paso 28416 Dani se muda de Ámbar a Sauceda
+8765 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[33, 10, 12, 30, 0, (10, 10)], [9, 5, 4, 14, 12, (24, 11)]] trueques 2 colonos 4 mudanzas 3 estado 3/0
+8765 paso 31359 Expedición fluvial de Ámbar hacia Olmeda
+8765 paso 31552 Noel y su grupo fundaron Olmeda
+Colonia 2 · búsqueda 1 radio 15 · cosecha 0 · obras [[0, 4, (17, 3)], [0, 4, (17, 3)]]
+8765 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[31, 11, 13, 21, 0, (17, 7)], [12, 6, 6, 22, 9, (12, 7)], [4, 2, 1, 0, 10, (0, 0)]] trueques 4 colonos 8 mudanzas 3 estado 3/1
+8765 paso 34048 2 se mudan de Ámbar a Olmeda
+8765 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[33, 11, 13, 28, 0, (15, 9)], [19, 7, 8, 4, 6, (0, 0)], [8, 5, 4, 8, 0, (13, 5)]] trueques 6 colonos 8 mudanzas 5 estado 2/1
+8765 paso 36251 Lía se muda de Ámbar a Olmeda
+8765 paso 37368 Expedición fluvial de Ámbar hacia Ribera
+8765 paso 37533 Elsa y su grupo fundaron Ribera
+8765 paso 39467 Álex se muda de Ámbar a Ribera
+Colonia 3 · búsqueda -1 radio 15 · cosecha 0 · obras [[0, 4, (16, 3)], [0, 4, (16, 3)], [1, 2, (16, 7)]]
+8765 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[30, 11, 13, 30, 0, (18, 10)], [24, 8, 9, 35, 5, (14, 0)], [14, 6, 6, 18, 0, (3, 10)], [5, 2, 1, 0, 10, (0, 0)]] trueques 8 colonos 12 mudanzas 7 estado 0/0
+8765 paso 41178 Nina se muda de Sauceda a Ribera
+8765 paso 41226 Olmeda moviliza a 3 vecinos
+8765 paso 41451 116  ·  Olmeda ataca a Sauceda · 3 tropas
+8765 paso 41895 Asedio de Sauceda
+8765 paso 42095 Sauceda resiste a Olmeda · 9/112 · 1 baja · puerta +11
+8765 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[36, 11, 13, 40, 0, (18, 10)], [22, 9, 9, 25, 11, (21, 1)], [17, 7, 8, 30, 0, (4, 11)], [8, 5, 4, 5, 2, (16, 9)]] trueques 8 colonos 12 mudanzas 8 estado 2/1
+8765 paso 43341 2 se mudan de Ámbar a Olmeda
+8765 paso 45008 Alicia se muda de Sauceda a Ribera
+8765 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[36, 11, 13, 7, 0, (18, 10)], [29, 10, 11, 27, 5, (17, 2)], [24, 8, 9, 17, 0, (0, 1)], [13, 6, 6, 16, 5, (5, 7)]] trueques 10 colonos 12 mudanzas 11 estado 2/1
+8765 paso 46986 Olga se muda de Sauceda a Ribera
+8765 paso 47034 Sauceda moviliza a 5 vecinos
+8765 paso 47149 131  ·  Sauceda ataca a Ámbar · 5 tropas
+8765 paso 47678 Batalla en Ámbar
+8765 paso 47878 Ámbar resiste a Sauceda · 16/208 · 3 bajas
+8765 paso 48594 Leo 88 se muda de Sauceda a Ribera
+8765 año 140 aldeas [pob., edificios, campos, grano, fruta, materiales] [[35, 11, 13, 27, 0, (18, 10)], [32, 10, 12, 35, 1, (11, 11)], [29, 9, 10, 19, 0, (11, 13)], [19, 7, 7, 14, 0, (4, 1)]] trueques 10 colonos 12 mudanzas 13 estado 0/0
+8765 paso 51546 Olmeda moviliza a 6 vecinos
+8765 paso 51774 144  ·  Olmeda ataca a Ámbar · 6 tropas
+8765 paso 52526 Batalla en Ámbar
+8765 paso 52726 Ámbar resiste a Olmeda · 15/194 · 4 bajas
+8765 año 150 aldeas [pob., edificios, campos, grano, fruta, materiales] [[36, 11, 13, 27, 0, (18, 10)], [33, 11, 12, 1, 0, (21, 12)], [29, 9, 11, 38, 0, (20, 6)], [22, 8, 9, 26, 0, (10, 3)]] trueques 10 colonos 12 mudanzas 13 estado 2/1
+8765 paso 54107 Bruno 113 se muda de Olmeda a Ribera
+8765 paso 54155 Ribera moviliza a 6 vecinos
+8765 paso 54348 151  ·  Ribera ataca a Sauceda · 6 tropas
+8765 paso 54842 Batalla en Sauceda
+8765 paso 55042 Sauceda resiste a Ribera · 0/205 · 3 bajas
+8765 paso 56407 Luis 119 se muda de Sauceda a Ribera
+8765 paso 57415 Olmeda moviliza a 6 vecinos
+8765 año 160 aldeas [pob., edificios, campos, grano, fruta, materiales] [[37, 11, 14, 25, 0, (18, 10)], [32, 11, 12, 19, 0, (24, 10)], [29, 9, 11, 28, 0, (21, 10)], [28, 9, 11, 20, 0, (9, 5)]] trueques 10 colonos 12 mudanzas 15 estado 4/0
+8765 industria 0 obras 3 molido 310 panes 307 consumidos 307
+8765 barrio 0 camas 39 pozos 2 patio (-39, 44) torres 1 armas (3, 3) pérdidas (0, 0) salvas 16 prácticas 24
+8765 puerto 0 barco 120 exploración (-20, 86) capturas 189 consumo 189 trueques fluviales 2 colonias 3 origen -1
+8765 aldea 0 cultura Pueblo del junco · Espíritu del río · 152 ritos · Torres y tejas · fogata (-34, 21) · muelle (-25, 32) · estatua (-30, 18) · puente (-4, 7)
+8765 aldea 0 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+8765 industria 1 obras 3 molido 70 panes 70 consumidos 67
+8765 barrio 1 camas 39 pozos 2 patio (38, 3) torres 1 armas (3, 4) pérdidas (0, 1) salvas 41 prácticas 5
+8765 puerto 1 barco 120 exploración (-20, 86) capturas 114 consumo 114 trueques fluviales 1 colonias 0 origen 0
+8765 aldea 1 cultura Espigas de oro · Sol de la siega · 77 ritos · Torres y tejas · fogata (24, 13) · muelle (15, 5) · estatua (19, 8) · puente (-3, 12)
+8765 aldea 1 avances [100, 100, 100, 100, 100] fabricación (8, 8) pérdidas (2, 2) bajas 3
+8765 industria 2 obras 3 molido 75 panes 75 consumidos 71
+8765 barrio 2 camas 29 pozos 2 patio (36, 82) torres 1 armas (3, 4) pérdidas (0, 1) salvas 18 prácticas 16
+8765 puerto 2 barco 120 exploración (-20, 86) capturas 81 consumo 78 trueques fluviales 1 colonias 0 origen 0
+8765 aldea 2 cultura Manos de roca · Ancestros de piedra · 61 ritos · Torres y tejas · fogata (17, 82) · muelle (12, 73) · estatua (19, 70) · puente (-2, 11)
+8765 aldea 2 avances [100, 100, 100, 100, 100] fabricación (8, 8) pérdidas (2, 2) bajas 3
+8765 industria 3 obras 3 molido 49 panes 49 consumidos 48
+8765 barrio 3 camas 29 pozos 2 patio (-15, -21) torres 1 armas (4, 4) pérdidas (1, 1) salvas 13 prácticas 2
+8765 puerto 3 barco 120 exploración (-20, 86) capturas 12 consumo 12 trueques fluviales 0 colonias 0 origen 0
+8765 aldea 3 cultura Gente del aliso · Árbol de la vida · 40 ritos · Torres y tejas · fogata (-15, -2) · muelle (-3, 0) · estatua (-15, -11) · puente (-4, 5)
+8765 aldea 3 avances [100, 100, 100, 100, 100] fabricación (7, 9) pérdidas (1, 3) bajas 3
+8765 aldea 0 · tramos 18 · puertas 1 · asedios 0 · brechas 0 · reparaciones 0
+8765 aldea 1 · tramos 9 · puertas 2 · asedios 1 · brechas 0 · reparaciones 0
+8765 aldea 2 · tramos 11 · puertas 1 · asedios 0 · brechas 0 · reparaciones 0
+8765 aldea 3 · tramos 6 · puertas 1 · asedios 0 · brechas 0 · reparaciones 0
+8765 · Territorio por aldea (m²) [1967, 2512, 1919, 2004] · total 8402 · celdas actualizadas 471009
+8765 caminos 6 · adoquines 238
+8765 guerras 4 conquistas 0 independencias 1
+8765 gobiernos [{ "capital": 0, "leader": 4, "since": 57241 }, { "capital": 1, "leader": 9, "since": 57275 }, { "capital": 2, "leader": 28, "since": 57472 }, { "capital": 3, "leader": 17, "since": 54813 }] relaciones { (0, 1): { "score": -5, "trades": 8, "allied": -1, "contact": 47878 }, (0, 2): { "score": -17, "trades": 1, "allied": -1, "contact": 52726 }, (1, 2): { "score": 0, "trades": 1, "allied": -1, "contact": 44579 }, (0, 3): { "score": -19, "trades": 0, "allied": -1, "contact": 39467 }, (1, 3): { "score": -5, "trades": 0, "allied": -1, "contact": 56407 }, (2, 3): { "score": 0, "trades": 0, "allied": -1, "contact": 54107 } }
+120  ·  Ribera · Noche de las brasas
+120  ·  Sauceda · Axel (reelección)
+120  ·  Olmeda · Omar (reelección)
+121  ·  Ribera · Vigas talladas
+121  ·  Ribera · Ada (reelección)
+122  ·  Sauceda · Muralla de piedra
+122  ·  Olmeda · Torre de vigía 1
+122  ·  Trueque fluvial · Ámbar y Sauceda
+123  ·  Olmeda · Formaciones
+123  ·  Olmeda · Pozo 2
+124  ·  Ribera · Talla de sílex
+124  ·  Ribera · Muelle
+124  ·  Ribera tendió un puente
+124  ·  Ribera · Patio de armas
+124  ·  Trueque fluvial · Olmeda y Sauceda
+126  ·  Sauceda · Muralla de piedra
+128  ·  Ámbar y Sauceda · Rivalidad (ruptura)
+128  ·  Sauceda se independiza de Ámbar
+128  ·  Ámbar · Lina (reelección)
+128  ·  Sauceda · Mía (fin de mandato)
+128  ·  Olmeda · Omar (reelección)
+129  ·  Ribera · Ensamblaje
+129  ·  Ribera · Ada (reelección)
+129  ·  Ribera · Torre de vigía 1
+130  ·  Ámbar y Ribera · Rivalidad (escasez)
+130  ·  Olmeda tendió un puente
+131  ·  Ámbar y Olmeda · Rivalidad (frontera)
+131  ·  Sauceda ataca a Ámbar · 5 tropas
+133  ·  Sauceda · Alma cayó en batalla
+133  ·  Sauceda · Marcos cayó en batalla
+133  ·  Ámbar · Eric cayó en batalla
+133  ·  Ámbar y Sauceda · Neutral (batalla)
+133  ·  Ámbar resiste a Sauceda · 16/208 · 3 bajas
+134  ·  Ribera · Surcos de riego
+134  ·  Ribera · Estatua
+135  ·  Ámbar y Olmeda · Neutral (tregua)
+136  ·  Ámbar · Lina (reelección)
+136  ·  Sauceda · Axel (fin de mandato)
+136  ·  Olmeda · Omar (reelección)
+137  ·  Ribera · Ada (reelección)
+137  ·  Ribera · Empalizada
+139  ·  Ámbar y Olmeda · Rivalidad (escasez)
+139  ·  Ribera · Formaciones
+141  ·  Ámbar y Olmeda · Neutral (tregua)
+141  ·  Olmeda · Empalizada
+142  ·  Ámbar y Olmeda · Rivalidad (escasez)
+142  ·  Olmeda · Muralla de piedra
+144  ·  Ribera · Poleas
+144  ·  Ribera · Torres y tejas
+144  ·  Ámbar · Lina (reelección)
+144  ·  Sauceda · Axel (reelección)
+144  ·  Olmeda · Omar (reelección)
+144  ·  Olmeda ataca a Ámbar · 6 tropas
+145  ·  Ribera · Ada (reelección)
+145  ·  Ribera · Botadura de la Gaviota
+147  ·  Olmeda · Vega cayó en batalla
+147  ·  Olmeda · Luna cayó en batalla
+147  ·  Olmeda · Jairo cayó en batalla
+147  ·  Ámbar · Lola cayó en batalla
+147  ·  Ámbar y Olmeda · Neutral (batalla)
+147  ·  Ámbar resiste a Olmeda · 15/194 · 4 bajas
+147  ·  Ribera · Explorados 56 m de río
+149  ·  Sauceda y Ribera · Rivalidad (escasez)
+150  ·  Ribera · Pozo 2
+151  ·  Ribera ataca a Sauceda · 6 tropas
+152  ·  Ámbar · Lina (reelección)
+152  ·  Sauceda · Axel (reelección)
+152  ·  Ribera · Explorados 86 m de río
+152  ·  Olmeda · Omar (reelección)
+153  ·  Ribera · Ada (reelección)
+153  ·  Ribera · Ciro cayó en batalla
+153  ·  Ribera · Dani 99 cayó en batalla
+153  ·  Ribera · Lía 116 cayó en batalla
+153  ·  Sauceda y Ribera · Neutral (batalla)
+153  ·  Sauceda resiste a Ribera · 0/205 · 3 bajas
+156  ·  Ribera · Explorados 106 m de río
+160  ·  Ámbar y Olmeda · Rivalidad (frontera)
+160  ·  Ámbar · Lina (reelección)
+160  ·  Sauceda · Axel (reelección)
+160  ·  Olmeda · Omar (reelección)
+8765 pico (µs) 120216 en 22008 intercambios 10 entregas [0, 34, 7, 6, 26] visitas [21, 16, 6, 1, 14, 1]
+COMUNIDADES | errores 0

@@ -108,7 +108,7 @@ func _worker(t,excluded:Array=[]) -> int:
 	var choice:=-1
 	var best:=-INF
 	for p in t.living:
-		if p.booked or p.id in excluded or p.age<18 or p.age>=60 or p.due>0: continue
+		if p.service.unit or p.service.alert or p.booked or p.id in excluded or p.age<18 or p.age>=60 or p.due>0: continue
 		if p.energy<.33 or p.thirst>.65 or p.appetite>.64: continue
 		var score:float=p.energy*8.-p.cell.distance_to(t.site.water)+p.skill[t.Trades.HAUL]*.08
 		if score>best:
@@ -236,6 +236,11 @@ func _schedule(t):
 	target=goal
 
 func advance(t,net):
+	if net.mode==net.WAR and net.leg==net.OUT and net.dest==t.number:
+		if job==REST: return
+		if phase==WAIT and not (job==BUILD and built>0):
+			_release(t)
+			return
 	if job==REST:
 		_schedule(t)
 		return

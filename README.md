@@ -2,6 +2,16 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.2 · Ejército permanente y defensa civil
+
+![Soldados de Sauceda y su equipo individual](docs/pruebas/ejercito/ejercito.png)
+
+- Abre **Reinos → Ejército** y pulsa una ficha para seguir a ese soldado. **Parte de guerra** conserva la información de campañas, treguas e independencia.
+- Abre **Partida → Batalla de arqueros** y pulsa **▶** a ×1. Los golpes con daño enrojecen al objetivo. Las chispas indican un bloqueo o un choque de armas. La flecha puede fallar si el objetivo se mueve.
+- En **Aldea → Habitantes** verás quién huye, quién se defiende y cuántos vecinos están **A salvo** en cada edificio.
+
+[Reglas y pruebas de la fase 16.2](docs/EJERCITO.md) · [Flecha en vuelo](docs/pruebas/ejercito/vuelo.png) · [Refugios](docs/pruebas/ejercito/refugios.png) · [Seguimiento](docs/pruebas/ejercito/seguimiento.png)
+
 ## Fase 16.1 · Territorios vivos
 
 ![Cuatro dominios con sus fronteras sobre las orillas del río](docs/pruebas/territorios/territorios.png)
@@ -37,7 +47,7 @@ El mundo conserva su ritmo de investigación. A ×4 pasan 9 segundos por año de
 - En **Partida → Ejemplo de molino**, pulsa **▶** para ver girar las aspas. Desde **Aldea → Molino y panadería** puedes visitar el molino, la panadería y el silo de cada aldea y ver las reservas de harina y pan.
 - Las aldeas dejan espacio entre edificios y organizan el crecimiento en calles y campos. Las nuevas obras respetan una separación mínima de 3 m entre edificios, 2 m junto a cultivos y accesos al agua y 4 m alrededor del molino. Las construcciones antiguas conservan su posición.
 - Los nombres se ven sin abrir ningún menú. Las espadas cruzadas identifican a los dos bandos de una campaña activa. Para consultar los trayectos, abre **Aldea → Aldeas y rutas**.
-- En **Partida → Batalla de arqueros**, reanuda el tiempo a ×1. Cada golpe o proyectil que alcanza a un combatiente lo tiñe de rojo brevemente. Las flechas son varillas con punta metálica que llegan en 0,35 s.
+- En **Partida → Batalla de arqueros**, reanuda el tiempo a ×1. Cada golpe o proyectil que alcanza a un combatiente lo tiñe de rojo brevemente. Las flechas son varillas con punta metálica que tardan entre 0,3 y 0,6 s a ×1 desde la fase 16.2.
 
 [Reglas y pruebas de la fase 15](docs/MOLINOS.md) · [Calles](docs/pruebas/molinos/calles.png) · [Batalla](docs/pruebas/molinos/arqueros.png) · [Nombres sin rutas](docs/pruebas/molinos/nombres.png)
 
@@ -49,7 +59,7 @@ Abre **Partida → Ejemplo de barrios** para ver a un arquero y un caballero en 
 
 - En **Aldea → Barrios y defensa**, pulsa **Afueras** para ver las casas nuevas y los campos, o recorre los pozos y las torres con sucesivos clics. Elige otra aldea en la misma ficha para comparar su tecnología y su arsenal.
 - Si llegan muchos vecinos, la aldea busca solares más alejados y puede construir dos viviendas a la vez. Las familias comen cerca de sus casas y eligen entre el río y los pozos para beber y regar.
-- En **Ejércitos**, sigue una campaña. Los vecinos movilizados usan las armas disponibles, se reúnen en el patio y vuelven a sus oficios al terminar. Los caballeros luchan a pie con espada y coraza.
+- En **Reinos → Ejército → Parte de guerra**, sigue una campaña. Los soldados se reúnen en el patio y vuelven a sus puestos con su equipo al terminar. Los caballeros luchan a pie con espada y coraza.
 
 [Reglas y pruebas de la fase 14](docs/BARRIOS.md) · [Distribución de habitantes](docs/pruebas/barrios/reparto.png) · [Torre y pozo](docs/pruebas/barrios/torre.png) · [Combate](docs/pruebas/barrios/batalla.png)
 
@@ -83,7 +93,7 @@ Abre **Partida → Ejemplo de culturas** para visitar Sauceda en el año 240. En
 
 Abre **Aldea → Tecnología** para ver qué investiga cada comunidad, quién fabrica equipo y cuántas piezas están en uso. Al construir la casa comunal, los vecinos eligen sus avances según sus oficios, reservas y relaciones.
 
-En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran** y reanuda el tiempo para acompañar a cuatro soldados de Ámbar. En **Reinos → Gobierno y diplomacia** puedes consultar la crónica de la batalla y los nombres de los caídos.
+En **Partida → Ejemplo de tecnología**, pulsa **Ejército → Seguir a Fran** y reanuda el tiempo para acompañar a cuatro soldados de Ámbar. En **Reinos → Gobierno y diplomacia** puedes consultar la crónica de la batalla y los nombres de los caídos.
 
 [Reglas y pruebas de la fase 11](docs/TECNOLOGIA.md) · [Arsenal](docs/pruebas/tecnologia/arsenal.png) · [Batalla](docs/pruebas/tecnologia/batalla.png) · [Crónica](docs/pruebas/tecnologia/cronica.png)
 
@@ -91,7 +101,7 @@ En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran*
 
 ![Ejército de Ámbar camino de Sauceda](docs/pruebas/guerras/campana.png)
 
-- Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Gobierno y diplomacia → Ejércitos** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
+- Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Gobierno y diplomacia → Ejército** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
 - Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Los adultos se incorporan a una aldea accesible a 24 m o menos de su plaza o a 10 m de una puerta. Más lejos pueden fundar la suya. Pulsa **Terminar** o usa el botón derecho para salir.
 
 [Reglas y pruebas de la fase 10](docs/GUERRAS.md) · [Criaturas](docs/pruebas/guerras/criaturas.png) · [Batalla](docs/pruebas/guerras/batalla.png) · [Conquista](docs/pruebas/guerras/conquista.png)
@@ -108,7 +118,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 

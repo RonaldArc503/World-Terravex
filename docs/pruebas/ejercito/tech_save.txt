@@ -1,0 +1,38 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 10 · misma guerra, personas y recursos
+OK · Investigación · restauración en 52920
+53213 Ámbar conquista Sauceda · 24/19 · 3 bajas bajas acumuladas 2
+OK · Investigación · 640 pasos y balance
+Fabricación 56465 0 · Lanza por Saúl
+OK · Taller · restauración en 56465
+OK · Taller · 640 pasos y balance
+59093 Sauceda resiste a Ámbar · 0/126 · 1 baja bajas acumuladas 3
+OK · Equipamiento · restauración en 71804
+OK · Rechazo de arma duplicada
+OK · Rechazo de progreso imposible
+OK · Equipamiento · 640 pasos y balance
+OK · Batalla equipada · restauración en 72687
+72887 Sauceda resiste a Ámbar · 0/117 · 3 bajas bajas acumuladas 5
+OK · Bajas · restauración en 72887
+Aldea 0 · [100, 100, 100, 100, 100] producidas (7, 3) perdidas (3, 1)
+OK · Baja · Sofía · 56
+OK · Baja · Iria · 69
+OK · Baja · Olga · 107
+Aldea 1 · [100, 100, 100, 100, 100] producidas (6, 6) perdidas (0, 0)
+OK · Baja · Clara · 70
+OK · Baja · Maia · 75
+Aldea 2 · [100, 100, 100, 100, 100] producidas (6, 6) perdidas (0, 0)
+Aldea 3 · [0, 0, 0, 0, 0] producidas (0, 0) perdidas (0, 0)
+OK · Batalla equipada · 640 pasos y balance
+OK · Bajas · 640 pasos y balance
+OK · Investigación
+OK · Taller
+OK · Equipamiento
+OK · Batalla equipada
+OK · Bajas
+OK · Equipo personal contabilizado · 0
+OK · Equipo personal contabilizado · 1
+OK · Equipo personal contabilizado · 2
+OK · Equipo personal contabilizado · 3
+TECNOLOGÍA | errores 0

@@ -1,0 +1,7 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Ribera antes · año 130 · grano 0 · almacén -1 · cosecha 0 · etapa 4 · radio 103
+OK · Entrega sin granero · restauración en 46904
+OK · Entrega sin granero · 640 pasos y balance
+Ribera después · año 132 · grano 4 · almacén -1 · cosecha 9 · etapa 3 · radio 103
+OK · Cosecha doméstica con balance

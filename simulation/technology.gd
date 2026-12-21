@@ -52,7 +52,7 @@ func research(t,realms):
 	var skills:=[0,0,0,0,0,0]
 	var adults:=0
 	for p in t.living:
-		if p.age<18: continue
+		if p.service.unit or p.service.alert or p.age<18: continue
 		adults+=1
 		for k in skills.size(): skills[k]+=p.skill[k]
 	if adults==0: return
@@ -75,6 +75,7 @@ func research(t,realms):
 				best=priority
 				project=k
 	if project<0: return
+	if t.guard.unrest>=25: return
 	progress[project]=mini(100,progress[project]+8+mini(16,expertise[project]/10)+mini(4,t.trades.lessons/4))
 	if known(project):
 		realms.record(t.family.clock,"%s · %s"%[realms.place_name(t.number),NAMES[project]])
@@ -117,19 +118,23 @@ func issue(t,group,start:=0):
 	var slot:=start
 	for id in group:
 		var choice:=slot%3
-		if choice==0 and bows.size()<total(2):
-			bows.append(id)
-		elif choice==1 and swords.size()<total(3) and armor.size()<total(1):
-			swords.append(id)
-		elif spears.size()<total(0):
-			spears.append(id)
-		elif bows.size()<total(2): bows.append(id)
-		if armor.size()<total(1) and (id not in bows or armor.size()+1<total(1)): armor.append(id)
+		# A suit includes a helmet and a buckler. The latter stays slung
+		# when both hands are busy with a bow. Only swap for an upgrade.
+		if id not in armor and armor.size()<total(1): armor.append(id)
+		if id not in bows and id not in swords:
+			if choice==0 and bows.size()<total(2):
+				if id in spears: spears.remove_at(spears.find(id))
+				bows.append(id)
+			elif choice!=2 and swords.size()<total(3) and id in armor:
+				if id in spears: spears.remove_at(spears.find(id))
+				swords.append(id)
+			elif id not in spears and spears.size()<total(0): spears.append(id)
+			elif id not in spears and bows.size()<total(2): bows.append(id)
 		t.people[id].gear=kit(id)
 		slot+=1
 
 func kit(id:int) -> int:
-	return (1 if id in spears else 0)+(2 if id in armor else 0)+(4 if id in bows else 0)+(8 if id in swords else 0)
+	return (1 if id in spears else 0)+(18 if id in armor else 0)+(4 if id in bows else 0)+(8 if id in swords else 0)
 
 func release(t,id:int,destroyed:=false):
 	for k in 4:
@@ -167,7 +172,7 @@ func valid(t,net) -> bool:
 				if weapons.has(id): return false
 				weapons[id]=true
 			if k==3 and id not in armor: return false
-			if t.people[id].task==t.TRAIN: continue
+			if t.people[id].service.unit or t.people[id].task==t.TRAIN: continue
 			if net.mode!=net.WAR or net.leg==net.GATHER: return false
 			if id not in net.party and id not in net.campaign.defenders: return false
 	if fallen.size()>t.family.deaths: return false

@@ -99,6 +99,7 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 	basket=_object(town.point(town.site.store)+Vector3(.27,0,.18))
 	basket.visible=not far
 	path_tex.update(paths)
+	if town.number==0 and DisplayServer.get_name()!="headless": battle.sound.build(self)
 	sync(0.,Vector3.RIGHT)
 	# The initial layout has no campaign roster. Apply equipment on the
 	# first full sync even when the player loads a paused battle.

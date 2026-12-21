@@ -127,12 +127,12 @@ func _household(t:Town,p:Town.Person) -> Array[int]:
 	var adults:=[p]
 	if p.partner>=0: adults.append(t.people[p.partner])
 	for adult:Town.Person in adults:
-		if adult.booked or adult.due>0 or adult.age>56 or t.tick-adult.moved_at<8*YEAR: return []
+		if adult.service.unit or adult.service.alert or adult.booked or adult.due>0 or adult.age>56 or t.tick-adult.moved_at<8*YEAR: return []
 		group.append(adult.id)
 		for id in adult.children:
 			var kid:=t.people[id]
 			if not kid.alive or kid.age>=18 or id in group: continue
-			if kid.booked or kid.age<3 or kid.village!=t.number: return []
+			if kid.service.alert or kid.booked or kid.age<3 or kid.village!=t.number: return []
 			group.append(id)
 	return group
 
@@ -465,7 +465,7 @@ func _merchant(t:Town) -> int:
 	var chosen:=-1
 	var best:=-INF
 	for p in t.living:
-		if p.booked or p.age<18 or p.age>=60 or p.due>0 or p.energy<.45 or p.appetite>.48 or p.thirst>.54: continue
+		if p.service.unit or p.service.alert or p.booked or p.age<18 or p.age>=60 or p.due>0 or p.energy<.45 or p.appetite>.48 or p.thirst>.54: continue
 		var score:=p.skill[Town.Trades.HAUL]*.4+p.energy*7.-p.cell.distance_to(t.site.store)
 		if p.trade==Town.Trades.HAUL: score+=40.
 		if score>best:
@@ -599,9 +599,12 @@ func balanced() -> bool:
 	return delta==[0,0,0,0,0] and fishery.balanced(towns)
 
 func advance():
+	if mode==WAR and leg==OUT: Town.Evac.update(self)
 	if towns[0].nav.streets.is_empty() and towns[0].eco.map.version>1: protect_roads()
 	for t in towns:
-		if t.eco.map.version>1: t.wards.prepare(t,self)
+		if t.eco.map.version>1:
+			t.guard.prepare(t,self)
+			t.wards.prepare(t,self)
 		if t.living.is_empty() and not t.people.is_empty() and t.eco.map.version>1: t.family.clock+=1
 		t.advance()
 	var t:=towns[0]
@@ -615,7 +618,12 @@ func advance():
 	if mode==WAR: realms.sync(towns)
 	else: realms.advance(towns,campaign.truce)
 	campaign.sync(realms)
+	campaign.active=true
 	campaign.yearly(self)
+	for village in towns:
+		if village.number>=realms.seats.size(): continue
+		for resident in village.living:
+			if resident.service.unit: resident.service.army=realms.seats[village.number].capital
 	if t.family.clock%YEAR==0:
 		fishery.renew()
 		for village in towns:

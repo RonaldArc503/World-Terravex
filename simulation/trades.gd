@@ -33,10 +33,12 @@ func report(town,message:String):
 	town._event(message)
 
 static func title(p) -> String:
+	if p.service.unit: return preload("res://simulation/garrison.gd").UNITS[p.service.unit]
 	if p.trade<0: return "En formación" if p.age>=8 else "Infancia"
 	return NAMES[p.trade]
 
 static func rank_name(p) -> String:
+	if p.service.unit: return preload("res://simulation/garrison.gd").RANKS[p.service.rank]
 	if p.age<8: return "Infancia"
 	if p.trade<0 or p.age<18: return "Aprendiz"
 	if p.skill[p.trade]>=MASTER: return "Maestra" if p.female else "Maestro"
@@ -55,6 +57,7 @@ func possessions(p) -> PackedStringArray:
 	return names
 
 func learn(town,p,kind:int,gain:int,teacher:=-1):
+	if p.service.unit: return
 	var before:int=p.skill[kind]
 	p.skill[kind]=mini(100,before+gain)
 	if teacher>=0:
@@ -70,7 +73,7 @@ func learn(town,p,kind:int,gain:int,teacher:=-1):
 		var backup:=false
 		var covered:=false
 		for worker in town.living:
-			if worker.age<18 or worker.id==p.id: continue
+			if worker.service.unit or worker.age<18 or worker.id==p.id: continue
 			if worker.trade==kind: covered=true
 			if worker.trade==prev: backup=true
 		vacancy=backup and not covered
@@ -159,7 +162,7 @@ func try_lesson(town,tutor) -> bool:
 	if tutor.trade<0 or tutor.children.is_empty() or tutor.thirst>.48 or tutor.appetite>.44: return false
 	for id in tutor.children:
 		var kid=town.people[id]
-		if kid.booked or kid.village!=town.number or not kid.alive or kid.age<8 or kid.age>=18 or kid.next_lesson>town.family.clock: continue
+		if kid.service.alert or kid.booked or kid.village!=town.number or not kid.alive or kid.age<8 or kid.age>=18 or kid.next_lesson>town.family.clock: continue
 		if kid.task not in [town.ROAM,town.IDLE] or kid.travel>0. or kid.appetite>.48 or kid.thirst>.54: continue
 		var kind:int=tutor.trade
 		if kid.skill[kind]>=mini(CLASS_LIMIT,tutor.skill[kind]): continue

@@ -102,17 +102,16 @@ func muster(t,id:int) -> Vector2i:
 		var g:Dictionary=t.works.gates[t.works.alarm]
 		var at:Vector2i=g.cell-g.face*(1+i/3)+t.works.side(g)*(i%3-1)
 		return at if _reachable(t,at) else g.cell
-	return post(i) if i>=0 and yard!=NONE else t.site.store
+	return post(i%6) if i>=0 and yard!=NONE else t.site.store
 
 func train(t,p) -> bool:
-	if yard==NONE or not soldiers.is_empty() or practice>=3 or t.tick%360>=60: return false
+	if not p.service.unit or yard==NONE or not soldiers.is_empty() or practice>=3: return false
 	if p.age<18 or p.age>=58 or p.due>0 or p.energy<.5 or p.thirst>.45 or p.appetite>.42: return false
 	if t.living.size()<10 or t.completed<t.huts.size() and t.living.size()<20: return false
 	for i in 3:
 		var c:=post(i)
 		if _busy(t,c)>0: continue
 		if t._plan(p,t.TRAIN,c,100):
-			t.tech.issue(t,[p.id],practice)
 			p.booked=true
 			practice+=1
 			return true

@@ -1,5 +1,11 @@
 # Partidas de Cuenca del Ámbar
 
+## Ejército en la fase 16.2
+
+El bloque opcional `region.army` versión 1 guarda el servicio de cada persona, su rango, experiencia, salud, moral, desgaste, destino de evacuación, objetivo, acción en curso y posiciones de combate. Conserva las estadísticas de cada aldea y los proyectiles con salida, destino, tiempo y punto de intercepción. La pantalla de Ejército y su página se guardan en la vista. Los sonidos y partículas se calculan al reproducir la escena.
+
+Las partidas antiguas conservan su economía. Los miembros de una campaña o entrenamiento activo continúan en el ejército con las piezas que ya portaban. El arsenal reconstruye el equipo individual. La siguiente actualización añade el bloque nuevo. La validación comprueba afiliación, capacidad de los refugios, límites de los valores, participantes en el conflicto y proyectiles. [Continuidad de campaña](pruebas/ejercito/war_save.txt) y [pruebas de Ejército](pruebas/ejercito/army.txt).
+
 ## Territorios en la fase 16.1
 
 `region.territory`, versión 1, conserva la influencia y aldea de cada celda, los focos de ocupación de cada administración, las extracciones de piedra agrupadas, los colores de origen, el orden de actualizaciones pendientes, la superficie de referencia y la tendencia anual. Las capitales y la reputación siguen en `region.realms`. Al recuperar una partida, el juego deriva los contactos disputados de esas relaciones y de la propiedad local.

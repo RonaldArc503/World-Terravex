@@ -64,6 +64,10 @@ func _initialize():
 		sim.advance()
 		validate(sim)
 	for label in ["Investigación","Taller","Equipamiento","Batalla equipada","Bajas"]: check(seen.has(label),label)
-	for t in r.towns: check(t.tech.armor.is_empty() and t.tech.spears.is_empty() and r.balanced(),"Equipo devuelto · "+str(t.number))
+	for t in r.towns:
+		var assigned:=true
+		for person in t.living:
+			if person.gear!=t.tech.kit(person.id) or (person.gear and not person.service.unit): assigned=false
+		check(assigned and t.tech.valid(t,r) and r.balanced(),"Equipo personal contabilizado · "+str(t.number))
 	print("TECNOLOGÍA | errores ",errors)
 	quit(1 if errors else 0)

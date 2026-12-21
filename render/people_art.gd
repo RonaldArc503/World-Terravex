@@ -18,10 +18,10 @@ func _stroke(x:int,y:int,dx:int,dy:int,c:Color,w:=2):
 		_box(x+roundi(float(dx*i)/steps),y+roundi(float(dy*i)/steps),w,w,c)
 
 func portrait(p:Town.Person) -> Texture2D:
-	return _frame(p,Town.IDLE,0,0)
+	return _frame(p,Town.IDLE,0,0,p.service.unit!=0)
 
-func combat(p:Town.Person,frame:int) -> Texture2D:
-	return _frame(p,Town.MEET,Town.EMPTY,frame,true)
+func combat(p:Town.Person,frame:int,action:int) -> Texture2D:
+	return _frame(p,Town.MEET,Town.EMPTY,frame,p.service.unit!=0,0,action)
 
 func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var pose:=Town.ROAM if p.walking() else p.task
@@ -29,16 +29,17 @@ func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var frame:=((tick+2*p.id)/2)%4
 	if pose==Town.REST: pose=Town.IDLE
 	if pose==Town.IDLE: frame=0
-	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
+	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,p.service.unit!=0 or guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
 
-func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) -> Texture2D:
+func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,action:=-1) -> Texture2D:
 	var id:=p.style
 	var phase:=0 if p.age<3 else (1 if p.age<13 else (2 if p.age<18 else (4 if p.age>=60 else 3)))
 	var tunic:=p.id%6
 	var job:=p.trade if phase>=3 else -1
 	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1400+pose*40+cargo*4+frame
 	key+=tier<<22
-	if military: key+=((1+p.village%4+p.gear*4)<<25)
+	if military: key+=((1+p.service.army%4+p.gear*4)<<25)
+	if action>=0: key+=((action+1+p.service.tool*16)<<35)
 	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
 	if cache.has(key): return cache[key]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
@@ -47,6 +48,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 	var skin:=Color(SKIN[id])
 	var stride:int=[-2,0,2,0][frame] if pose==Town.ROAM else 0
 	var y:=1 if stride!=0 else 0
+	if action>=0: y+=1 if frame==2 or action==7 else 0
 	if pose in [Town.MINE,Town.BUILD,Town.PICK,Town.CHOP,Town.DRINK,Town.PLOW,Town.REAP,Town.WATER,Town.SOW,Town.FILL] and frame>=2: y+=2
 	# Boots, legs and tunic.
 	for side:int in [-1,1]:
@@ -94,7 +96,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 		_box(9,6+y,14,1,ROPE)
 		_box(8,6+y,3,2,cloth)
 	# Distinguish specialists even between jobs, while preserving the personal palette.
-	match job:
+	match -1 if military else job:
 		Town.Trades.FARM:
 			_box(9,2+y,14,4,INK)
 			_box(10,3+y,12,3,Color("e6b54a"))
@@ -240,7 +242,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 	_box(13,17+y,4,4,cloth.lightened(.12))
 	_box(hand_x,hand_y,3,3,skin)
 	if military:
-		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.village%4]
+		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.service.army%4]
 		_box(9,7+y,14,2,heraldry)
 		_box(9,15+y,12,2,heraldry)
 		if p.gear&4:
@@ -252,7 +254,10 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 			for i in 2:
 				_box(4+3*i,9+y,1,9,ROPE)
 				_box(4+3*i,9+y,2,3,Color("f8f3d8"))
-			var pull:=17 if frame<3 else 23
+			var pull:int=[23,20,13,23][frame] if action==3 else 23
+			if action==3 and frame==2:
+				_stroke(13,17+y,-6,3,skin,3)
+				_stroke(17,17+y,10,0,skin.darkened(.16),2)
 			_stroke(23,6+y,pull-23,11,Color("fae9be"),1)
 			_stroke(pull,17+y,23-pull,11,Color("fae9be"),1)
 			for sign_y in [-1,1]:
@@ -260,9 +265,11 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 				_stroke(27,17+y+7*sign_y,-4,4*sign_y,INK,3)
 				_stroke(29,17+y,-1,7*sign_y,ROPE,1)
 				_stroke(28,17+y+7*sign_y,-4,4*sign_y,ROPE,1)
-			if frame<3:
+			if action==3 and frame<3:
 				_box(pull,17+y,32-pull,1,Color("ffe8ba"))
 				_box(29,16+y,2,3,Color("e1f5ff"))
+		if p.gear&16 and not p.gear&12:
+			_shield(18 if action==6 else 4,15+y,heraldry)
 		if p.gear&1:
 			if pose in [Town.MEET,Town.MARCH]:
 				var lift:int=[3,1,17,10][frame]
@@ -294,17 +301,26 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 			_box(9,16+y,12,9,Color("718fa1"))
 			_box(10,17+y,10,2,Color("d9eef1"))
 			_box(14,16+y,3,10,heraldry)
-			_box(4,15+y,10,10,INK)
-			_box(5,16+y,8,8,heraldry)
-			_box(8,16+y,2,9,ROPE)
-			_box(5,19+y,8,2,ROPE)
+			_shield(16 if action==6 else 4,15+y,heraldry)
 			var dx:int=[-1,-7,5,4][frame]
 			var dy:int=[-14,-17,-4,-9][frame]
+			match action:
+				0:
+					dx=[0,-10,7,5][frame]
+					dy=[-13,-7,-1,-6][frame]
+				2:
+					dx=[2,0,7,5][frame]
+					dy=[-13,-8,-2,-4][frame]
+				5,6:
+					dx=-7
+					dy=-16
 			_stroke(23,21+y,dx,dy,INK,4)
 			_stroke(24,20+y,dx,dy,Color("a3c8d8"),2)
 			_stroke(24,20+y,dx,dy,Color("f1fdff"),1)
 			_box(21,19+y,9,2,ROPE)
 			_box(24,21+y,2,4,Color("523329"))
+		if action>=0 and p.gear&13==0: _tool(7,frame,y,skin)
+	elif action>=0: _tool(p.service.tool,frame,y,skin)
 	if phase==0:
 		# Wrapped infant resting in a woven cradle.
 		img.fill_rect(Rect2i(0,16,32,16),Color.TRANSPARENT)
@@ -323,3 +339,35 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 	var tex:=ImageTexture.create_from_image(img)
 	cache[key]=tex
 	return tex
+
+func _shield(x:int,y:int,heraldry:Color):
+	_box(x,y,10,10,INK)
+	_box(x+1,y+1,8,8,heraldry)
+	_box(x+4,y+1,2,9,ROPE)
+	_box(x+1,y+4,8,2,ROPE)
+
+func _tool(tool:int,frame:int,y:int,skin:Color):
+	if tool==0: return
+	var x:int=[23,14,28,25][frame]
+	var h:int=[10,4,18,13][frame]+y
+	if tool==8:
+		_stroke(14,17+y,x-14,h-17-y,skin,3)
+		if frame<2: _box(x-1,h,4,3,Color("93959b"))
+		return
+	_stroke(18,22+y,x-18,h-22-y,INK,3)
+	_stroke(19,22+y,x-18,h-22-y,Color("ca8b4a"),1)
+	var iron:=Color("d6e6df")
+	match tool:
+		1,5:
+			_stroke(x-3,h,5,-2,iron,2)
+			_box(x+2,h,2,4,iron)
+		2: _box(x-3,h-1,7,4,iron)
+		3:
+			_box(x-1,h,5,3,iron)
+			_box(x+2,h-2,2,7,iron)
+		4:
+			_stroke(x-4,h+1,5,-2,iron,2)
+			_stroke(x+1,h-1,2,3,iron,1)
+		6:
+			_box(x-2,h-2,5,5,iron)
+			_box(x-1,h-3,3,2,iron)

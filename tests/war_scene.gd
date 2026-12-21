@@ -91,7 +91,10 @@ func _run():
 	check(game.saves.checkpoint(),"Conservar criaturas")
 	game.saves.active_id=game.saves.store.new_id()
 	game.saves.title="Guerra"
-	game._generate(sim,States.capture_view(game))
+	# The placement test may have founded a village absent from this older map.
+	var view:=States.capture_view(game)
+	view.settlement=r.origin
+	game._generate(sim,view)
 	game.visit_town(r.origin)
 	menu(2,KEY_K)
 	game.zoom=game.target_zoom
@@ -116,7 +119,7 @@ func _run():
 		if r.campaign.battle_at>=0 and sim.tick-r.campaign.battle_at==48: break
 	check(r.campaign.battle_at>=0,"Enfrentamiento")
 	await snap("batalla")
-	for step in 150:
+	for step in r.campaign.BATTLE:
 		sim.advance()
 		if r.leg==r.BACK: break
 	check(r.campaign.conquests>0 and r.realms.seats[r.dest].capital==r.origin,"Cambio de control")

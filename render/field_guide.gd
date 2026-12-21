@@ -105,6 +105,8 @@ func clear():
 	realm_panel.offset=0
 	realm_panel.relations_page=0
 	realm_panel.military=false
+	realm_panel.roster=false
+	realm_panel.squad=0
 	realm_panel.technology=false
 	realm_panel.culture=false
 	realm_panel.districts=false
@@ -392,7 +394,9 @@ func _draw_walk(p:Town.Person):
 		draw_dashed_line(start,end,GOLD,1.,5.)
 		start=end
 	if p.sheltered:
-		_marker(town.huts[p.hut].base+Vector3.UP*2.88,LEAF)
+		var slot:=p.service.refuge
+		var home:=town.huts[p.hut] if slot.x<0 else sim.routes.towns[slot.x].huts[slot.y]
+		_marker(home.base+Vector3.UP*2.88,LEAF)
 	else:
 		_marker(pos+Vector3.UP*2.22,LEAF)
 
@@ -435,9 +439,10 @@ func _draw_group():
 			if p.id in sim.routes.campaign.defenders and town.works.alarm>=0: label="Va al portón" if p.walking() else "En guardia"
 		if p.task==Town.ENGINEER: label="Va a la obra" if p.walking() else ("Pavimentando" if town.works.job==town.works.ROAD else "Fortificando")
 		if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: label="Va al pozo"
-		if p.task==Town.TRAIN and p.gear!=0: label=town.tech.role(p.gear)
+		if p.task==Town.TRAIN: label="Entrenamiento"
 		if p.task==Town.CRAFT and town.tech.order>=0: label="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
 		if p.cargo!=Town.EMPTY and p.task<Town.MIGRATE: label="%d de %s"%[p.load_count,Town.GOODS[p.cargo]]
+		if p.service.alert: label=p.activity()
 		if family_open:
 			var role:=Town.Family.stage(p.age)
 			if p.due>0: role="Espera bebé"
@@ -446,6 +451,7 @@ func _draw_group():
 		if trades_open:
 			label=Town.Trades.title(p)
 			if p.peer>=0: label=p.activity()
+			elif p.service.unit: label+="  %d"%p.service.xp
 			elif p.trade>=0: label+="  "+str(p.skill[p.trade])
 		var accent:=p.due>0 or (p.cargo!=Town.EMPTY and not family_open)
 		if trades_open: accent=p.peer>=0 or (p.trade>=0 and p.skill[p.trade]>=Town.Trades.MASTER)
@@ -501,7 +507,7 @@ func _draw_trades(o:Vector2):
 		for i in Town.Trades.NAMES.size():
 			var active:=0
 			for member in town.living:
-				if member.age>=18 and member.trade==i: active+=1
+				if not member.service.unit and member.age>=18 and member.trade==i: active+=1
 			var y:=205+16*i
 			_text(o+Vector2(10,y),Town.Trades.NAMES[i],TEXT,11)
 			_text(o+Vector2(98,y),str(active),LEAF,11)
@@ -520,6 +526,7 @@ func _draw_trades(o:Vector2):
 	if p.peer>=0:
 		intro=("Enseña a " if p.task==Town.TEACH else "Aprende de ")+town.people[p.peer].first_name
 	elif p.teacher>=0 and p.age<18: intro="%d clases   ·   Última con %s"%[p.lessons,town.people[p.teacher].first_name]
+	if p.service.unit: intro=Town.Trades.title(p)+" · %d exp."%p.service.xp
 	_text(o+Vector2(10,202),intro,LEAF,11)
 	for i in Town.Trades.NAMES.size():
 		var y:=219+14*i
@@ -534,6 +541,7 @@ func _draw_trades(o:Vector2):
 	var items:="Sin herramientas" if gear.is_empty() else ", ".join(gear)
 	if gear.size()==1 and town.tech.era()>=2: items+=(" · Reforzada" if town.tech.era()==2 else " · Forjada")
 	if gear.size()>2: items="%d útiles   ·   Cantidad en dorado"%gear.size()
+	if p.service.unit: items=p.service.pieces(p.gear).replace("coraza y casco","coraza/casco")
 	_text(o+Vector2(10,314),items,TEXT,10)
 	var titles:=book.titles(town,p.id)
 	if titles.is_empty(): _text(o+Vector2(10,330),"Sin casas en propiedad",DIM,10)
@@ -705,7 +713,7 @@ func _draw_details(o:Vector2):
 		else: _bar(o+Vector2(194,53),122,h.progress(),LEAF)
 		return
 	var p:=town.people[followed-sim.animals.size()]
-	var armed:=p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN] or p.id in sim.routes.campaign.defenders
+	var armed:=p.service.unit!=0 or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN] or p.id in sim.routes.campaign.defenders
 	_icon(camp.art.sprite(p,town.tick,true) if armed else camp.art.portrait(p),o)
 	var age:="%d años"%p.age if p.age!=1 else "1 año"
 	if p.age<1: age="Menos de 1 año"
@@ -713,7 +721,7 @@ func _draw_details(o:Vector2):
 	if p.task==Town.EAT and p.reserved==2: activity="Come pan"
 	if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: activity="Va al pozo"
 	if p.task==Town.DRINK and p.walking() and p.objective==town.site.water and town.inland(): activity="Va al manantial"
-	if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: activity="Va al patio" if p.walking() else "En el patio"
+	if p.service.alert==0 and p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: activity="Va al patio" if p.walking() else "En el patio"
 	if p.task==Town.CRAFT and town.tech.order>=0: activity="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
 	_text(o+Vector2(66,19),"%s  ·  %s  ·  %s"%[p.first_name,age,activity],LEAF,12)
 	var info:=Town.Family.stage(p.age)+"   ·   Generación "+str(p.generation) if sim.map.version>1 else "Viajes completados  %d"%p.trips
@@ -734,9 +742,9 @@ func _draw_details(o:Vector2):
 		elif kind==Town.Trades.FRUIT: quality=["básico","con cinchas","reforzado","ligero"]
 		info=tool+" "+quality[town.tech.era()]+"   ·   "+Town.Trades.rank_name(p)
 	if armed:
-		var weapon:="Espada" if p.gear&8 else ("Arco" if p.gear&4 else ("Lanza" if p.gear&1 else "Sin arma"))
-		info=town.tech.role(p.gear)+" · "+weapon+(" y coraza" if p.gear&2 else "")
-		if p.task==Town.MARCH: info+="    ·    1 grano  →  "+Network.Realms.place_name(sim.routes.dest)
+		info=Town.Trades.title(p)+" · "+Town.Trades.rank_name(p)+" · %d exp. · %d moral"%[p.service.xp,p.service.morale]
+	elif p.service.alert==Town.Army.RESIST:
+		info=Town.Trades.title(p)+" · "+Town.Army.TOOLS[p.service.tool]
 	_text(o+Vector2(66,35),info,GOLD,11)
 	for i in 3:
 		var at:=o+Vector2(66+85*i,52)
@@ -862,10 +870,20 @@ func _draw():
 	if realms_open: realm_panel.map(self)
 	elif routes_open and not port_open: route_panel.map(self)
 	if town and camp_open and not routes_open and not camp.far:
+		var protected:={}
+		for local in sim.routes.towns:
+			for person in local.living:
+				var slot:=person.service.refuge
+				if person.sheltered and slot.x==town.number: protected[slot.y]=protected.get(slot.y,0)+1
 		for i in town.huts.size():
+			if protected.has(i):
+				var refuge:=camera.unproject_position(town.huts[i].base+Vector3.UP*3.05).round()
+				draw_rect(Rect2(refuge-Vector2(32,13),Vector2(65,17)),BASE)
+				_text(refuge-Vector2(27,1),"A salvo  %d"%protected[i],GOLD,11)
+				continue
 			var asleep:=0
 			for person in town.living:
-				if person.sheltered and person.hut==i: asleep+=1
+				if person.sheltered and person.task==Town.REST and person.hut==i: asleep+=1
 			if asleep>0:
 				var sleep_at:=camera.unproject_position(town.huts[i].base+Vector3.UP*3.05).round()
 				draw_rect(Rect2(sleep_at-Vector2(18,13),Vector2(36,17)),BASE)

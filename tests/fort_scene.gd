@@ -25,7 +25,8 @@ func open_sample(label:String) -> bool:
 	return true
 
 func _run():
-	folder="res://docs/pruebas/murallas/"
+	folder="res://docs/pruebas/murallas/" if "--example" in OS.get_cmdline_user_args() else "res://build/lab/murallas-anterior/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	game=Scene.new()
 	game.options.size=192
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/murallas-")+str(int(Time.get_unix_time_from_system()*1e6))
@@ -65,7 +66,8 @@ func _run():
 	check(game.saves.active_id!=slot and game.paused and panel.forts,"Asedio independiente en pausa")
 	var net:=game.sim.routes
 	var defending:=net.towns[net.dest]
-	for step in 84:
+	for step in net.campaign.BATTLE:
+		if net.leg==net.BACK: break
 		game.sim.advance()
 		if step==24: await snap("combate")
 	check(net.leg==net.BACK and net.campaign.battle_at<0,"Retirada de la puerta")

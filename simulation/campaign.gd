@@ -3,8 +3,11 @@ extends RefCounted
 const Politics=preload("res://simulation/realms.gd")
 const Town=Politics.Town
 const YEAR:=Politics.YEAR
-const BATTLE:=120
+const Combat=preload("res://simulation/skirmish.gd")
+const BATTLE:=200
 const NAMES:=Politics.NAMES
+var active:=false
+var shots:Array=[]
 var autonomy:=PackedInt32Array()
 var truce:=PackedInt32Array()
 var defenders:=PackedInt32Array()
@@ -47,6 +50,7 @@ func yearly(net):
 		var pressure:=3 if home.living.size()>=18 and home.completed>=7 else -3
 		if home.living.size()>=court.living.size(): pressure+=2
 		if r._scarce(home): pressure+=5
+		pressure+=home.guard.unrest/8
 		if link.score<0: pressure+=7
 		if clock-link.contact>=5*YEAR: pressure+=3
 		if link.score>=Politics.ALLY and clock-link.contact<2*YEAR: pressure-=2
@@ -66,12 +70,15 @@ func yearly(net):
 
 func hostile(r:Politics,a:int,b:int) -> bool:
 	var key:=r.pair(a,b)
-	return r.ties.has(key) and r.seats[a].capital!=r.seats[b].capital and r.ties[key].score<=Politics.RIVAL
+	if not r.ties.has(key) or r.ties[key].score>Politics.RIVAL: return false
+	var rulers:=r.pair(r.seats[a].capital,r.seats[b].capital)
+	return rulers.x!=rulers.y and r.ties[rulers].score<Politics.ALLY
 
 func recruits(t:Town,limit:int) -> Array[int]:
 	var ids:Array[int]=[]
 	for p in t.living:
-		if p.age<18 or p.age>=58 or p.booked or p.due>0 or p.energy<.35 or p.appetite>.62 or p.thirst>.70: continue
+		if not p.service.unit or p.service.alert or p.due>0 or p.service.health<55: continue
+		if p.booked and p.task!=Town.TRAIN: continue
 		if p.partner>=0 and t.people[p.partner].due>0: continue
 		ids.append(p.id)
 	ids.sort_custom(func(x,y):
@@ -82,7 +89,7 @@ func recruits(t:Town,limit:int) -> Array[int]:
 	return ids
 
 func _strength(p:Town.Person) -> int:
-	return 10+roundi(p.energy*6.)+mini(4,p.trips/30)+mini(4,(p.skill[2]+p.skill[3]+p.skill[1])/55)
+	return 10+mini(5,p.service.rank*2)+roundi(p.energy*6.)+mini(4,p.trips/30)+mini(4,(p.skill[2]+p.skill[3]+p.skill[1])/55)
 
 func _combat(t:Town,p:Town.Person) -> int:
 	var weapon:=7 if p.gear&8 else (3 if p.gear&4 else (4 if p.gear&1 else 0))
@@ -99,8 +106,11 @@ func muster(net) -> bool:
 			var b:Town=net.towns[j]
 			if b.lodge<0 or b.living.size()<6 or net.road(i,j)<0: continue
 			var count:=mini(6,mini(a.living.size()/4,a.grain-a.held_grain-a.living.size()/2))
-			var force:=recruits(a,count)
+			a.guard.roster(a,net,true)
+			var force:=recruits(a,count+1)
+			if not force.is_empty(): force.pop_back()
 			if force.size()<3: continue
+			for id in force: Town.Army.interrupt(a,a.people[id])
 			net._plan(net.WAR,i,j,force)
 			net.note("%s moviliza a %d vecinos"%[Politics.place_name(i),force.size()])
 			return true
@@ -118,10 +128,11 @@ func launch(net):
 		a.grain-=1
 		p.cargo=Town.GRAIN
 		p.load_count=1
-	defenders=PackedInt32Array(recruits(b,mini(5,maxi(1,b.living.size()/4))))
-	for id in defenders: b.people[id].booked=true
-	a.tech.issue(a,net.party)
-	b.tech.issue(b,defenders)
+	b.guard.roster(b,net,true)
+	defenders=PackedInt32Array(recruits(b,12))
+	for id in defenders:
+		Town.Army.interrupt(b,b.people[id])
+		b.people[id].booked=true
 	var approach:PackedVector2Array=net.roads[net.road(a.number,b.number)].duplicate()
 	if b.number>a.number: approach.reverse()
 	b.works.close_road(approach,a.tick)
@@ -148,20 +159,22 @@ func clash(net):
 	if net.leg==net.BACK:
 		b.works.alarm=-1
 		b.works.closed_at=-1
-		for id in net.party: a.tech.release(a,id)
 		net._finish()
 		return
 	if battle_at<0:
 		battle_at=a.tick
 		net.note(("Asedio de " if b.works.alarm>=0 else "Batalla en ")+Politics.place_name(b.number))
 		return
-	if a.tick-battle_at<BATTLE: return
+	if a.tick-battle_at<BATTLE:
+		Combat.advance(net,a.tick-battle_at)
+		return
+	shots.clear()
 	var attack:=0
 	var defense:=b.completed*2
 	var guards:Array[int]=[]
 	for id in net.party:
 		var p:=a.people[id]
-		attack+=_combat(a,p)
+		attack+=_effective(a,p)
 		p.cargo=Town.EMPTY
 		p.load_count=0
 		p.meals+=1
@@ -173,26 +186,17 @@ func clash(net):
 		p.booked=false
 		if p.task!=Town.MEET: continue
 		if not p.walking():
-			guards.append(id)
-			defense+=_combat(b,p)
+			if p.service.health>0: guards.append(id)
+			defense+=_effective(b,p)
 			p.energy=maxf(0.,p.energy-.48)
 		if p.travel>0.:
 			b.nav.reserve(p.cell,Vector2i(p.path[p.waypoint]),-1)
 			p.travel=0.
 			p.current=b.point(p.cell)
 		b._release(p)
-	# Archers can fire from a distance. A staffed tower improves warning and coverage.
-	var volley_a:=0
-	var volley_b:=0
-	for id in net.party:
-		if a.people[id].gear&4: volley_a+=1
-	for id in guards:
-		if b.people[id].gear&4: volley_b+=1
-	var posts:=mini(guards.size(),b.wards.towers.size())
-	a.wards.volleys+=volley_a
-	b.wards.volleys+=volley_b
-	attack+=volley_a*3
-	defense+=volley_b*3+posts*4+mini(posts,volley_b)*2
+	for p in b.living:
+		if p.service.alert==Town.Army.RESIST: defense+=3
+	defense+=mini(guards.size(),b.wards.towers.size())*4
 	var bonus:=b.works.strength(guards.size())
 	defense+=bonus
 	var won:=attack>defense
@@ -203,17 +207,9 @@ func clash(net):
 		p.energy=maxf(0.,p.energy-(.38 if won else .68))
 	var r:Politics=net.realms
 	var clock:=a.family.clock
-	var guards_armed:=false
-	for id in guards:
-		if b.people[id].gear&13: guards_armed=true
-	var armed:=false
-	for id in net.party:
-		if a.people[id].gear&13: armed=true
-	var losses:=0
-	if not guards.is_empty():
-		losses+=_casualties(a,net.party.duplicate(),won,guards_armed,net)
-		losses+=_casualties(b,guards,not won,armed,net)
-	for id in defenders: b.tech.release(b,id)
+	var losses:=_stand_down(a,net)+_stand_down(b,net)
+	b.guard.unrest=mini(100,b.guard.unrest+30+5*losses)
+	a.guard.unrest=mini(100,a.guard.unrest+10+3*losses)
 	if won: _conquer(r,a.number,b.number,clock)
 	var key:=r.pair(a.number,b.number)
 	r._change(key,clock,(-40 if won else -12)-r.ties[key].score,"batalla")
@@ -227,30 +223,48 @@ func clash(net):
 	net.note(last_result)
 	defenders.clear()
 	battle_at=-1
-	net._dispatch()
+	if net.party.is_empty():
+		b.works.alarm=-1
+		b.works.closed_at=-1
+		net._finish()
+	else: net._dispatch()
 
-# A stable roll per encounter and person keeps a reload from changing deaths.
-# Only combatants who reached the plaza are exposed. Rations are already eaten.
-func _casualties(t:Town,group:Array[int],victory:bool,enemy_armed:bool,net) -> int:
+func _effective(t:Town,p:Town.Person) -> int:
+	var s:=p.service
+	if s.alert in [Town.Army.RALLY,Town.Army.DOWN]: return 0
+	return roundi(_combat(t,p)*(.38+.0062*s.health)*(.6+.005*s.morale))
+
+# Only a simulated hit can take a life. Settle the ledger once the column
+# has eaten its rations and the corresponding navigation slots are free.
+func _stand_down(t:Town,net) -> int:
 	var losses:=0
-	for id in group:
-		var p:=t.people[id]
-		if p.partner>=0 and t.people[p.partner].due>0: continue
-		var risk:=(12 if victory else 36)+(8 if enemy_armed else 0)
-		if p.gear&2: risk=roundi(risk*.5)
-		if p.gear&4: risk-=3
-		if t.tech.known(t.tech.DRILL): risk-=4
-		if hash(Vector3i(t.eco.map.world_seed,battle_at,id))%100>=risk: continue
-		t.tech.release(t,id,true)
-		t.tech.fallen.append(id)
-		net.party.erase(id)
+	for p:Town.Person in t.living.duplicate():
+		var s:=p.service
+		if s.alert==Town.Army.CALM: continue
+		if s.alert!=Town.Army.DOWN:
+			if s.unit:
+				t.guard.specialize(p)
+				s.reset()
+			else:
+				s.until=t.tick+10+p.id%38
+				s.target=-1
+				s.joined=-1
+				s.strike=-100
+				if s.alert in [Town.Army.RESIST,Town.Army.RALLY]: s.alert=Town.Army.FLEE
+			continue
+		if s.unit:
+			t.tech.release(t,p.id,true)
+			t.tech.fallen.append(p.id)
+		else: t.guard.casualties+=1
+		net.party.erase(p.id)
 		p.booked=false
+		Town.Army.interrupt(t,p)
+		s.reset()
 		t.retire(p)
 		t.family.deaths+=1
 		t.family.record(t,"%s cayó en combate · %d años"%[p.first_name,p.age])
 		net.realms.record(t.family.clock,"%s · %s cayó en batalla"%[Politics.place_name(t.number),p.first_name])
 		losses+=1
-		if losses==2: break
 	if losses>0: t.family.house(t)
 	return losses
 
@@ -266,7 +280,7 @@ func valid(net) -> bool:
 	for id in net.party:
 		if net.towns[0].people[id].age<18: return false
 	if net.leg!=net.OUT: return battle_at==-1 and defenders.is_empty()
-	if wars<1 or defenders.size()>5: return false
+	if wars<1 or defenders.size()>12: return false
 	if battle_at!=-1:
 		if battle_at<net.started or battle_at>net.towns[0].tick or net.towns[0].tick-battle_at>=BATTLE: return false
 		for id in net.party:

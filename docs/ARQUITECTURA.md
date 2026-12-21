@@ -64,7 +64,9 @@ En `simulation/families.gd`, cada habitante tiene un próximo cumpleaños en pas
 
 Cada asentamiento conserva sus obras y estadísticas en `simulation/districts.gd`. El planificador valora el perímetro según la población y reserva terreno sin aislar celdas transitables. La selección de agua y paseos consulta la ocupación actual y los destinos de los viajeros. El registro de destinos se reconstruye al principio de cada paso. Los caminos regionales, los accesos a los edificios, los puentes y el patio se protegen frente a nuevas obras.
 
-El entrenamiento y la movilización comparten habitantes y arsenal. Tecnología presta unidades del inventario e identifica al portador. La campaña determina la contribución de los defensores, los arqueros y las torres, y devuelve el equipo de los supervivientes. La formación y las flechas se dibujan durante la batalla con independencia de su resolución lógica. [Detalles de la fase 14](BARRIOS.md).
+El [patio de la fase 14](BARRIOS.md) sirve de punto de reunión y entrenamiento. Desde la [fase 16.2](EJERCITO.md), `simulation/garrison.gd` mantiene la carrera de cada soldado y `simulation/technology.gd` conserva sus piezas por identificador. La tarea y la reserva para una misión tienen ciclos de vida independientes de la profesión.
+
+`simulation/evacuation.gd` consulta las celdas de la columna invasora, interrumpe reservas de trabajo y usa la navegación habitual para buscar refugio. `simulation/skirmish.gd` mantiene posiciones locales en la formación y resuelve los impactos. `simulation/campaign.gd` liquida raciones, herencias, pérdidas y resultados políticos. `render/battle.gd` interpola los dos últimos pasos, orienta el cuerpo según la cámara y dispara señales para `render/battle_audio.gd`. La vista lejana omite los efectos.
 
 ## Navegación y expansión por el río
 
@@ -160,6 +162,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6g · Ajustes de población | [Fase 15.1](PIONEROS.md) con aldeas fundadas por el jugador, descanso de pie al aire libre y cumpleaños independientes del año regional. |
 | 6h · Caminos y fortificaciones | [Fase 16](MURALLAS.md) con vías compartidas, empalizadas, puertas, defensa de los accesos y reparación autónoma. |
 | 6h · Territorios | [Fase 16.1](TERRITORIOS.md) con ocupación permanente, expansión y pérdida gradual, disputas, mapa 3D y ficha de cada dominio. |
+| 6h · Ejército y defensa civil | [Fase 16.2](EJERCITO.md) con guarniciones, moral, refugios, proyectiles e impactos simulados, sonido y seguimiento individual. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

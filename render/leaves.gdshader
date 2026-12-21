@@ -9,6 +9,8 @@ uniform float land_span=0.;
 uniform bool fauna=false;
 uniform bool reverse=false;
 uniform float impact=0.;
+uniform float lean=0.;
+uniform float fall=0.;
 uniform float front=0.;
 uniform bool orchard=false;
 uniform vec3 tracked=vec3(0.,-100.,0.);
@@ -30,6 +32,8 @@ void vertex(){
 	float w=length(MODEL_MATRIX[0].xyz);
 	float h=length(MODEL_MATRIX[1].xyz);
 	vec3 offset=right*VERTEX.x*w+up*(VERTEX.y+.5)*h;
+	offset+=right*lean*(1.-UV.y)*h;
+	if(fall>0.){offset=mix(offset,right*(VERTEX.y+.5)*h*.75+up*(VERTEX.x+.5)*w*.35,fall);}
 	offset.x+=sin(world_clock*1.64+base.x*.78+base.z*.51)*sway*(1.-UV.y)*(1.-UV.y);
 	if(fauna){
 		if(INSTANCE_CUSTOM.r>.5){UV.x=1.-UV.x;}

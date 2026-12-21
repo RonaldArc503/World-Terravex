@@ -1,5 +1,5 @@
 # Exercise the real Windows export in a separate profile without focusing it.
-param([switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[switch]$Pioneers,[switch]$Walls,[switch]$Territory)
+param([switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[switch]$Pioneers,[switch]$Walls,[switch]$Territory,[switch]$Army)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $root 'build\CuencaDelAmbar.exe'
@@ -41,8 +41,8 @@ function Read-GameBody([string]$Path) {
 $previous=$env:APPDATA
 try {
     $env:APPDATA=$lab
-    if ($Village -or $Families -or $Trades -or $Routes -or $Realms -or $Wars -or $Tech -or $Culture -or $River -or $Districts -or $Mills -or $Pioneers -or $Walls -or $Territory) {
-        $labName=if ($Territory) { 'territorios' } elseif ($Walls) { 'murallas' } elseif ($Pioneers) { 'pioneros' } elseif ($Mills) { 'molinos' } elseif ($Districts) { 'barrios' } elseif ($River) { 'fluvial' } elseif ($Culture) { 'culturas' } elseif ($Tech) { 'tecnologia' } elseif ($Wars) { 'guerras' } elseif ($Realms) { 'reinos' } elseif ($Routes) { 'aldeas' } elseif ($Trades) { 'oficios' } elseif ($Families) { 'familia' } else { 'agro' }
+    if ($Village -or $Families -or $Trades -or $Routes -or $Realms -or $Wars -or $Tech -or $Culture -or $River -or $Districts -or $Mills -or $Pioneers -or $Walls -or $Territory -or $Army) {
+        $labName=if ($Army) { 'ejercito' } elseif ($Territory) { 'territorios' } elseif ($Walls) { 'murallas' } elseif ($Pioneers) { 'pioneros' } elseif ($Mills) { 'molinos' } elseif ($Districts) { 'barrios' } elseif ($River) { 'fluvial' } elseif ($Culture) { 'culturas' } elseif ($Tech) { 'tecnologia' } elseif ($Wars) { 'guerras' } elseif ($Realms) { 'reinos' } elseif ($Routes) { 'aldeas' } elseif ($Trades) { 'oficios' } elseif ($Families) { 'familia' } else { 'agro' }
         $fixture=Get-ChildItem -Path (Join-Path $root "build\lab\$labName-*\*\manual.sav") -File |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if (-not $fixture) { throw 'Ejecuta la prueba de escena antes de esta prueba.' }
@@ -60,7 +60,7 @@ try {
             Start-Sleep -Seconds $(if ($Territory -or $Walls -or $Pioneers -or $Mills -or $Districts -or $River -or $Culture) { 10 } else { 18 })
             $window=[GameWindowTest]::Find($game.Id)
             if ($game.HasExited -or $window -eq [IntPtr]::Zero) { throw 'No se pudo iniciar el juego.' }
-            if ($iteration -eq 1 -and -not $Village -and -not $Families -and -not $Trades -and -not $Routes -and -not $Realms -and -not $Wars -and -not $Tech -and -not $Culture -and -not $River -and -not $Districts -and -not $Mills -and -not $Pioneers -and -not $Walls -and -not $Territory) {
+            if ($iteration -eq 1 -and -not $Village -and -not $Families -and -not $Trades -and -not $Routes -and -not $Realms -and -not $Wars -and -not $Tech -and -not $Culture -and -not $River -and -not $Districts -and -not $Mills -and -not $Pioneers -and -not $Walls -and -not $Territory -and -not $Army) {
                 Send-GameKey $window 32
                 Send-GameKey $window 116
                 Start-Sleep -Seconds 1

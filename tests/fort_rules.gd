@@ -83,7 +83,7 @@ func _initialize():
 	bad=save.snapshot.view.duplicate(true)
 	bad.gate=999
 	check(not State.valid_view(bad,sim),"Rechaza una cámara con puerta inexistente")
-	for i in 125:
+	for i in r.campaign.BATTLE:
 		sim.advance()
 		if r.leg==r.BACK: break
 	var reverse:=attack.duplicate()

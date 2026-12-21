@@ -83,6 +83,9 @@ func run(n:int,years:int):
 				if p.alive: heads-=1
 			verify(heads==0,"Residentes")
 		if sim.tick%3600==0:
+			for village in r.towns:
+				if village.number==0 or village.granary>=0 or village.founded==0: continue
+				print("Colonia ",village.number," · búsqueda ",village.plan.project," radio ",village.plan.radius," · cosecha ",village.harvested," · obras ",village.huts.map(func(h): return [h.kind,h.stage,h.delivered]))
 			var info:=[]
 			for t in r.towns:
 				info.append([t.living.size(),t.completed,t.fields.size(),t.grain,t.pantry,t.stock])

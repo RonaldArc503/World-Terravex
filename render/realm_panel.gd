@@ -18,6 +18,8 @@ var last_contact:=Vector2i(-1,-1)
 var disputed:=0
 var linked:Array[int]=[]
 var military:=false
+var roster:=false
+var squad:=0
 var technology:=false
 var culture:=false
 var districts:=false
@@ -35,6 +37,7 @@ func select(g,i:int):
 	if territorial:
 		g.get_parent().inspect_territory(i,g.sim.routes.towns[i].site.store)
 		return
+	var was_roster:=roster
 	var keep:=military
 	var tech:=technology
 	var local:=culture
@@ -43,6 +46,7 @@ func select(g,i:int):
 	var defenses:=forts
 	g.select_town(i)
 	military=keep
+	roster=was_roster
 	technology=tech
 	culture=local
 	districts=neighborhood
@@ -70,6 +74,12 @@ func click(g,pos:Vector2):
 	for action in buttons:
 		if not buttons[action].has_point(pos): continue
 		match action:
+			"list","report":
+				roster=action=="list"
+				g.queue_redraw()
+			"prev","next":
+				squad+=1 if action=="next" else -1
+				g.queue_redraw()
 			"links": link_page+=1
 			"linked0","linked1":
 				select(g,linked[int(action.right(1))])
@@ -129,7 +139,19 @@ func click(g,pos:Vector2):
 				game.follow=game.population+id
 				game.camp_view=false
 				game.target_zoom=8.
-			_: select(g,action)
+			_:
+				if action is int: select(g,action)
+				elif action is String and action.begins_with("unit"):
+					var id:=int(action.trim_prefix("unit"))
+					var soldier:Town.Person=g.town.people[id]
+					if not soldier.alive: return
+					g.clear()
+					g.select_town(soldier.village)
+					g.page=g.town.living.find(soldier)/6
+					game.follow=game.population+id
+					game.camp_view=false
+					game.zoom_point=false
+					game.target_zoom=8.
 		return
 	for i in g.tags.labels:
 		if g.tags.labels[i].has_point(pos): select(g,i)
@@ -180,7 +202,7 @@ func draw(g):
 	var i:int=g.town.number
 	g._panel(Rect2(o,Vector2(242,407)))
 	_button(g,"government",Rect2(o+Vector2(5,6),Vector2(53,22)),"Gobierno",not territorial and not military and not technology and not culture and not districts)
-	_button(g,"military",Rect2(o+Vector2(60,6),Vector2(51,22)),"Ejércitos",military)
+	_button(g,"military",Rect2(o+Vector2(60,6),Vector2(51,22)),"Ejército",military)
 	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
 	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
 	_button(g,"close",Rect2(o+Vector2(221,6),Vector2(16,22)),"×")
@@ -220,7 +242,8 @@ func draw(g):
 		_technology(g,o)
 		return
 	if military:
-		_army(g,o,i)
+		if roster: _roster(g,o,cap)
+		else: _army(g,o,i)
 		return
 	g._text(o+Vector2(179,78),"Año %d"%(1+g.town.family.clock/Realms.YEAR),g.DIM,10)
 	if s.leader>=0:
@@ -592,7 +615,8 @@ func _army(g,o:Vector2,i:int):
 	var net=g.sim.routes
 	var war=net.campaign
 	var t:Town=g.town
-	var available:int=war.recruits(t,6).size()
+	_button(g,"list",Rect2(o+Vector2(119,282),Vector2(113,22)),"Ver soldados ›",true)
+	var available:int=war.recruits(t,12).size()
 	var serving:int=net.party.size() if net.mode==net.WAR and i==net.origin else (war.defenders.size() if net.dest==i else 0)
 	g._text(o+Vector2(10,115),"En filas  %d    ·    Disponibles  %d"%[serving,available],g.TEXT,11)
 	var clock:=t.family.clock
@@ -643,3 +667,57 @@ func _army(g,o:Vector2,i:int):
 		g._text(o+Vector2(10,353),war.last_result,g.LEAF,pt)
 	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ver fronteras",true)
 	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
+
+func _roster(g,o:Vector2,cap:int):
+	var net=g.sim.routes
+	var units:Array[Town.Person]=[]
+	var count:=[0,0,0,0,0,0,0,0,0]
+	var fallen:=0
+	var ready:=0
+	var deployed:=0
+	var defense:=0
+	for j in net.realms.seats.size():
+		if net.realms.seats[j].capital!=cap: continue
+		var t:Town=net.towns[j]
+		fallen+=t.tech.fallen.size()
+		for p in t.living:
+			if not p.service.unit: continue
+			units.append(p)
+			count[p.service.unit]+=1
+			if net.mode==net.WAR and p.id in net.party: deployed+=1
+			elif p.id in net.campaign.defenders or p.service.post in [1,3,4,5]: defense+=1
+			elif p.service.health>=55: ready+=1
+	var active:bool=net.mode==net.WAR and net.leg!=net.BACK
+	var title:="En paz"
+	if active:
+		title=("Batalla" if net.campaign.battle_at>=0 else "Campaña")+" · "+Realms.place_name(net.origin)+" → "+Realms.place_name(net.dest)
+	g.draw_line(o+Vector2(10,101),o+Vector2(232,101),g.LINE)
+	g._text(o+Vector2(10,116),title,Color("ffac80") if active else g.LEAF,12)
+	g._text(o+Vector2(10,135),"%d soldados   ·   %d disponibles   ·   %d bajas"%[units.size(),ready,fallen],g.TEXT,11)
+	g._text(o+Vector2(10,151),"%d desplegados   ·   %d defensores"%[deployed,defense],g.TEXT,11)
+	g._text(o+Vector2(10,169),"Arqueros %d   ·   Espadas %d   ·   Lanzas %d"%[count[2],count[1],count[3]],g.GOLD,10)
+	g._text(o+Vector2(10,183),"Guardias %d   ·   Escuderos %d   ·   Caballeros %d"%[count[6],count[4],count[5]],g.DIM,10)
+	g._text(o+Vector2(10,197),"Comandantes %d   ·   Generales %d"%[count[7],count[8]],g.DIM,10)
+	var pages:=maxi(1,ceili(units.size()/3.))
+	squad=clampi(squad,0,pages-1)
+	if units.is_empty():
+		g._text(o+Vector2(11,238),"Sin efectivos. El consejo recluta",g.TEXT,11)
+		g._text(o+Vector2(11,255),"al crecer la población adulta.",g.TEXT,11)
+	for row in 3:
+		var ix:=squad*3+row
+		if ix>=units.size(): break
+		var p:=units[ix]
+		var s:=p.service
+		var at:=o+Vector2(9,204+row*53)
+		var box:=Rect2(at,Vector2(224,51))
+		buttons["unit"+str(p.id)]=box
+		g.draw_rect(box,Color("435f4a") if box.has_point(g.get_local_mouse_position()) else Color("263f39"))
+		g.draw_texture_rect(g.camp.art.portrait(p),Rect2(at+Vector2(1,3),Vector2(41,41)),false)
+		g._text(at+Vector2(43,14),p.first_name+" · "+Town.Army.UNITS[s.unit]+"  ›",g.TEXT,11)
+		g._text(at+Vector2(43,29),s.pieces(p.gear).replace("coraza y casco","coraza/casco"),g.DIM,10)
+		g._text(at+Vector2(43,43),"%d exp.   Moral %d   Salud %d"%[s.xp,s.morale,s.health],g.GOLD,10)
+		g._bar(at+Vector2(5,44),32,s.condition*.01,g.LEAF)
+	_button(g,"report",Rect2(o+Vector2(9,371),Vector2(116,24)),"Parte de guerra ›",true)
+	if squad>0: _button(g,"prev",Rect2(o+Vector2(132,371),Vector2(26,24)),"‹")
+	g._text(o+Vector2(164,388),"%d / %d"%[squad+1,pages],g.TEXT,10)
+	if squad+1<pages: _button(g,"next",Rect2(o+Vector2(206,371),Vector2(26,24)),"›")

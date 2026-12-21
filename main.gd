@@ -15,6 +15,10 @@ var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
 var benchmark_culture:=false
+var benchmark_army:=0
+var battle_frames:=PackedFloat32Array()
+var formation_peak:=0
+var missile_frames:=0
 var benchmark_siege:=false
 var benchmark_land:=0
 var benchmark_mills:=false
@@ -82,6 +86,9 @@ func _ready():
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
+			"--benchmark-army":
+				benchmark_routes=true
+				benchmark_army=clampi(int(value),1,5)
 			"--benchmark-territory":
 				benchmark_routes=true
 				benchmark_land=clampi(int(value),1,5)
@@ -160,7 +167,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.TERRITORY if benchmark_land else Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
+		var example:=Session.Store._read(Session.BATTLE if benchmark_army else Session.TERRITORY if benchmark_land else Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -168,6 +175,14 @@ func _ready():
 		_generate(States.restore(example.snapshot.world),example.snapshot.view)
 		paused=false
 		guide.speed=benchmark_land if benchmark_land else 4
+		if benchmark_army:
+			guide.speed=benchmark_army
+			guide.clear()
+			guide.camp_open=false
+			camp_view=false
+			follow=-1
+			focus=_arena()+Vector3.UP
+			zoom=11.
 		resumed=true
 	if not resumed:
 		_generate()
@@ -745,6 +760,11 @@ func command(code:int):
 		KEY_I:
 			show_routes(true)
 			if guide.realms_open: guide.realm_panel.technology=true
+		KEY_BRACKETRIGHT:
+			show_routes(true)
+			if guide.realms_open:
+				guide.realm_panel.military=true
+				guide.realm_panel.roster=true
 		KEY_K:
 			if guide.realm_panel.territorial: guide.realm_panel.territorial=false
 			elif guide.realms_open and (guide.realm_panel.culture or guide.realm_panel.districts):
@@ -840,7 +860,8 @@ func _view(delta:float):
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
-		if benchmark_land: target_zoom=53.+24.*sin(elapsed*TAU/benchmark)
+		if benchmark_army: target_zoom=12.+3.*sin(elapsed*TAU/benchmark)
+		elif benchmark_land: target_zoom=53.+24.*sin(elapsed*TAU/benchmark)
 		elif benchmark_siege: target_zoom=23.+12.*sin(elapsed*TAU/benchmark)
 		elif benchmark_mills: target_zoom=20.+10.*sin(elapsed*TAU/benchmark)
 		elif benchmark_districts: target_zoom=22.+13.*sin(elapsed*TAU/benchmark)
@@ -865,10 +886,8 @@ func _view(delta:float):
 		focus=p.previous.lerp(p.current,(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS)+Vector3.UP*.85
 		var r:=sim.routes
 		if r.campaign.battle_at>=0 and (p.id in r.party or p.id in r.campaign.defenders):
-			var time:=r.towns[0].tick-r.campaign.battle_at+(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
-			var progress:=clampf(minf(time,r.campaign.BATTLE-time)/camp.battle.APPROACH,0.,1.)
-			var at:=_arena()+Vector3.UP*.55+Vector3(cos(yaw),0.,-sin(yaw))*zoom*.14
-			focus=focus.lerp(at,progress)
+			var now:=r.towns[0].tick+(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
+			focus=camp.battle.location(p,now,r.campaign.BATTLE-now+r.campaign.battle_at)+Vector3.UP*.85
 	elif follow>=0:
 		focus=sim.interpolated(follow,accumulator/Walkers.SLICE)+Vector3.UP*.45
 	elif not camp_view:
@@ -876,7 +895,9 @@ func _view(delta:float):
 		focus.x=clampf(focus.x,-bound,bound)
 		focus.z=clampf(focus.z,-bound,bound)
 		if not zoom_point and not dragging:
-			focus.y=lerpf(focus.y,map.height(focus.x,focus.z)+1.,1.-exp(-delta*5.))
+			var ground:=map.height(focus.x,focus.z)+1.
+			focus.y=lerpf(focus.y,ground,1.-exp(-delta*5.))
+			if absf(focus.y-ground)<.005: focus.y=ground
 	camera.rotation=Vector3(-.76,yaw,0)
 	camera.position=focus+camera.basis.z*maxf(112.,zoom+45.)
 
@@ -889,7 +910,7 @@ func _process(delta:float):
 		if saves.skip_frame:
 			delta=0.
 			saves.skip_frame=false
-	if not paused:
+	if not paused and (not benchmark_army or elapsed>=2.):
 		var revision:=guide.town.revision if has_camp() else 0
 		visual_time+=delta
 		accumulator+=minf(delta,.25)*guide.speed
@@ -935,7 +956,7 @@ func _sync_visuals(delta:float):
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	for local in camps: local.gates(sim.routes,blend)
-	camp.battle.sync(camp,sim.routes,_arena() if sim.routes.campaign.battle_at>=0 else Vector3.ZERO,camera.basis.x,blend)
+	camp.battle.sync(camp,sim.routes,camera.basis.x,blend,not paused and sim.routes.campaign.battle_at>=0 and focus.distance_to(_arena())<zoom*1.35)
 	if guide.hut_id>=0:
 		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
 	elif guide.field_id>=0:
@@ -975,15 +996,14 @@ func _sync_visuals(delta:float):
 			get_tree().quit()
 	if benchmark>0.: _measure()
 
-# People share the plaza's navigation cell. Spread each rank only for drawing.
+# The camera uses the same battlefield as the tactical simulation.
 func _arena() -> Vector3:
-	var t:=sim.routes.towns[sim.routes.dest]
-	if t.works.alarm>=0:
-		var g:=t.works.gates[t.works.alarm]
-		var p:Vector2i=g.cell+g.face*3
-		return Vector3(p.x,map.height(p.x,p.y),p.y)
-	if t.wards.yard!=t.Site.NONE: return t.point(t.wards.yard)+Vector3.BACK*1.6
-	return t.point(t.site.store)
+	return sim.routes.campaign.Combat.arena(sim.routes.towns[sim.routes.dest])
+
+func _duration(frames:PackedFloat32Array) -> float:
+	var total:=0.
+	for ms in frames: total+=ms
+	return total
 
 func _measure():
 	var now:=Time.get_ticks_usec()
@@ -991,6 +1011,10 @@ func _measure():
 		var ms:=(now-last_usec)*.001
 		elapsed+=ms*.001
 		if elapsed>2.: timings.append(ms)
+		if benchmark_army and elapsed>2. and sim.routes.campaign.battle_at>=0:
+			battle_frames.append(ms)
+			formation_peak=maxi(formation_peak,camp.battle.fighters.size())
+			if not camp.battle.arrows.is_empty(): missile_frames+=1
 	last_usec=now
 	if elapsed>=benchmark+2.:
 		timings.sort()
@@ -1027,6 +1051,15 @@ func _measure():
 				report["land_m2"]=sim.routes.territory.sizes
 				report["capitals"]=sim.routes.territory.crowns
 				report["updated_cells"]=sim.routes.territory.updates
+			if benchmark_army:
+				battle_frames.sort()
+				report["combatants"]=formation_peak
+				report["arrow_frames"]=missile_frames
+				report["combat_frames"]=battle_frames.size()
+				report["combat_fps"]=battle_frames.size()*1000./maxf(1.,_duration(battle_frames))
+				report["combat_p99"]=battle_frames[int(.99*battle_frames.size())] if not battle_frames.is_empty() else 0.
+				report["sound_events"]=camp.battle.sound.emitted
+				report["result"]=sim.routes.campaign.last_result
 			report["tick"]=sim.tick
 			report["campaigns"]=sim.routes.campaign.wars
 			report["conquests"]=sim.routes.campaign.conquests

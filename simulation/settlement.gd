@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Evac=preload("res://simulation/evacuation.gd")
+const Army=preload("res://simulation/garrison.gd")
+var guard:=Army.new()
 const Trades=preload("res://simulation/trades.gd")
 var trades:=Trades.new()
 const Technology=preload("res://simulation/technology.gd")
@@ -81,6 +84,7 @@ class Person:
 	var village:=0
 	var booked:=false
 	var gear:=0
+	var service:=Army.Service.new()
 	var moved_at:=-10000
 	var skill:=PackedInt32Array([0,0,0,0,0,0])
 	var trade:=-1
@@ -138,6 +142,8 @@ class Person:
 	var sheltered:=false
 	func walking() -> bool: return waypoint<path.size()
 	func activity() -> String:
+		var duty:=service.caption(task==ROAM)
+		if not duty.is_empty(): return duty
 		if age<3: return "En la cuna"
 		if age<Family.ADULT and task==ROAM: return "Jugando" if age<13 else "Explorando"
 		if sheltered: return "Duerme en casa"
@@ -251,6 +257,7 @@ func new_resident(home:int) -> Person:
 
 func retire(p:Person):
 	if not p.alive: return
+	if p.service.unit: tech.release(self,p.id)
 	trades.settle(self,p)
 	if p.partner>=0:
 		people[p.partner].partner=-1
@@ -301,7 +308,6 @@ func _release(p:Person):
 		mill.worker=-1
 	if p.task==TRAIN:
 		p.booked=false
-		tech.release(self,p.id)
 	if p.task==CRAFT:
 		trades.crafter=-1
 		tech.order=-1
@@ -484,6 +490,9 @@ func _choose(p:Person):
 	if p.appetite>.53 and pantry>held_meals and _plan(p,EAT,wards.meal(self,p,site.store),14):
 		held_meals+=1
 		return
+	if p.service.unit:
+		guard.assign(self,p)
+		return
 	if p.energy<.23:
 		var home_id:=p.home if eco.map.version>1 else p.id%2
 		if home_id>=0 and huts[home_id].stage==4 and _plan(p,REST,huts[home_id].door,48):
@@ -501,7 +510,6 @@ func _choose(p:Person):
 	var supply:=incoming(FRUIT,-1)
 	if pantry-held_meals+supply+grain-held_grain<4 and supply<4 and _resource(p,FRUIT,-1): return
 	if specialty==FRUIT and pantry+supply<12 and supply<4 and (p.trade==Trades.FRUIT or pantry<8) and _resource(p,FRUIT,-1): return
-	if wards.train(self,p): return
 	if works.assign(self,p): return
 	if mill.assign(self,p): return
 	if p.trade>=0:
@@ -544,6 +552,7 @@ func _move(p:Person):
 		nav.reserve(p.cell,dest,1)
 		p.direction=Vector2(dest-p.cell).normalized()
 	var speed:=p.pace*(.72 if p.cargo!=EMPTY else 1.)
+	if p.service.alert in [Army.FLEE,Army.EXILE]: speed*=1.6
 	if p.task>=MIGRATE: speed*=1.+.025*steps.get(dest,0)
 	if nav.paved.has(dest): speed*=1.25
 	if p.age<13 or p.age>=Family.SENIOR: speed*=.78
@@ -691,7 +700,8 @@ func _work(p:Person):
 			p.meals+=1
 			p.appetite=maxf(0.,p.appetite-.74)
 		REST: p.rests+=1
-	if eco.map.version>1: trades.finish(self,p)
+	if p.service.unit: guard.complete(self,p)
+	elif eco.map.version>1: trades.finish(self,p)
 	_release(p)
 
 func advance():
@@ -704,6 +714,9 @@ func advance():
 	for p in living:
 		p.previous=p.current
 		p.appetite=minf(1.,p.appetite+p.rate*.00118*(.65 if p.age<13 else 1.))
+		if not p.service.unit and p.service.alert!=Army.CALM:
+			Evac.advance(self,p)
+			continue
 		if p.age<3:
 			# The household feeds infants only from unclaimed supplies.
 			if p.appetite>.53 and (grain>held_grain or pantry>held_meals):
@@ -816,7 +829,10 @@ func _farm(p:Person) -> bool:
 				destination=wards.water(self,p,f.gate)
 				duration=13
 			Field.RIPE:
-				if granary<0 or expected+f.output-1>grain_capacity(): continue
+				# On a crowded riverbank the first field can mature long
+				# before a granary fits. Carry one small reserve home.
+				if granary<0 and (number==0 or completed<2 or tick-founded<8*Family.YEAR): continue
+				if expected+f.output-1>(12 if granary<0 else grain_capacity()): continue
 				job=REAP
 				duration=38
 			_: continue
@@ -862,7 +878,7 @@ func _field_work(p:Person):
 			f.elapsed=0
 			p.cargo=GRAIN
 			p.load_count=f.output
-			p.hut=granary
+			p.hut=granary if granary>=0 else 0
 			harvested+=f.output
 			_event("%s cosechó %d de %s"%[p.first_name,f.output,f.title().to_lower()])
 

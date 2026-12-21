@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 18887 | fauna 60 | generación ms 8284
+GPU NVIDIA GeForce RTX 2050 | (1280, 720)
+Semilla 31415 | árboles 4335 | fauna 60 | generación ms 1581
+taller | tick 56465 | edificios 9 | parcelas 9
+Semilla 31415 | árboles 4149 | fauna 60 | generación ms 1539
+arsenal | tick 71804 | edificios 11 | parcelas 13
+defensa | tick 71804 | edificios 11 | parcelas 14
+campana | tick 71804 | edificios 11 | parcelas 13
+marcha | tick 71804 | edificios 11 | parcelas 13
+batalla | tick 72737 | edificios 11 | parcelas 13
+Paso 72887 · Sauceda resiste a Ámbar · 0/117 · 3 bajas · [56, 69, 107] / [70, 75]
+cronica | tick 72887 | edificios 11 | parcelas 13
+resultado | tick 72887 | edificios 11 | parcelas 13
+Semilla 31415 | árboles 4149 | fauna 60 | generación ms 1629
+restaurado | tick 71804 | edificios 11 | parcelas 13
+Semilla 31415 | árboles 4460 | fauna 60 | generación ms 1505
+ESCENA DE TECNOLOGÍA | errores 0
