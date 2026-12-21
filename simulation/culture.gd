@@ -9,6 +9,8 @@ const STYLES:=["Madera y paja","Vigas talladas","Torres y tejas"]
 const COLORS:=[Color("bc4726"),Color("41814b"),Color("695384"),Color("218481")]
 const COST:=[Vector2i(2,1),Vector2i(6,0),Vector2i(1,4)]
 const FIELDS:=[&"group",&"faith",&"rites",&"devotion",&"style",&"fire",&"dock",&"statue",&"last_rite"]
+# Heraldry is derived from the current capital. Customs and faith stay local.
+var livery:=Color("ffce78")
 var group:=-1
 var faith:=-1
 var rites:=0

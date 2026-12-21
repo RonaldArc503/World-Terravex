@@ -1,4 +1,4 @@
-param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[switch]$Pioneers,[switch]$Walls)
+param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[switch]$Pioneers,[switch]$Walls,[ValidateRange(0,5)][int]$Territory=0)
 $ErrorActionPreference="Stop"
 $project=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $project 'build\CuencaDelAmbar.exe'
@@ -11,6 +11,7 @@ if ($Realms) { $out=Join-Path $project 'docs\pruebas\reinos' }
 if ($Wars) { $out=Join-Path $project 'docs\pruebas\guerras' }
 if ($Tech) { $out=Join-Path $project 'docs\pruebas\tecnologia' }
 if ($Culture) { $out=Join-Path $project 'docs\pruebas\culturas' }
+if ($Territory) { $out=Join-Path $project 'docs\pruebas\territorios' }
 if ($Walls) { $out=Join-Path $project 'docs\pruebas\murallas' }
 if ($Pioneers) { $out=Join-Path $project 'docs\pruebas\pioneros' }
 if ($Mills) { $out=Join-Path $project 'docs\pruebas\molinos' }
@@ -25,6 +26,8 @@ try {
     foreach ($seed in $Seeds) {
         $extra=if ($seed -eq 414) { @('--size=240','--rivers=2','--lakes=2','--mountains=15') } else { @() }
         $arguments=@('--',"--benchmark=$Seconds","--seed=$seed","--count=60")+$extra
+        $label=if ($Territory) { "$seed-x$Territory" } else { "$seed" }
+        if ($Territory) { $arguments+="--benchmark-territory=$Territory" }
         if ($Walls) { $arguments+='--benchmark-siege' }
         if ($Mills -or $Pioneers) { $arguments+='--benchmark-mills' }
         if ($Districts) { $arguments+='--benchmark-districts' }
@@ -81,8 +84,8 @@ try {
         }
         $source=Get-ChildItem -LiteralPath $env:APPDATA -Filter 'bench-60.json' -Recurse -File | Where-Object { $_.LastWriteTime -ge $start } | Select-Object -First 1
         if (-not $source -or $game.ExitCode -ne 0) { throw "Error de medición $seed." }
-        Copy-Item -LiteralPath $source.FullName -Destination (Join-Path $out "bench-$seed.json") -Force
-        $samples | Export-Csv -LiteralPath (Join-Path $out "hardware-$seed.csv") -Encoding utf8
+        Copy-Item -LiteralPath $source.FullName -Destination (Join-Path $out "bench-$label.json") -Force
+        $samples | Export-Csv -LiteralPath (Join-Path $out "hardware-$label.csv") -Encoding utf8
         Get-Content -LiteralPath $source.FullName -Raw | ConvertFrom-Json | Format-Table seed,fps,p95_ms,p99_ms,over_16_67,video_mib,generation_ms
         $samples | Measure-Object -Property process_cpu_pct,working_set_mib,gpu_c,gpu_pct,total_gpu_mib,zone_tz01_c -Average -Maximum | Format-Table Property,Average,Maximum
     }

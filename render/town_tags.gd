@@ -23,10 +23,11 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	var r:Realms=g.sim.routes.realms
 	var seat:=id<r.seats.size()
 	var cap:int=r.seats[id].capital if seat else id
-	var tint:Color=Realms.tint(cap)
+	var tint:Color=g.sim.routes.towns[id].culture.livery if seat else Realms.tint(id)
 	var war:=id in fighting
 	var crown:=seat and r.crown(id) and not political
 	var name:String=Realms.place_name(id)
+	if g.show_land and crown: name="Reino de "+name
 	var w:=84 if political else ceili(g.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x)+18
 	if crown: w+=14
 	if war: w+=22
@@ -87,9 +88,9 @@ func _neighbourhood(g,limit:Vector2) -> int:
 func draw(g):
 	labels.clear()
 	fighting.clear()
-	if not g.town or g.sim.map.version<2: return
+	if not g.show_names or not g.town or g.sim.map.version<2: return
 	var net:Network=g.sim.routes
-	var political:bool=g.realms_open and not g.realm_panel.culture and not g.realm_panel.districts
+	var political:bool=g.realms_open and not g.realm_panel.territorial and not g.realm_panel.culture and not g.realm_panel.districts
 	var regional:bool=political or (g.routes_open and not g.realms_open and not g.port_open)
 	var limit:Vector2=g.size-Vector2(5,40)
 	if g.routes_open: limit.x-=256

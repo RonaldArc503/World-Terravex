@@ -6,7 +6,7 @@ const TERM:=8*YEAR
 const HISTORY:=80
 const NAMES:=["Ámbar","Sauceda","Olmeda","Ribera"]
 const PEOPLES:=["Albares","Sálvaros","Olmedanos","Ribereños"]
-const COLORS:=[Color("ffce78"),Color("91e6c5"),Color("ffab85"),Color("cdb4ff")]
+const COLORS:=[Color("ffce78"),Color("6edaff"),Color("ff836c"),Color("cdb4ff"),Color("7be59b"),Color("f784b1"),Color("e1eb68"),Color("63edd6")]
 const PLACES:=["Fresno","Encina","Bruma","Alba","Pinar","Loma","Cedro","Sierra","Lago","Valle","Prado","Roca"]
 const LOCALS:=["Fresnenses","Encineros","Brumenses","Albenses","Pinariegos","Lomeros","Cedrenses","Serranos","Lacustres","Vallenses","Pradenses","Roqueños"]
 
@@ -19,7 +19,7 @@ static func demonym(i:int) -> String:
 	return PEOPLES[i] if i<PEOPLES.size() else LOCALS[(i-PEOPLES.size())%LOCALS.size()]
 
 static func tint(i:int) -> Color:
-	return COLORS[i] if i<COLORS.size() else Color.from_hsv(fposmod((i-4)*.618+.22,1.),.44,1.)
+	return COLORS[i] if i<COLORS.size() else Color.from_hsv(fposmod((i-COLORS.size())*.618+.65,1.),.58,1.)
 
 const PACT:=18
 const ALLY:=36

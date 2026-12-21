@@ -32,6 +32,12 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Influencia territorial
+
+Desde la [fase 16.1](TERRITORIOS.md), `world/occupation.gd` extrae los focos de ocupación permanente de cada asentamiento y `world/territory.gd` mantiene un mapa común. La administración local identifica cada celda. La capital determina el color compartido y la diplomacia permite distinguir los contactos hostiles. Los vínculos políticos se consultan después de cada turno. Un cambio de capital conserva las áreas locales.
+
+La simulación reparte las revisiones por aldea y limita la propagación a 176 celdas por paso. Los cambios de propiedad marcan bloques de 16 × 16 m para `render/territorial_view.gd`. El material de suelo interpola dos mapas de color y extrae el contorno continuo sobre el relieve. La vista del atlas y la selección con el ratón consultan el mismo dominio.
+
 ## Caminos y fortificaciones
 
 Cada aldea conserva sus obras en `simulation/fortifications.gd`. La red regional identifica cada tramo por enlace e índice, incluso si el constructor llega desde el segundo extremo. `world/trails.gd` comparte las reservas, el pavimento terminado y las casillas de los rastrillos cerrados. Los muros laterales ocupan el terreno. Antes de confirmarlos se comprueba que la componente transitable conserve todas las casillas restantes. Un puente nuevo permite volver a buscar conexiones terrestres sin reordenar los enlaces existentes.
@@ -82,13 +88,13 @@ La campaña resuelve las bajas al finalizar el combate. Tras consumir la ración
 
 ## Ejércitos e intervención del jugador
 
-En la [fase 10](GUERRAS.md), `simulation/campaign.gd` evalúa la autonomía y las tensiones de frontera cada año. `simulation/routes.gd` comparte entre misiones civiles y militares la reserva de personas, los desplazamientos y la contabilidad de carga. La conquista cambia la capital de la aldea y el atlas vuelve a calcular la influencia al abrirse. El panel de reinos da acceso a la campaña.
+En la [fase 10](GUERRAS.md), `simulation/campaign.gd` evalúa la autonomía y las tensiones de frontera cada año. `simulation/routes.gd` comparte entre misiones civiles y militares la reserva de personas, los desplazamientos y la contabilidad de carga. La conquista cambia la capital de la aldea y el atlas consulta la influencia regional. El panel de reinos da acceso a la campaña.
 
 El menú de criaturas envía la especie y la celda a `simulation/walkers.gd`. Una incorporación usa el registro de personas de la región o el mismo sistema de fauna que la generación inicial. `render/forest.gd` amplía el lote gráfico de la especie que lo necesita.
 
 ## Reinos y territorios
 
-La [fase 9 de entregas](REINOS.md) corresponde al hito 6a de este plan. Después de procesar turnos locales y viajes, `simulation/realms.gd` actualiza cargos y relaciones sin consumir aleatoriedad de las aldeas. La política conserva índices de personas y aldeas. La capa de influencia de `world/territory.gd` se reconstruye al consultar el atlas. `render/top_menu.gd` y los atajos despachan las mismas acciones de `main.gd`. `render/realm_panel.gd` representa los estandartes, las fichas y el historial.
+La [fase 9 de entregas](REINOS.md) corresponde al hito 6a de este plan. Después de procesar turnos locales y viajes, `simulation/realms.gd` actualiza cargos y relaciones sin consumir aleatoriedad de las aldeas. La política conserva índices de personas y aldeas. Desde la fase 16.1 el atlas reutiliza la capa persistente de `world/territory.gd`. `render/top_menu.gd` y los atajos despachan las mismas acciones de `main.gd`. `render/realm_panel.gd` representa los estandartes, las fichas y el historial.
 
 ## Comunidades conectadas
 
@@ -153,6 +159,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6g · Urbanismo y alimentos | [Fase 15](MOLINOS.md) con separación de obras, molienda, panadería, silos, nombres permanentes y animación de los impactos en combate. |
 | 6g · Ajustes de población | [Fase 15.1](PIONEROS.md) con aldeas fundadas por el jugador, descanso de pie al aire libre y cumpleaños independientes del año regional. |
 | 6h · Caminos y fortificaciones | [Fase 16](MURALLAS.md) con vías compartidas, empalizadas, puertas, defensa de los accesos y reparación autónoma. |
+| 6h · Territorios | [Fase 16.1](TERRITORIOS.md) con ocupación permanente, expansión y pérdida gradual, disputas, mapa 3D y ficha de cada dominio. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

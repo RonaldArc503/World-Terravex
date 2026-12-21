@@ -50,6 +50,9 @@ var stone:=NONE
 var preview:=NONE
 var followed:=-1
 var speed:=1
+var show_land:=false
+var show_boundaries:=false
+var show_names:=true
 var message:=""
 var timeout:=0.
 var fraction:=0.
@@ -61,6 +64,9 @@ func bind(model:Walkers,cam:Camera3D,woods:Forest,ground:Valley,village:Camp):
 	mouse_filter=MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sim=model
+	show_land=false
+	show_boundaries=false
+	show_names=true
 	camp=village
 	town=sim.town
 	routes_open=false
@@ -102,6 +108,9 @@ func clear():
 	realm_panel.technology=false
 	realm_panel.culture=false
 	realm_panel.districts=false
+	realm_panel.territorial=false
+	realm_panel.last_contact=Vector2i(-1,-1)
+	realm_panel.parcel=NONE
 	realm_panel.forts=false
 	realm_panel.gate_index=-1
 	realm_panel.road_index=-1
@@ -208,7 +217,7 @@ func action(code:int):
 				camp_open=false
 				planting=true
 		KEY_G:
-			speed=1 if speed==4 else speed*2
+			speed=speed%5+1
 			notify("Velocidad   ×%d"%speed)
 		KEY_F:
 			if not selected: return

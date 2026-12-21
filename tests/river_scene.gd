@@ -91,7 +91,7 @@ func _run():
 		click(panel.buttons[1].get_center())
 		check(game.guide.town.number==1,"Cambiar de puerto")
 		menu(1,KEY_0)
-		click(game.toolbar.headers[2].get_center())
+		menu(2,KEY_K)
 		game.zoom=game.target_zoom
 		await snap("gobierno")
 		click(game.guide.realm_panel.buttons[3].get_center())

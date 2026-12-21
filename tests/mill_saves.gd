@@ -1,7 +1,7 @@
 extends "res://tests/war_save.gd"
 
 func _initialize():
-	for name in ["aldeas","reinos","guerra","tecnologia","culturas","navegacion","barrios","molinos","batalla"]:
+	for name in ["aldeas","reinos","guerra","tecnologia","culturas","navegacion","barrios","molinos","batalla","asedio","territorios"]:
 		var item:=Store._read("res://examples/"+name+".sav",true)
 		var sim:=State.restore(item.snapshot.world)
 		check(sim!=null and State.valid_view(item.snapshot.view,sim),name+" · carga y vista")

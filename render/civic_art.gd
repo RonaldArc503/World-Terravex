@@ -21,7 +21,7 @@ func hearth() -> ArrayMesh:
 
 func idol(t:Town) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var linen:Color=t.culture.COLORS[t.culture.group]
+	var linen:Color=t.culture.livery.darkened(.18)
 	var faith:=t.culture.faith
 	_box(Vector3(0,.04,0),Vector3(1.23,.48,1.23),ROCK)
 	_box(Vector3(0,.32,0),Vector3(1.06,.13,1.06),MARBLE)
@@ -84,7 +84,7 @@ func pier(t:Town) -> ArrayMesh:
 	var count:=ceili(reach/.24)
 	var step:=reach/count
 	var pivot:=absf(delta)+.16
-	var cloth:Color=t.culture.COLORS[t.culture.group]
+	var cloth:Color=t.culture.livery.darkened(.18)
 	for i in count:
 		var length:=(i+.5)*step
 		var y:=lerpf(.115,deck,clampf(length/pivot,0.,1.))

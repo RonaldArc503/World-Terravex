@@ -71,6 +71,7 @@ func _init(model:Basin,count:int,founders:=false):
 		routes.register(town)
 		if map.version>1 and not town.people.is_empty(): routes.realms.sync(routes.towns)
 		routes.campaign.sync(routes.realms)
+		routes.territory.start(routes)
 	rng.seed=model.world_seed+41
 	var starts:Array[Vector2i]=[]
 	var close:Array[Vector2i]=[]
@@ -189,6 +190,9 @@ func place(kind:int,c:Vector2i) -> bool:
 		routes.realms.sync(routes.towns)
 		routes.campaign.sync(routes.realms)
 		if founding:
+			routes.territory.found(routes)
+			routes.territory.active=true
+			routes.territory._process(routes,routes.territory.BUDGET)
 			var news:=p.first_name+" fundó "+Routes.Realms.place_name(t.number)
 			routes.note(news)
 			routes.realms.record(t.family.clock,news)

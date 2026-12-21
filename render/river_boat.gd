@@ -27,6 +27,10 @@ func build(t:Town,mat:Material):
 	goods=_part(Art.new().cargo(true),mat)
 	catch_baskets=_part(Art.new().cargo(false),mat)
 
+func reflag(t:Town):
+	rig.mesh=Art.new().rig(t)
+	step=-1
+
 func update(t:Town,blend:float,towns:Array[Town]):
 	var h:=t.port
 	var stage:=mini(3,h.built*4/h.LABOR)

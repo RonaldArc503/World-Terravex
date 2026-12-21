@@ -55,6 +55,12 @@ func run(n:int,years:int):
 				if seat.leader>=0:
 					var leader:=sim.town.people[seat.leader]
 					verify(leader.alive and leader.age>=18 and leader.village==i,"Gobernante")
+			var land:=r.territory
+			for id in land.sizes.size():
+				verify(land.crowns[id]==r.realms.seats[id].capital,"Corona territorial")
+				var village:=r.towns[id]
+				if not village.living.is_empty():
+					verify(land.at(village.site.store)==id,"Plaza de %d en %d"%[id,sim.tick])
 			verify(r.balanced(),"Balance en "+str(sim.tick))
 			var heads:=0
 			for t in r.towns:
@@ -98,6 +104,7 @@ func run(n:int,years:int):
 	for t in r.towns:
 		var w:=t.works
 		print(n," aldea ",t.number," · tramos ",w.sections.size()," · puertas ",w.gates.size()," · asedios ",w.sieges," · brechas ",w.breaches," · reparaciones ",w.repairs)
+	print(n," · Territorio por aldea (m²) ",r.territory.sizes," · total ",r.territory.occupied.size()," · celdas actualizadas ",r.territory.updates)
 	print(n," caminos ",r.links.size()," · adoquines ",sim.nav.paved.size())
 	print(n," guerras ",r.campaign.wars," conquistas ",r.campaign.conquests," independencias ",r.campaign.revolts)
 	print(n," gobiernos ",r.realms.seats," relaciones ",r.realms.ties)

@@ -63,7 +63,7 @@ func map(g):
 
 func _card(g,t:Town,o:Vector2):
 	var id:=t.number
-	var accent:Color=Network.Realms.tint(id)
+	var accent:Color=t.culture.livery
 	var card:=Rect2(o,Vector2(206,53))
 	cards[id]=card
 	var hover:=card.has_point(g.get_local_mouse_position())

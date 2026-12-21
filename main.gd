@@ -9,12 +9,14 @@ const Atlas=preload("res://render/atlas.gd")
 var atlas:=Atlas.new()
 const Guide=preload("res://render/field_guide.gd")
 var guide:=Guide.new()
+var political_view:=preload("res://render/territorial_view.gd").new()
 var toolbar:=preload("res://render/top_menu.gd").new()
 var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
 var benchmark_culture:=false
 var benchmark_siege:=false
+var benchmark_land:=0
 var benchmark_mills:=false
 var benchmark_districts:=false
 var benchmark_river:=false
@@ -80,6 +82,9 @@ func _ready():
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
+			"--benchmark-territory":
+				benchmark_routes=true
+				benchmark_land=clampi(int(value),1,5)
 			"--benchmark-siege":
 				benchmark_routes=true
 				benchmark_siege=true
@@ -155,14 +160,14 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
+		var example:=Session.Store._read(Session.TERRITORY if benchmark_land else Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
 			return
 		_generate(States.restore(example.snapshot.world),example.snapshot.view)
 		paused=false
-		guide.speed=4
+		guide.speed=benchmark_land if benchmark_land else 4
 		resumed=true
 	if not resumed:
 		_generate()
@@ -222,6 +227,7 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	_add_camps()
 	forest.bind_occupancy(camp.path_tex)
 	guide.bind(sim,camera,forest,terrain,camp)
+	political_view.bind(self)
 	camp_view=has_camp() and not guide.opened and benchmark==0.
 	accumulator=0.
 	_light()
@@ -401,6 +407,68 @@ func view_boat():
 	yaw=.58
 	target_zoom=8.4
 
+func political_option(option:String) -> bool:
+	match option:
+		"land": return guide.show_land
+		"lines": return guide.show_boundaries
+		"names": return guide.show_names
+		"info": return guide.realm_panel.territorial
+	return false
+
+func toggle_politics(option:String):
+	if not has_camp() or map.version<2:
+		guide.notify("Hace falta una aldea en un valle regional")
+		return
+	match option:
+		"names": guide.show_names=not guide.show_names
+		"land":
+			guide.show_land=not guide.show_land
+			guide.show_boundaries=guide.show_land
+			if not guide.show_land and guide.realm_panel.territorial: close_territory()
+		"lines": guide.show_boundaries=not guide.show_boundaries
+		"info":
+			if guide.realm_panel.territorial: close_territory()
+			else: inspect_territory(guide.town.number,guide.town.site.store)
+	guide.queue_redraw()
+
+func close_territory():
+	guide.clear()
+	guide.camp_open=false
+	guide.queue_redraw()
+
+func inspect_territory(i:int,c:Vector2i):
+	if i<0 or i>=sim.routes.realms.seats.size(): return
+	guide.clear()
+	guide.select_town(i)
+	guide.trades_open=false
+	guide.family_open=false
+	guide.camp_open=true
+	guide.opened=false
+	guide.routes_open=true
+	guide.realms_open=true
+	guide.realm_panel.territorial=true
+	guide.realm_panel.parcel=c
+	guide.realm_panel.link_page=0
+	follow=-1
+	camp_view=false
+	guide.queue_redraw()
+
+func _select_territory(pos:Vector2) -> bool:
+	if not (guide.show_land or guide.show_boundaries): return false
+	for rect in guide.panels:
+		if rect.has_point(pos): return false
+	for id in guide.tags.labels:
+		if guide.tags.labels[id].has_point(pos):
+			inspect_territory(id,sim.routes.towns[id].site.store)
+			return true
+	var c:=guide.ground_cell(pos)
+	var id:=sim.routes.territory.at(c)
+	if id>=0: inspect_territory(id,c)
+	else:
+		if guide.realm_panel.territorial: close_territory()
+		guide.notify("Sin dominio territorial")
+	return true
+
 func open_forts(index:=-1):
 	show_routes(true)
 	if not guide.realms_open: return
@@ -572,6 +640,7 @@ func _left_click(pos:Vector2):
 	if guide.creature>=0:
 		_place_creature(pos)
 		return
+	if _select_territory(pos): return
 	if guide.port_open:
 		guide.harbor.click(guide,pos)
 		return
@@ -649,6 +718,8 @@ func command(code:int):
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
 		KEY_0: open_port(guide.town.number if has_camp() else 0)
+		KEY_BACKSLASH:
+			if saves.enabled: saves.open_territory()
 		KEY_EQUAL:
 			if saves.enabled: saves.open_siege()
 		KEY_MINUS:
@@ -675,7 +746,8 @@ func command(code:int):
 			show_routes(true)
 			if guide.realms_open: guide.realm_panel.technology=true
 		KEY_K:
-			if guide.realms_open and (guide.realm_panel.culture or guide.realm_panel.districts):
+			if guide.realm_panel.territorial: guide.realm_panel.territorial=false
+			elif guide.realms_open and (guide.realm_panel.culture or guide.realm_panel.districts):
 				guide.realm_panel.districts=false
 				guide.realm_panel.milling=false
 				guide.realm_panel.forts=false
@@ -751,7 +823,8 @@ func command(code:int):
 			while sim.animals[follow].action==Walkers.ABSENT: follow=(follow+1)%population
 			target_zoom=8.
 		KEY_ESCAPE:
-			if guide.routes_open: _camp_focus()
+			if guide.realm_panel.territorial: close_territory()
+			elif guide.routes_open: _camp_focus()
 			else: guide.clear(); follow=-1
 
 func _view(delta:float):
@@ -767,7 +840,8 @@ func _view(delta:float):
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
-		if benchmark_siege: target_zoom=23.+12.*sin(elapsed*TAU/benchmark)
+		if benchmark_land: target_zoom=53.+24.*sin(elapsed*TAU/benchmark)
+		elif benchmark_siege: target_zoom=23.+12.*sin(elapsed*TAU/benchmark)
 		elif benchmark_mills: target_zoom=20.+10.*sin(elapsed*TAU/benchmark)
 		elif benchmark_districts: target_zoom=22.+13.*sin(elapsed*TAU/benchmark)
 		elif benchmark_river: target_zoom=12.+4.*sin(elapsed*TAU/benchmark)
@@ -825,7 +899,7 @@ func _process(delta:float):
 			sim_us=Time.get_ticks_usec()-start
 			if benchmark>0. and elapsed>=2.: tick_samples.append(sim_us*.001)
 			accumulator-=Walkers.SLICE
-		if guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and camps.size()<sim.routes.towns.size(): _frame_routes()
+		if guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and camps.size()<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
 			_frame_village()
 		if cycling:
@@ -845,6 +919,7 @@ func _sync_visuals(delta:float):
 		guide.notify("La presa ha sido capturada")
 		follow=-1
 	_view(delta)
+	political_view.sync(guide,delta)
 	forest.set_zoom(zoom)
 	terrain.set_zoom(zoom)
 	var distant:=zoom>68.
@@ -883,7 +958,7 @@ func _sync_visuals(delta:float):
 		hud.modulate.a=1.
 	if help:
 		lines.append("WASD · mover    Q/E · girar    Rueda · zoom    H · volver\nClic · inspeccionar    Arrastrar · mover    Tab · seguir    Esc · soltar    T · despejar copas\nC · ciclo solar    N · día/noche    Espacio · pausa\nR · nuevo mundo    F1 · ayuda    F3 · rendimiento    F11 · pantalla completa")
-		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad ×1, ×2, ×4")
+		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad de ×1 a ×5    Reinos · territorios y fronteras")
 		lines.append("B · aldea    J · cultivos    U · viviendas    F4 · grupo\nL · familias    O · oficios    Re Pág / Av Pág · lista    1–6 · seguir")
 		lines.append("V · aldeas y rutas    1–4 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nK · reinos    M · atlas    F5 · guardar    F7 · ejemplo de reinos    F9 · partidas")
 		lines.append("I · tecnología    Z · cultura    F12 · culturas    0 · río    9 · navegación")
@@ -946,6 +1021,12 @@ func _measure():
 			report["migrants"]=sim.routes.migrants
 			report["roads"]=sim.routes.links.size()
 			report["speed"]=guide.speed
+			if benchmark_land:
+				report["territories"]=guide.show_land
+				report["frontiers"]=guide.show_boundaries
+				report["land_m2"]=sim.routes.territory.sizes
+				report["capitals"]=sim.routes.territory.crowns
+				report["updated_cells"]=sim.routes.territory.updates
 			report["tick"]=sim.tick
 			report["campaigns"]=sim.routes.campaign.wars
 			report["conquests"]=sim.routes.campaign.conquests

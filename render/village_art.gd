@@ -49,7 +49,7 @@ func silhouette(h:Town.Hut,town:Town) -> ArrayMesh:
 	var wall:=(1.42 if h.kind==Town.SHELTER else 2.)*minf(1.,(h.stage+.5)/3.)
 	_box(Vector3(0.,wall*.5-.1,0.),Vector3(x*2.,wall+.2,z*2.),LINEN if h.kind in [Town.HOUSE,Town.LODGE] else WOOD[1])
 	if h.stage>=3:
-		var roof:Color=town.culture.COLORS[town.culture.group] if town.culture.style==2 else (STRAW[2] if h.kind in [Town.SHELTER,Town.LODGE] else CLAY[2])
+		var roof:Color=town.culture.livery.darkened(.32) if town.culture.style==2 else (STRAW[2] if h.kind in [Town.SHELTER,Town.LODGE] else CLAY[2])
 		for side in [-1.,1.]:
 			_tile(Vector3(side*(x+.18),wall,0),Vector3(0,wall+1.16,0),z*2.+.4,roof)
 			_tri(Vector3(-x,wall,z*side),Vector3(x,wall,z*side),Vector3(0,wall+1.16,z*side),Vector3.BACK*side,LINEN)
@@ -78,7 +78,7 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 	var lodge:=h.kind==Town.LODGE
 	var cottage:=h.kind==Town.HOUSE
 	var style:=town.culture.style
-	var trim:Color=town.culture.COLORS[town.culture.group] if style>0 else Color("26716b")
+	var trim:Color=town.culture.livery.darkened(.32) if style>0 else Color("26716b")
 	var plaster:=Color("ead19e") if id%2==1 else Color("ddac82")
 	var x:=1.69 if lodge else 1.19
 	var z:=.74 if shed else 1.19

@@ -29,6 +29,10 @@ func group(sim:Sim,place:Vector2i,n:int) -> bool:
 	var ms:=(Time.get_ticks_usec()-at)*.001
 	var t:=r.towns.back() as Town
 	print("Fundación ",index," en ",place," · agua ",t.site.water," · interior ",t.inland()," · ms ",ms)
+	var grid:=r.territory
+	check(grid.at(place)==index and t.culture.livery==grid.colors[index],"Territorio propio al fundar en pausa")
+	for j in index:
+		check(grid.colors[j]!=grid.colors[index],"Color propio frente al concejo "+str(j))
 	check(t.number==index and t.pioneer and t.site.store==place and t.living.size()==1 and t.living[0].cell==place,"Un fundador en el punto elegido")
 	check(r.realms.seats[index].capital==index and r.realms.seats[index].leader==t.living[0].id,"Concejo independiente")
 	for id in n-1:

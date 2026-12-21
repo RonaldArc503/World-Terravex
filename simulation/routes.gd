@@ -11,6 +11,8 @@ var fishery:=preload("res://simulation/fishery.gd").new()
 const Realms=preload("res://simulation/realms.gd")
 const NAMES:=Realms.NAMES
 var realms:=Realms.new()
+const Territory=preload("res://world/territory.gd")
+var territory:=Territory.new()
 var campaign:=preload("res://simulation/campaign.gd").new()
 const YEAR:=Town.Family.YEAR
 const KIT:=[Vector2i(Town.GRAIN,8),Vector2i(Town.WOOD,6),Vector2i(Town.STONE,3)]
@@ -621,6 +623,7 @@ func advance():
 			village.culture.advance(village,self)
 			village.crossing.advance(village,self)
 			village.wards.protect(village)
+	territory.advance(self)
 
 func _decide(t:Town):
 	if mode!=IDLE:

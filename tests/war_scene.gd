@@ -93,7 +93,7 @@ func _run():
 	game.saves.title="Guerra"
 	game._generate(sim,States.capture_view(game))
 	game.visit_town(r.origin)
-	click(game.toolbar.headers[2].get_center())
+	menu(2,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("gobierno")
 	var panel:=game.guide.realm_panel
@@ -121,7 +121,7 @@ func _run():
 		if r.leg==r.BACK: break
 	check(r.campaign.conquests>0 and r.realms.seats[r.dest].capital==r.origin,"Cambio de control")
 	print(r.campaign.last_result," en ",sim.tick)
-	click(game.toolbar.headers[2].get_center())
+	menu(2,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("conquista")
 	click(panel.buttons.territory.get_center())

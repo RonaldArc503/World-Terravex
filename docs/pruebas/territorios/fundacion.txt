@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Llegada local
+Fundación 4 en (38, -66) · agua (36, -66) · interior true · ms 84.702
+OK · Territorio propio al fundar en pausa
+OK · Color propio frente al concejo 0
+OK · Color propio frente al concejo 1
+OK · Color propio frente al concejo 2
+OK · Color propio frente al concejo 3
+OK · Un fundador en el punto elegido
+OK · Concejo independiente
+OK · Un humano por clic en la misma aldea
+OK · Sin materiales ni grano regalados
+OK · Aldeas conectadas pero independientes
+OK · Fundación · restauración en 105874
+OK · Vida local 120 · restauración en 105995
+OK · Fundación · 640 pasos y balance
+OK · Vida local 120 · 640 pasos y balance
+OK · Partida final
+PIONEROS | errores 0

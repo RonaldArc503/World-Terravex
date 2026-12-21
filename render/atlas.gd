@@ -72,7 +72,7 @@ func _layer(k:int):
 					var cap:=_realm(c)
 					var shade:=Color("485956")
 					if cap>=0:
-						shade=Sim.Routes.Realms.tint(cap)
+						shade=model.routes.territory.colors[cap]
 						for dir:Vector2i in model.nav.DIRS:
 							if _realm(c+dir)!=cap:
 								shade=shade.darkened(.50)
@@ -188,7 +188,7 @@ func _draw():
 		draw_rect(Rect2(tag,Vector2(59,15)),Color("19302cf0"))
 		var ink:=GOLD
 		if selected==8 and camp.number<model.routes.realms.seats.size():
-			ink=Sim.Routes.Realms.tint(model.routes.realms.seats[camp.number].capital)
+			ink=camp.culture.livery
 		_text(int(tag.x+4),int(tag.y+11),title,ink,10)
 	_text(388,34,"Atlas del valle",GOLD,18)
 	draw_rect(Rect2(572,15,64,27),Color("354f46"))
@@ -208,7 +208,7 @@ func _draw():
 			if x>=569 and model.routes.realms.seats.size()>4:
 				_text(x,285,"…",DIM,11)
 				break
-			var tint:Color=Sim.Routes.Realms.tint(i)
+			var tint:Color=model.routes.territory.colors[i]
 			draw_rect(Rect2(x,276,9,9),tint)
 			_text(x+13,285,Sim.Routes.Realms.place_name(i),tint,11)
 			x+=60 if model.routes.realms.seats.size()>3 else 76

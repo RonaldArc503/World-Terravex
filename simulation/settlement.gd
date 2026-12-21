@@ -174,6 +174,7 @@ var pantry:=0
 var held_meals:=0
 var meals:=0
 var delivered_food:=0
+var quarries:Dictionary[Vector2i,Vector2i]={}
 var claims:Dictionary[Vector2i,int]={}
 var steps:Dictionary[Vector2i,int]={}
 var dirty_steps:Dictionary[Vector2i,bool]={}
@@ -632,7 +633,15 @@ func _work(p:Person):
 			if p.load_count: p.cargo=WOOD
 		MINE:
 			p.load_count=eco.mine(p.objective,true)
-			if p.load_count: p.cargo=STONE
+			if p.load_count:
+				p.cargo=STONE
+				var site_key:=p.objective
+				for c:Vector2i in quarries:
+					if c.distance_squared_to(p.objective)<=64 and tick-quarries[c].y<=6*Family.YEAR:
+						site_key=c
+						break
+				var prior:Vector2i=quarries.get(site_key,Vector2i.ZERO)
+				quarries[site_key]=Vector2i(mini(3,prior.x+1),tick)
 		DELIVER: _deliver(p)
 		BUILD:
 			var h:=huts[p.hut]

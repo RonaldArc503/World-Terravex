@@ -14,7 +14,7 @@ func _rib(i:int,j:int,side:float) -> Vector3:
 
 func hull(t:Town,stage:int) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tint:Color=t.culture.COLORS[t.culture.group]
+	var tint:Color=t.culture.livery.darkened(.18)
 	for i in 12:
 		var lo:=_rib(i,1,-1.)
 		var hi:=_rib(i+1,1,1.)
@@ -50,7 +50,7 @@ func _cloth(u:float,v:float) -> Vector3:
 
 func rig(t:Town) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tint:Color=t.culture.COLORS[t.culture.group]
+	var tint:Color=t.culture.livery.darkened(.18)
 	_pole(Vector3(0,.32,.32),Vector3(0,3.43,.32),.063,TIMBER)
 	for v in [0.,1.]:
 		_pole(_cloth(-1.1,v),_cloth(1.1,v),.049,PLANKS[2])

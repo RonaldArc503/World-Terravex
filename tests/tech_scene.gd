@@ -75,7 +75,7 @@ func _run():
 	for t in [a,b]:
 		for id in t.tech.fallen:
 			check(not game.camp.figures.has(id),"Retirada del caído")
-	click(game.toolbar.headers[2].get_center())
+	menu(2,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("cronica")
 	click(panel.buttons.military.get_center())

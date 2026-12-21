@@ -10,6 +10,13 @@ const CLOTH:=[Color("924427"),Color("246459"),Color("824151"),Color("6b4d8a")]
 const PAGE:=5
 var offset:=0
 var relations_page:=0
+const Land=preload("res://world/territory.gd")
+var territorial:=false
+var parcel:=Town.Site.NONE
+var link_page:=0
+var last_contact:=Vector2i(-1,-1)
+var disputed:=0
+var linked:Array[int]=[]
 var military:=false
 var technology:=false
 var culture:=false
@@ -25,6 +32,9 @@ var buttons:Dictionary={}
 
 func select(g,i:int):
 	if i<0 or i>=g.sim.routes.realms.seats.size(): return
+	if territorial:
+		g.get_parent().inspect_territory(i,g.sim.routes.towns[i].site.store)
+		return
 	var keep:=military
 	var tech:=technology
 	var local:=culture
@@ -60,6 +70,9 @@ func click(g,pos:Vector2):
 	for action in buttons:
 		if not buttons[action].has_point(pos): continue
 		match action:
+			"links": link_page+=1
+			"linked0","linked1":
+				select(g,linked[int(action.right(1))])
 			"districts": game.command(KEY_8)
 			"milling": game.open_mills()
 			"forts": game.open_forts()
@@ -82,6 +95,7 @@ func click(g,pos:Vector2):
 				g.queue_redraw()
 			"military","technology","government","culture":
 				if (culture or districts) and action!="culture": game._frame_routes()
+				territorial=false
 				districts=false
 				milling=false
 				forts=false
@@ -91,7 +105,10 @@ func click(g,pos:Vector2):
 				technology=action=="technology"
 				g.queue_redraw()
 			"follow": game.follow_party()
-			"close","visit": game._camp_focus()
+			"close":
+				if territorial: game.close_territory()
+				else: game._camp_focus()
+			"visit": game._camp_focus()
 			"relations":
 				relations_page=(relations_page+1)%ceili((r.seats.size()-1)/3.)
 				g.queue_redraw()
@@ -120,15 +137,21 @@ func click(g,pos:Vector2):
 func _flag(g,pos:Vector2,id:int):
 	g.draw_rect(Rect2(pos+Vector2(-1,-1),Vector2(22,24)),g.INK)
 	g.draw_rect(Rect2(pos,Vector2(20,22)),CLOTH[id%CLOTH.size()])
-	g.draw_rect(Rect2(pos,Vector2(20,2)),Realms.tint(id))
+	g.draw_rect(Rect2(pos,Vector2(20,2)),g.sim.routes.towns[id].culture.livery)
 	for y in 7:
 		for x in 7:
 			if SIGILS[id%SIGILS.size()][y]&(64>>x):
-				g.draw_rect(Rect2(pos+Vector2(3+x*2,4+y*2),Vector2(2,2)),Realms.tint(id))
+				g.draw_rect(Rect2(pos+Vector2(3+x*2,4+y*2),Vector2(2,2)),g.sim.routes.towns[id].culture.livery)
 	for x in 10:
 		g.draw_rect(Rect2(pos+Vector2(x*2,21),Vector2(2,mini(x,9-x)+1)),CLOTH[id%CLOTH.size()])
 
 func map(g):
+	if territorial:
+		if g.sim.routes.territory.at(parcel)==g.town.number:
+			var dot:Vector2=g.camera.unproject_position(g.town.point(parcel)).round()
+			g.draw_arc(dot,5.,0.,TAU,16,g.INK,3.)
+			g.draw_arc(dot,5.,0.,TAU,16,g.GOLD,1.)
+		return
 	if culture or districts: return
 	var net=g.sim.routes
 	if net.mode==net.WAR and net.leg!=net.GATHER:
@@ -156,7 +179,7 @@ func draw(g):
 	var o:=Vector2(g.size.x-254,12)
 	var i:int=g.town.number
 	g._panel(Rect2(o,Vector2(242,407)))
-	_button(g,"government",Rect2(o+Vector2(5,6),Vector2(53,22)),"Gobierno",not military and not technology and not culture and not districts)
+	_button(g,"government",Rect2(o+Vector2(5,6),Vector2(53,22)),"Gobierno",not territorial and not military and not technology and not culture and not districts)
 	_button(g,"military",Rect2(o+Vector2(60,6),Vector2(51,22)),"Ejércitos",military)
 	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
 	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
@@ -174,10 +197,13 @@ func draw(g):
 		return
 	var s:Dictionary=r.seats[i]
 	var cap:int=s.capital
-	var color:Color=Realms.tint(cap)
+	var color:Color=g.town.culture.livery
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
 	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.demonym(i),g.town.living.size()],g.DIM,11)
+	if territorial:
+		_land(g,o)
+		return
 	if forts:
 		_forts(g,o)
 		return
@@ -223,7 +249,7 @@ func draw(g):
 		_button(g,"relations",Rect2(o+Vector2(102,174),Vector2(54,21)),"%d/%d  ›"%[relations_page+1,total])
 	for j in other.slice(relations_page*3,relations_page*3+3):
 		var link:Dictionary=r.ties[r.pair(i,j)]
-		g._text(o+Vector2(10,y),Realms.place_name(j),Realms.tint(j),11)
+		g._text(o+Vector2(10,y),Realms.place_name(j),g.sim.routes.towns[j].culture.livery,11)
 		var status: String="Mismo reino" if r.seats[j].capital==cap else r.tier(link.score)
 		g._text(o+Vector2(78,y),status,g.TEXT,11)
 		g._text(o+Vector2(199,y),"%+d"%link.score,g.LEAF if link.score>=0 else Color("ff9278"),10)
@@ -294,6 +320,65 @@ func _milling(g,o:Vector2):
 	g._text(o+Vector2(10,339),"Pan horneado   %d     ·     Comido   %d"%[m.baked,m.eaten],g.TEXT,11)
 	g._text(o+Vector2(10,357),"%d campos    ·    %d madera    ·    %d piedra"%[t.fields.size(),t.stock.x,t.stock.y],g.DIM,10)
 	_button(g,"districts",Rect2(o+Vector2(10,370),Vector2(111,26)),"Barrios y defensa")
+	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
+
+func _land(g,o:Vector2):
+	var net=g.sim.routes
+	var grid:Land=net.territory
+	var t:Town=g.town
+	var id:=t.number
+	var cap:=grid.crowns[id]
+	var color:=grid.colors[cap]
+	var area:=0
+	var links:Array[int]=[]
+	for i in grid.sizes.size():
+		if grid.crowns[i]==cap:
+			area+=grid.sizes[i]
+			if i!=id: links.append(i)
+	var current:=grid.at(parcel)==id
+	var c:=parcel if current else t.site.store
+	var zone:=grid.zone(c) if grid.at(c)==id else -1
+	var title:String=Land.Use.NAMES[zone] if zone>=0 else "Territorio abandonado"
+	if zone>=0 and grid.contested(t.nav.index(c),net): title="Frontera en disputa"
+	var contact:=Vector2i(id,t.tick)
+	if last_contact!=contact:
+		last_contact=contact
+		disputed=0
+		for k:int in grid.edges:
+			if grid.owner(k)==id and grid.contested(k,net): disputed+=1
+	var delta:=grid.trend[id]
+	var trend:="Estable"
+	if delta>0: trend="Expansión"
+	if delta<0: trend="Contracción"
+	g.draw_line(o+Vector2(10,102),o+Vector2(232,102),g.LINE)
+	g._text(o+Vector2(10,121),Realms.place_name(id),g.GOLD,14)
+	g._text(o+Vector2(105,120),title,color,11)
+	g.draw_rect(Rect2(o+Vector2(10,130),Vector2(222,50)),Color("233a37"))
+	g.draw_rect(Rect2(o+Vector2(10,130),Vector2(3,50)),color)
+	g._text(o+Vector2(20,150),"%d m²"%grid.sizes[id],g.TEXT,15)
+	g._text(o+Vector2(117,149),trend,color,12)
+	g._text(o+Vector2(20,169),"Dominio local",g.DIM,11)
+	g._text(o+Vector2(117,169),"%+d m² por año"%delta,g.DIM,11)
+	var ruler:int=net.realms.seats[cap].leader
+	var leader:String=t.people[ruler].first_name if ruler>=0 else "Sin titular"
+	var rows:=[["Gobernante",leader],["Familias",str(Land.Use.families(t))],
+		["Construcciones",str(Land.Use.buildings(t))],["Era tecnológica",t.tech.ERAS[t.tech.era()]],
+		["Influencia local",str(grid.strength(c)) if zone>=0 else "0"],["Área en disputa","%d m²"%disputed],["Territorio total","%d m²"%area]]
+	for j in rows.size():
+		g._text(o+Vector2(11,196+j*16),rows[j][0],g.DIM,11)
+		g._text(o+Vector2(137,196+j*16),rows[j][1],g.TEXT,11)
+	g.draw_line(o+Vector2(10,305),o+Vector2(232,305),g.LINE)
+	g._text(o+Vector2(10,322),"Aldeas vinculadas   ·   %d"%links.size(),g.GOLD,11)
+	if links.is_empty():
+		g._text(o+Vector2(10,347),"Concejo independiente",g.DIM,11)
+	else:
+		var page:=link_page%ceili(links.size()/2.)
+		linked=links.slice(page*2,page*2+2)
+		for j in linked.size():
+			var dest:int=links[page*2+j]
+			_button(g,"linked"+str(j),Rect2(o+Vector2(10+96*j,330),Vector2(93,23)),Realms.place_name(dest)+" ›")
+		if links.size()>2: _button(g,"links",Rect2(o+Vector2(204,330),Vector2(28,23)),"›")
+	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(111,26)),"Atlas político")
 	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
 
 func _links(g) -> Array[int]:

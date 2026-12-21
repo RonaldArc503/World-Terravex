@@ -2,6 +2,16 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.1 · Territorios vivos
+
+![Cuatro dominios con sus fronteras sobre las orillas del río](docs/pruebas/territorios/territorios.png)
+
+- En **Reinos → Mostrar territorios**, activa los colores sobre el relieve y pulsa una zona para consultar su aldea, gobernante, familias, superficie y crecimiento. **Mostrar fronteras** permite dejar solo el contorno. Los nombres y la ficha territorial también se pueden mostrar u ocultar.
+- En **Partida → Ejemplo territorial** puedes ver cuatro administraciones. **Partida → Ejemplo de reinos** muestra a Sauceda y Ámbar bajo la misma corona. En ese ejemplo abre **Reinos → Mostrar territorios** para ver el dominio compartido.
+- La expansión sigue a los hogares, cultivos, talleres y obras permanentes. El territorio sigue evolucionando con la capa apagada. Los caminos físicos siguen visibles y la vista política deja ocultas las líneas del mapa de rutas.
+
+[Reglas y pruebas de la fase 16.1](docs/TERRITORIOS.md) · [Menú Reinos](docs/pruebas/territorios/menu.png) · [Sauceda](docs/pruebas/territorios/informacion.png) · [Dos aldeas bajo la misma corona](docs/pruebas/territorios/reino.png)
+
 ## Fase 16 · Caminos y murallas
 
 ![Olmeda defiende la entrada del camino de Ámbar](docs/pruebas/murallas/asedio.png)
@@ -73,7 +83,7 @@ Abre **Partida → Ejemplo de culturas** para visitar Sauceda en el año 240. En
 
 Abre **Aldea → Tecnología** para ver qué investiga cada comunidad, quién fabrica equipo y cuántas piezas están en uso. Al construir la casa comunal, los vecinos eligen sus avances según sus oficios, reservas y relaciones.
 
-En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran** y reanuda el tiempo para acompañar a cuatro soldados de Ámbar. En **Reinos → Gobierno** puedes consultar la crónica de la batalla y los nombres de los caídos.
+En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran** y reanuda el tiempo para acompañar a cuatro soldados de Ámbar. En **Reinos → Gobierno y diplomacia** puedes consultar la crónica de la batalla y los nombres de los caídos.
 
 [Reglas y pruebas de la fase 11](docs/TECNOLOGIA.md) · [Arsenal](docs/pruebas/tecnologia/arsenal.png) · [Batalla](docs/pruebas/tecnologia/batalla.png) · [Crónica](docs/pruebas/tecnologia/cronica.png)
 
@@ -81,7 +91,7 @@ En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran*
 
 ![Ejército de Ámbar camino de Sauceda](docs/pruebas/guerras/campana.png)
 
-- Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Ejércitos** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
+- Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Gobierno y diplomacia → Ejércitos** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
 - Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Los adultos se incorporan a una aldea accesible a 24 m o menos de su plaza o a 10 m de una puerta. Más lejos pueden fundar la suya. Pulsa **Terminar** o usa el botón derecho para salir.
 
 [Reglas y pruebas de la fase 10](docs/GUERRAS.md) · [Criaturas](docs/pruebas/guerras/criaturas.png) · [Batalla](docs/pruebas/guerras/batalla.png) · [Conquista](docs/pruebas/guerras/conquista.png)
@@ -92,13 +102,13 @@ En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran*
 
 En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena principal de Godot, abre **Partida → Ejemplo de reinos**. Se guarda el mundo actual y se crea una copia en pausa en el año 116. Ámbar y Sauceda comparten corona. Olmeda conserva su independencia.
 
-- En **Reinos**, elige la aldea, pulsa el retrato para seguir al gobernante o abre **Ver fronteras**. El atlas muestra la influencia de cada gobierno. La crónica se recorre con las flechas.
+- En **Reinos → Gobierno y diplomacia**, elige la aldea, pulsa el retrato para seguir al gobernante o abre **Ver fronteras**. El atlas muestra la influencia de cada gobierno. La crónica se recorre con las flechas.
 - **Aldea** reúne familias, oficios, viviendas, campos, rutas y viajes. **Mundo** permite observar animales, intervenir en la vegetación y controlar la luz. **Vista** incluye seguimiento, ayuda y rendimiento. Los dos botones finales controlan pausa y velocidad.
 - En **Partida → Cargar, copiar o crear** puedes volver a otro mundo o crear uno desde cero. Arrastra con el botón izquierdo o central para mover la cámara y con el derecho para girar. Usa la rueda para acercarte o alejarte.
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
@@ -134,7 +144,7 @@ Pulsa **L** para abrir Familias. Selecciona una persona y haz clic en sus padres
 
 Después de terminar los dos refugios, los seis habitantes buscan una llanura fértil, preparan el suelo y cultivan trigo y cebada. Construyen el granero para guardar la cosecha, un almacén para la madera y la piedra y una casa comunal con tres plazas de descanso. La expansión depende del terreno, las entregas y el consumo.
 
-- Pulsa **G** dos veces desde ×1 para observar la simulación a ×4. Con la semilla inicial 31415 y los ajustes predeterminados, la primera entrega de grano tarda unos 43 segundos a esa velocidad y el primer nacimiento llega hacia el minuto y 47 segundos.
+- Pulsa **G** tres veces desde ×1 para observar la simulación a ×4. Con la semilla inicial 31415 y los ajustes predeterminados, la primera entrega de grano tarda unos 43 segundos a esa velocidad y el primer nacimiento llega hacia el minuto y 47 segundos.
 - **B** encuadra la aldea y **J** recorre los campos. También puedes hacer clic en el terreno o en las filas del panel lateral para consultar las existencias, la fertilidad y el avance del trabajo.
 - **M** y luego **5** muestra el suelo alrededor de los cultivos. Los campos maduros aparecen en dorado. Pasa el cursor por una parcela para leer su estado.
 
@@ -168,7 +178,7 @@ Cada mundo mantiene un guardado manual, uno automático y un respaldo anterior p
 
 ## Probar el ecosistema
 
-Pulsa **F2** para ver el valle y la bolsa. Selecciona un manzano con fruta roja y pulsa **F** para recogerla. Cada manzana recogida da una semilla. También tienes seis semillas al empezar. Con **P**, elige suelo libre y húmedo y haz clic cuando el círculo sea verde. Sigue el progreso del árbol en la ficha inferior. Con **G** puedes acelerar la simulación hasta ×4. Los animales pueden reservar y comer fruta antes de que la recojas.
+Pulsa **F2** para ver el valle y la bolsa. Selecciona un manzano con fruta roja y pulsa **F** para recogerla. Cada manzana recogida da una semilla. También tienes seis semillas al empezar. Con **P**, elige suelo libre y húmedo y haz clic cuando el círculo sea verde. Sigue el progreso del árbol en la ficha inferior. Con **G** puedes acelerar la simulación hasta ×5. Los animales pueden reservar y comer fruta antes de que la recojas.
 
 Al seleccionar un árbol joven o adulto, **X** lo tala y añade madera a la bolsa. En una roca suelta, **X** extrae piedra. También puedes pulsar los botones de la ficha. Elige un animal con **Tab** para observar su recorrido y sus necesidades.
 
@@ -185,6 +195,7 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | Rueda | Acercar y alejar con el puntero como referencia |
 | Z / F12 | Consultar la cultura local / abrir una copia del ejemplo de culturas |
 | Clic izquierdo en animal o Tab | Seguir un animal o recorrerlos |
+| Barra inversa | Crear una copia del ejemplo territorial |
 | K | Consultar reinos, gobernantes, diplomacia y crónica |
 | F7 | Guardar y crear una copia independiente del ejemplo de reinos |
 | M | Consultar las nueve capas del atlas en mundos regionales |
@@ -208,7 +219,7 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | Clic en árbol o roca | Inspeccionar y mostrar acciones |
 | F / X | Recoger fruta / talar o extraer piedra |
 | P y clic | Sembrar un manzano. Esc cancela la siembra. |
-| G | Cambiar la velocidad del ecosistema entre ×1, ×2 y ×4 |
+| G | Cambiar la velocidad del ecosistema entre ×1, ×2, ×3, ×4 y ×5 |
 | Esc / H | Soltar seguimiento / regresar a la vista de inicio |
 | T | Ocultar árboles cercanos al centro de la vista |
 | N / C | Alternar día y noche / activar o detener el ciclo solar de unos 80 segundos |

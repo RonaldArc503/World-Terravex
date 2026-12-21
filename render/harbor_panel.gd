@@ -56,7 +56,7 @@ func _chart(g,t:Town,o:Vector2):
 		var c:Vector2i=local.site.water
 		var pt:=o+Vector2(6+roundf((c.y+w.limit)*scale),39+roundf((c.x-w.origin)*.85))
 		g.draw_rect(Rect2(pt-Vector2.ONE*3,Vector2.ONE*7),g.INK)
-		g.draw_rect(Rect2(pt-Vector2.ONE*2,Vector2.ONE*5),Network.Realms.tint(local.number))
+		g.draw_rect(Rect2(pt-Vector2.ONE*2,Vector2.ONE*5),local.culture.livery)
 	if h.built==h.LABOR:
 		var p:=h.sample(t,h.fraction())
 		var at:=o+Vector2(6+roundf((p.z+w.limit)*scale),39+roundf((p.x-w.origin)*.85))
@@ -97,7 +97,7 @@ func draw(g):
 		_button(g,i,Rect2(o+Vector2(left+(i-start)*width,34),Vector2(width-2,23)),Network.Realms.place_name(i),i==t.number)
 	var at:=o+Vector2(10,65)
 	g.draw_rect(Rect2(at,Vector2(222,74)),Color("203d38"))
-	var tint:Color=Network.Realms.tint(t.number)
+	var tint:Color=t.culture.livery
 	for y in 11:
 		g.draw_rect(Rect2(at+Vector2(10,7+2*y),Vector2(2*y+1,2)),g.TEXT if y%4 else tint)
 		if y>2: g.draw_rect(Rect2(at+Vector2(35-y,7+2*y),Vector2(y,2)),tint)

@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Territorios en la fase 16.1
+
+`region.territory`, versión 1, conserva la influencia y aldea de cada celda, los focos de ocupación de cada administración, las extracciones de piedra agrupadas, los colores de origen, el orden de actualizaciones pendientes, la superficie de referencia y la tendencia anual. Las capitales y la reputación siguen en `region.realms`. Al recuperar una partida, el juego deriva los contactos disputados de esas relaciones y de la propiedad local.
+
+El guardado incluye la visibilidad del color, fronteras y nombres, la posición consultada, la aldea seleccionada y las cinco velocidades. Los mundos regionales anteriores calculan una primera distribución al abrirse. El bloque nuevo se incorpora al avanzar la simulación o fundar una aldea. **Partida → Ejemplo territorial** crea una copia independiente en pausa.
+
+[Pruebas de continuidad](pruebas/territorios/influencia.txt) · [Partidas anteriores](pruebas/territorios/partidas.txt) · [Reinicio en Windows](pruebas/territorios/reinicio.txt)
+
 ## Caminos y murallas en la fase 16
 
 El bloque opcional `region.walls`, versión 1, aparece al iniciar la primera obra pública. Por aldea guarda tramos, ubicación y orientación de cada puerta, longitud de ambos lados, materiales según la etapa, daños, encargo, trabajador, alarma y recuentos de asedios, brechas y reparaciones. Los pasos de trabajo pendientes se conservan en el habitante. Las partidas anteriores empiezan sin obras públicas y mantienen sus rutas.
@@ -91,7 +99,7 @@ Las partidas regionales de la fase de oficios conservan la aldea existente como 
 
 [Dos puntos de guardado](pruebas/guardado/partidas.png) · [Confirmar una carga](pruebas/guardado/confirmar.png) · [Nueva partida](pruebas/guardado/nueva.png)
 
-El guardado automático se activa cada 60 segundos de juego activo, independientemente de la velocidad ×1, ×2 o ×4. También se realiza al cambiar a otro mundo y al cerrar normalmente la ventana. Al interrumpir el proceso desde el administrador de tareas, detenerlo desde el editor o perder la alimentación, solo se podrá recuperar el último guardado completado. Las ejecuciones con `--benchmark` o `--capture` quedan fuera de las partidas.
+El guardado automático se activa cada 60 segundos de juego activo, a cualquier velocidad de ×1 a ×5. También se realiza al cambiar a otro mundo y al cerrar normalmente la ventana. Al interrumpir el proceso desde el administrador de tareas, detenerlo desde el editor o perder la alimentación, solo se podrá recuperar el último guardado completado. Las ejecuciones con `--benchmark` o `--capture` quedan fuera de las partidas.
 
 ## Archivos y recuperación
 

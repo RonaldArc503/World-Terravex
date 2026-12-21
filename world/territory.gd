@@ -1,50 +1,294 @@
 extends RefCounted
-const Network=preload("res://simulation/routes.gd")
-const LIMIT:=360
-const DIRECTIONS:=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN,
-	Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(1,1)]
+# A positive label stores remaining influence, village (one-based) and
+# originating land use. The crown is resolved separately, so secession
+# preserves administrative land, even where two provinces share a colour.
+const Use=preload("res://world/occupation.gd")
+const Rules=preload("res://simulation/realms.gd")
+const Trails=preload("res://world/trails.gd")
+const CHUNK:=16
+const BUDGET:=176
+const INTERVAL:=72
+var field:=PackedInt32Array()
+var sources:Array[Dictionary]=[]
+var seeds:Dictionary[int,int]={}
+var sizes:=PackedInt32Array()
+var previous:=PackedInt32Array()
+var trend:=PackedInt32Array()
+var crowns:=PackedInt32Array()
+var colors:=PackedColorArray()
+var pending:=PackedInt32Array()
+var cursor:=0
+var marked:=PackedByteArray()
+var costs:=PackedByteArray()
+var paved_count:=0
+var steps:=PackedInt32Array()
+var dirty:Dictionary[Vector2i,bool]={}
+var occupied:Dictionary[int,bool]={}
+var edges:Dictionary[int,bool]={}
+var active:=false
+var n:Trails
+var width:int
+var updates:=0
 
-# Multi-source propagation in integer cost buckets. The atlas is paused, so
-# the result can be discarded on close. Never change pathfinding or occupancy.
-static func survey(network:Network) -> PackedInt32Array:
-	var owner:=PackedInt32Array()
-	if network.towns.is_empty(): return owner
-	var nav:=network.towns[0].nav
-	var basin:=network.towns[0].eco.map
-	var power:=PackedInt32Array()
-	var buckets:Array[Array]=[]
-	for n in LIMIT+1: buckets.append([])
-	owner.resize(nav.area.get_area())
-	owner.fill(-1)
-	power.resize(owner.size())
-	var realms:=network.realms
-	for i in realms.seats.size():
-		var t:=network.towns[i]
-		if t.living.is_empty(): continue
-		var strength:=mini(LIMIT,3*(24+2*t.living.size()+3*t.completed+(8 if realms.joined(i) else 0)))
-		var index:=nav.index(t.site.store)
-		power[index]=strength
-		owner[index]=i
-		buckets[strength].append(t.site.store)
-	for strength in range(LIMIT,0,-1):
-		for cell:Vector2i in buckets[strength]:
-			var src:=nav.index(cell)
-			if strength!=power[src]: continue
-			for dir:Vector2i in DIRECTIONS:
-				var c:=cell+dir
-				if not nav.area.has_point(c): continue
-				var dst:=nav.index(c)
-				if nav.costs[dst]<=0. or (nav.bank[src]!=nav.bank[dst] and nav.bank[src]!=0 and nav.bank[dst]!=0): continue
-				var diagonal:=dir.x!=0 and dir.y!=0
-				if diagonal:
-					var side_x:=nav.index(Vector2i(c.x,cell.y))
-					var side_y:=nav.index(Vector2i(cell.x,c.y))
-					if nav.costs[side_x]<=0. or nav.costs[side_y]<=0.: continue
-				if power[dst]>=strength-5: continue
-				var terrain:=nav.grade_at[dst]*16.+basin.forest[basin.index(c.x,c.y)]*9.
-				var energy:=strength-(7 if diagonal else 5)-roundi(terrain)
-				if energy<=power[dst]: continue
-				power[dst]=energy
-				owner[dst]=owner[src]
-				buckets[energy].append(c)
-	return owner
+static func survey(net) -> PackedInt32Array:
+	var grid=net.territory
+	var result:=PackedInt32Array()
+	result.resize(grid.field.size())
+	result.fill(-1)
+	for k:int in grid.occupied: result[k]=grid.owner(k)
+	return result
+
+func owner(k:int) -> int:
+	return ((field[k]&65535)>>3)-1
+
+func cell(k:int) -> Vector2i:
+	return n.area.position+Vector2i(k%width,k/width)
+
+func at(c:Vector2i) -> int:
+	return owner(n.index(c)) if n and n.area.has_point(c) else -1
+
+func strength(c:Vector2i) -> int:
+	return field[n.index(c)]>>16 if at(c)>=0 else 0
+
+func zone(c:Vector2i) -> int:
+	if at(c)<0: return -1
+	var k:=n.index(c)
+	for d in [1,-1,width,-width]:
+		var other:=owner(k+d)
+		if other<0 or crowns[other]!=crowns[owner(k)]: return Use.BORDER
+	return Use.OUTSKIRTS if (field[k]>>16)<24 else field[k]&7
+
+func contested(k:int,net) -> bool:
+	if not edges.has(k): return false
+	var id:=owner(k)
+	for d in [1,-1,width,-width]:
+		var j:=owner(k+d)
+		if j<0 or crowns[j]==crowns[id]: continue
+		if net.campaign.hostile(net.realms,id,j) or net.campaign.hostile(net.realms,crowns[id],crowns[j]): return true
+	return false
+
+func _allocate(net):
+	n=net.towns[0].nav
+	width=n.area.size.x
+	var count:=n.area.get_area()
+	field.resize(count)
+	marked.resize(count)
+	costs.resize(count)
+	steps=PackedInt32Array([-1,1,-width,width,-width-1,-width+1,width-1,width+1])
+	paved_count=n.paved.size()
+
+func _enqueue(k:int):
+	if marked[k]!=0 or n.bank[k]==0 or n.costs[k]<=0.: return
+	marked[k]=1
+	pending.append(k)
+
+func _touch(k:int):
+	dirty[Vector2i(k%width,k/width)/CHUNK]=true
+
+func _edge(k:int):
+	if field[k]>0:
+		var id:=owner(k)
+		for d in [1,-1,width,-width]:
+			if field[k+d]>0 and owner(k+d)!=id:
+				edges[k]=true
+				return
+	edges.erase(k)
+
+func _write(k:int,code:int):
+	var old:=owner(k)
+	field[k]=code
+	var id:=owner(k)
+	if old==id: return
+	if old>=0: sizes[old]-=1
+	if id>=0:
+		sizes[id]+=1
+		occupied[k]=true
+	else: occupied.erase(k)
+	_touch(k)
+	_edge(k)
+	for d in [1,-1,width,-width]: _edge(k+d)
+
+# Asynchronous relaxation. A changed anchor only wakes its neighbours if
+# its winning label changes. Positive edge costs also drain abandoned land.
+func _process(net,budget:int):
+	var basin=net.towns[0].eco.map
+	var stop:=cursor+budget
+	while cursor<pending.size() and cursor<stop:
+		var k:=pending[cursor]
+		cursor+=1
+		marked[k]=0
+		var best:int=seeds.get(k,0)
+		if not costs[k]:
+			var pos:=cell(k)
+			var forest:float=basin.forest[basin.index(pos.x,pos.y)]
+			costs[k]=4 if n.paved.has(pos) else 5+roundi(n.grade_at[k]*12.+forest*7.)
+		var toll:int=costs[k]
+		for j in 8:
+			var v:=k+steps[j]
+			if field[v]<=best or n.bank[v]!=n.bank[k]: continue
+			if j>=4:
+				var dx:=1 if j%2 else -1
+				if n.costs[k+dx]<=0. or n.costs[v-dx]<=0.: continue
+			var turn:=toll if j<4 else (toll*14+5)/10
+			best=maxi(best,field[v]-(turn<<16) if (field[v]>>16)>turn else 0)
+		if best==field[k]: continue
+		_write(k,best)
+		for d in steps: _enqueue(k+d)
+	updates+=cursor-(stop-budget)
+	if cursor>=pending.size() or cursor>4096:
+		pending=pending.slice(cursor)
+		cursor=0
+
+func _reseed(k:int):
+	var strongest:=0
+	for sites in sources: strongest=maxi(strongest,sites.get(k,0))
+	if strongest>0: seeds[k]=strongest
+	else: seeds.erase(k)
+	_enqueue(k)
+
+func _inspect(net,i:int,first:bool):
+	var next:=Use.survey(net.towns[i],net)
+	var current:=sources[i]
+	if current==next: return
+	for k:int in current.keys():
+		if not next.has(k): next[k]=0
+	for k:int in next:
+		var value:int=next[k]
+		var prior:int=current.get(k,0)
+		if value==prior: continue
+		if not first:
+			var power:=clampi(value>>16,(prior>>16)-5,(prior>>16)+10)
+			value=(power<<16)|((value if value else prior)&65535) if power else 0
+		if value: current[k]=value
+		else: current.erase(k)
+		_reseed(k)
+
+# Keep the historic four colours. Later founders select a permanent hue
+# with the greatest contrast to nearby seats, even if those seats secede.
+func _choose_color(net,id:int) -> Color:
+	if id<Rules.NAMES.size(): return Rules.tint(id)
+	var best:=-1.
+	var chosen:=Rules.tint(id)
+	var site:Vector2i=net.towns[id].site.store
+	for candidate in range(4,32):
+		var swatch:=Rules.tint(candidate)
+		var score:=INF
+		for j in id:
+			var other:=colors[j]
+			var d:=Vector3(swatch.r-other.r,swatch.g-other.g,swatch.b-other.b)
+			var distance:=site.distance_to(net.towns[j].site.store)
+			score=minf(score,d.length_squared()*(1.+distance/55.))
+		if score>best:
+			best=score
+			chosen=swatch
+	return chosen
+
+func _politics(net):
+	var changed:={}
+	for i in crowns.size():
+		var cap:int=net.realms.seats[i].capital
+		if crowns[i]!=cap:
+			crowns[i]=cap
+			changed[i]=true
+			net.towns[i].culture.livery=colors[cap]
+	if not changed.is_empty():
+		for k:int in occupied:
+			if changed.has(owner(k)): _touch(k)
+
+func found(net):
+	if not n: _allocate(net)
+	while sources.size()<net.realms.seats.size():
+		var i:=sources.size()
+		colors.append(_choose_color(net,i))
+		crowns.append(-1)
+		sources.append({})
+		sizes.append(0)
+		previous.append(0)
+		trend.append(0)
+		_inspect(net,i,true)
+	_politics(net)
+
+func start(net):
+	if net.realms.seats.is_empty(): return
+	found(net)
+	_process(net,2147483647)
+	previous=sizes.duplicate()
+
+func advance(net):
+	active=true
+	if crowns.size()!=net.realms.seats.size(): found(net)
+	else: _politics(net)
+	var tick:int=net.towns[0].tick
+	if n.paved.size()!=paved_count:
+		paved_count=n.paved.size()
+		for c:Vector2i in n.paved:
+			var k:=n.index(c)
+			if costs[k]!=4:
+				costs[k]=4
+				_enqueue(k)
+	for i in sources.size():
+		if (tick+i*17)%INTERVAL==0: _inspect(net,i,false)
+	if cursor<pending.size(): _process(net,BUDGET)
+	if tick%360==0:
+		for i in sizes.size():
+			trend[i]=sizes[i]-previous[i]
+			previous[i]=sizes[i]
+
+# Caches (edge contacts, costs, dirty tiles) are derived from these data.
+# The exact queue order is part of the world, including halfway through a wave.
+func capture(net) -> Dictionary:
+	var mines:=[]
+	for i in sources.size():
+		mines.append(net.towns[i].quarries.duplicate())
+	return {"version":1,"field":field.duplicate(),"seeds":sources.duplicate(true),
+		"queue":pending.slice(cursor),"previous":previous.duplicate(),"trend":trend.duplicate(),
+		"mines":mines,"colors":colors.duplicate()}
+
+func _valid(k:int,value:int,count:int) -> bool:
+	if k<0 or k>=field.size() or n.bank[k]==0 or n.costs[k]<=0.: return false
+	var id:=((value&65535)>>3)-1
+	return id>=0 and id<count and (value&7)<=Use.OUTSKIRTS and (value>>16)>0 and (value>>16)<=128
+
+func restore(net,data) -> bool:
+	if not data is Dictionary or data.get("version")!=1: return false
+	if not data.get("field") is PackedInt32Array or not data.get("queue") is PackedInt32Array: return false
+	if not data.get("seeds") is Array or not data.get("mines") is Array or not data.get("colors") is PackedColorArray: return false
+	if not data.get("previous") is PackedInt32Array or not data.get("trend") is PackedInt32Array: return false
+	_allocate(net)
+	var count:int=net.realms.seats.size()
+	for key in ["seeds","mines","previous","trend","colors"]:
+		if data[key].size()!=count: return false
+	if data.field.size()!=field.size() or data.queue.size()>field.size(): return false
+	for i in count:
+		if not data.seeds[i] is Dictionary or not data.mines[i] is Dictionary: return false
+		if data.colors[i]!=_choose_color(net,i): return false
+		colors.append(data.colors[i])
+		if data.previous[i]<0 or data.previous[i]>field.size() or absi(data.trend[i])>field.size(): return false
+		for k in data.seeds[i]:
+			var value=data.seeds[i][k]
+			if not k is int or not value is int or not _valid(k,value,count) or ((value&65535)>>3)-1!=i: return false
+			seeds[k]=maxi(seeds.get(k,0),value)
+		sources.append(data.seeds[i].duplicate())
+		for c in data.mines[i]:
+			var use=data.mines[i][c]
+			if not c is Vector2i or not use is Vector2i or not n.area.has_point(c): return false
+			if use.x<1 or use.x>3 or use.y<0 or use.y>net.towns[0].tick: return false
+			net.towns[i].quarries[c]=use
+		crowns.append(-1)
+		sizes.append(0)
+	previous=data.previous.duplicate()
+	trend=data.trend.duplicate()
+	for k in field.size():
+		var code:int=data.field[k]
+		if code==0: continue
+		if not _valid(k,code,count): return false
+		field[k]=code
+		occupied[k]=true
+		sizes[owner(k)]+=1
+	for k in data.queue:
+		if k<0 or k>=field.size() or marked[k]!=0 or n.bank[k]==0 or n.costs[k]<=0.: return false
+		_enqueue(k)
+	for k:int in occupied: _edge(k)
+	_politics(net)
+	active=true
+	return true

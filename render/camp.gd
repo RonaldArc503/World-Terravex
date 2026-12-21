@@ -22,6 +22,7 @@ var walls:Array[MeshInstance3D]=[]
 var grilles:Array[MeshInstance3D]=[]
 var stages:Array[int]=[]
 var road_count:=0
+var livery:=Color.TRANSPARENT
 var battle:=preload("res://render/battle.gd").new()
 var bridge:MeshInstance3D
 var dock:MeshInstance3D
@@ -30,6 +31,12 @@ var vessel:Boat
 var hearth:MeshInstance3D
 var statue:MeshInstance3D
 var far:=false
+# Retain one set of detailed meshes while the player surveys the kingdom.
+# Only buildings that changed during the survey need to be built again.
+var detail_meshes:Dictionary[MeshInstance3D,Mesh]={}
+var detail_huts:Array[Vector3i]=[]
+var detail_gates:Array[int]=[]
+var detail_mill:=-1
 var plots:Array[MeshInstance3D]=[]
 var growth:Array[int]=[]
 var crops:Array[MultiMesh]=[]
@@ -93,6 +100,9 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 	basket.visible=not far
 	path_tex.update(paths)
 	sync(0.,Vector3.RIGHT)
+	# The initial layout has no campaign roster. Apply equipment on the
+	# first full sync even when the player loads a paused battle.
+	last_tick=-1
 
 func _population():
 	for id in figures.keys():
@@ -117,6 +127,18 @@ func set_far(value:bool):
 	far=value
 	last_tick=-1
 	if town==null: return
+	if far:
+		detail_huts=signatures.duplicate()
+		detail_gates=stages.duplicate()
+		detail_mill=mill_state
+		for obj in meshes+walls+grilles+workshops: detail_meshes[obj]=obj.mesh
+		if sails: detail_meshes[sails]=sails.mesh
+	elif not detail_meshes.is_empty():
+		for obj in detail_meshes: obj.mesh=detail_meshes[obj]
+		for i in detail_huts.size(): signatures[i]=detail_huts[i]
+		for i in detail_gates.size(): stages[i]=detail_gates[i]
+		mill_state=detail_mill
+		detail_meshes.clear()
 	if town.number==0 and far:
 		for figure in figures.values(): figure.visible=false
 	for plot in plots: plot.get_child(0).visible=not far
@@ -304,8 +326,18 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier))
 	_workshops()
 	if sails and not far: sails.rotation.z=fposmod((town.tick+blend)*.063,TAU)
-	if last_tick==town.tick: return
+	if last_tick==town.tick and livery==town.culture.livery: return
 	last_tick=town.tick
+	if livery!=town.culture.livery:
+		livery=town.culture.livery
+		detail_meshes.clear()
+		signatures.fill(Vector3i(-1,-1,-1))
+		stages.fill(-1)
+		for tower in towers: tower.mesh=works.tower(town)
+		if yard: yard.mesh=works.yard(town)
+		if dock: dock.mesh=civic.pier(town)
+		if statue: statue.mesh=civic.idol(town)
+		if vessel: vessel.reflag(town)
 	_landmarks()
 	_defenses()
 	var drawing_water:=false

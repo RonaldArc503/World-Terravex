@@ -9,6 +9,34 @@ uniform sampler2D canopy:filter_linear,repeat_disable;
 uniform sampler2D trunks:filter_linear,repeat_disable;
 uniform sampler2D footpaths:filter_linear,repeat_disable;
 
+#include "res://render/domain.gdshaderinc"
+uniform bool domain_lines=false;
+
+// Filtered coverage gives a continuous isoline on the actual terrain.
+// Equal-coloured provinces have no internal edge, even at a triple point.
+vec4 province(sampler2D stamp,vec2 uv,float scale){
+	vec2 d=vec2(scale/domain_width,0.);
+	vec4 l=texture(stamp,uv-d);
+	vec4 r=texture(stamp,uv+d);
+	vec4 t=texture(stamp,uv-d.yx);
+	vec4 b=texture(stamp,uv+d.yx);
+	vec4 m=(l+r+t+b)*.25;
+	vec3 ink=m.rgb/max(m.a,.001);
+	float coverage=smoothstep(.42,.58,m.a);
+	float rim=0.;
+	float stroke=0.;
+	if(domain_lines){
+		float coast=1.-smoothstep(.04,.225,abs(m.a-.5));
+		stroke=(1.-smoothstep(.19,.36,abs(m.a-.5)))*.56;
+		float divide=max(length(l.rgb*r.a-r.rgb*l.a),length(t.rgb*b.a-b.rgb*t.a));
+		rim=max(coast,smoothstep(.14,.53,divide));
+		stroke=max(stroke,smoothstep(.055,.17,divide)*.64);
+	}
+	float alpha=domain_fill ? .40*coverage : 0.;
+	vec3 tint=ink*ink*.62+ink*.38;
+	return vec4(mix(tint*alpha*(1.-stroke),tint*.89,rim),mix(max(stroke,alpha),.95,rim));
+}
+
 float hash(vec2 p) {
 	vec3 a=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
 	a+=dot(a,a.yzx+19.19);
@@ -61,6 +89,15 @@ void fragment(){
 	}
 	ao*=1.-min(1.,shadow);
 	ALBEDO=mix(grass,stone,COLOR.g)*sky_shade(wp.xz,world_clock)*mix(.42,1.,ao);
+	if(domain_fill || domain_lines){
+		vec2 uv=(wp.xz+vec2(.5)+(a-.5)*.26)/domain_width+.5;
+		float scale=clamp(length(fwidth(wp.xz))*.98,.56,1.05);
+		vec4 layer=province(domain_now,uv,scale);
+		if(domain_mix<1.) layer=mix(province(domain_before,uv,scale),layer,domain_mix);
+		float light=dot(ALBEDO,vec3(.28,.57,.15));
+		ALBEDO=ALBEDO*(1.-layer.a)+layer.rgb*(.36+light*1.5);
+		EMISSION=layer.rgb*.205;
+	}
 	ROUGHNESS=1.;
 	if(!FRONT_FACING){NORMAL=-NORMAL;}
 }

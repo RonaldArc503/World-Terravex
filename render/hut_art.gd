@@ -129,7 +129,7 @@ func build(h:Town.Hut,world:Basin,id:int,culture:Town.Culture=null) -> ArrayMesh
 	_footings(h,world,minf(1.,amount))
 	if amount>1.: _frame(minf(1.,amount-1.))
 	var style:=culture.style if culture else 0
-	var cloth:Color=culture.COLORS[culture.group] if style>0 else (Color("cb552d") if id==0 else Color("338577"))
+	var cloth:Color=culture.livery.darkened(.25) if style>0 else (Color("cb552d") if id==0 else Color("338577"))
 	if amount>2.: _walls(minf(1.,amount-2.),cloth)
 	if amount>3.: _roof(minf(1.,amount-3.),cloth.darkened(.2) if style==2 else Color.TRANSPARENT)
 	if amount>=4. and style>0:

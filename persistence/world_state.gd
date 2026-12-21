@@ -144,6 +144,7 @@ static func capture(sim:Sim) -> Dictionary:
 					area.walls={"version":1,"villages":[]}
 					for local in r.towns: area.walls.villages.append(_row(local.works,local.works.FIELDS))
 					break
+			if r.territory.active: area.territory=r.territory.capture(r)
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -167,6 +168,8 @@ static func capture_view(game:Node) -> Dictionary:
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
 		"port":game.guide.port_open,"tracking":game.guide.port_open and game.guide.harbor.tracking,
+		"land":game.guide.show_land,"lines":game.guide.show_boundaries,"names":game.guide.show_names,
+		"parcel":game.guide.realm_panel.parcel if game.guide.realm_panel.territorial else null,
 		"forts":game.guide.realms_open and game.guide.realm_panel.forts,
 		"gate":game.guide.realm_panel.gate_index if game.guide.realm_panel.forts else -1,
 		"road":game.guide.realm_panel.road_index if game.guide.realm_panel.forts else -1,
@@ -190,6 +193,11 @@ static func apply_view(game:Node,data:Dictionary):
 	game.guide.port_open=data.get("port",false)
 	game.guide.harbor.tracking=data.get("tracking",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.show_land=data.get("land",false)
+	game.guide.show_boundaries=data.get("lines",false)
+	game.guide.show_names=data.get("names",true)
+	game.guide.realm_panel.territorial=data.get("parcel")!=null
+	if game.guide.realm_panel.territorial: game.guide.realm_panel.parcel=data.parcel
 	game.guide.realm_panel.forts=data.get("forts",false)
 	game.guide.realm_panel.gate_index=data.get("gate",-1)
 	game.guide.realm_panel.road_index=data.get("road",-1)
@@ -237,6 +245,13 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if data.get("tracking",false) and (not data.get("port",false) or sim.routes.towns[id].port.built==0): return false
 	if not data.get("milling",false) is bool or (data.get("milling",false) and not data.get("districts",false)): return false
 	if not data.get("districts",false) is bool: return false
+	for flag in ["land","lines","names"]:
+		if not data.get(flag,false) is bool: return false
+	if data.get("parcel")!=null:
+		if not data.parcel is Vector2i or not sim.nav.area.has_point(data.parcel): return false
+		if id>=sim.routes.realms.seats.size() or not data.get("realms",false): return false
+		for panel in ["military","technology","districts","culture","port"]:
+			if data.get(panel,false): return false
 	if not data.get("forts",false) is bool: return false
 	if data.get("forts",false):
 		if not data.get("districts",false) or data.get("milling",false) or sim.routes.towns.is_empty(): return false
@@ -265,7 +280,7 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not plot is int or plot< -1 or plot>=fields: return false
 	if not c[3] is Vector3 or not c[3].is_finite() or not c[5] is int: return false
 	if c[5]<-1 or c[5]>=sim.animals.size()+people: return false
-	if not g[0] is int or g[0] not in [1,2,4] or not g[3] is int or g[3]<-1 or g[3]>=huts: return false
+	if not g[0] is int or g[0] not in [1,2,3,4,5] or not g[3] is int or g[3]<-1 or g[3]>=huts: return false
 	if g[2] and people==0: return false
 	if c[5]>=sim.animals.size() and not sim.town.people[c[5]-sim.animals.size()].alive: return false
 	if not data.get("families",false) is bool or not data.get("page",0) is int: return false
@@ -369,6 +384,12 @@ static func restore(data:Dictionary) -> Sim:
 			sim.animals[i].kind=data.classic_kinds[i]
 	if data.has("region") and (not sim.town or sim.map.version==1 or not data.region is Dictionary): return null
 	if sim.town and not _restore_towns(sim,data.village,plants,data.get("region",{})): return null
+	if sim.map.version>1 and sim.town:
+		var net:=sim.routes
+		net.territory=Sim.Routes.Territory.new()
+		if data.get("region",{}).has("territory"):
+			if not net.territory.restore(net,data.region.territory): return null
+		else: net.territory.start(net)
 	sim.rng.state=data.fauna_rng
 	e.rng.state=data.forest_rng
 	return sim

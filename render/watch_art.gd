@@ -63,7 +63,7 @@ func well() -> ArrayMesh:
 
 func tower(t:Town) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var color:Color=t.culture.COLORS[maxi(0,t.culture.group)]
+	var color:Color=t.culture.livery.darkened(.18)
 	for i in 4:
 		var a:Vector3=POSTS[i]*.83
 		var b:Vector3=POSTS[(i+1)%4]*.83
@@ -99,7 +99,7 @@ func tower(t:Town) -> ArrayMesh:
 func yard(t:Town) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var origin:=t.point(t.wards.yard)
-	var color:Color=t.culture.COLORS[maxi(0,t.culture.group)]
+	var color:Color=t.culture.livery.darkened(.18)
 	for x in range(-2,3):
 		for z in range(-1,2):
 			var cell:=t.point(t.wards.yard+Vector2i(x,z))-origin

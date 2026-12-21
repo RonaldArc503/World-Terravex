@@ -27,7 +27,7 @@ func _run():
 	check(game.sim.routes.total()==55,"Copia del ejemplo anterior")
 	var previous:=game.saves.active_id
 	var before:=var_to_bytes(States.capture(game.sim))
-	click(game.toolbar.headers[2].get_center())
+	menu(2,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("concejos")
 	check(game.guide.realms_open,"Reinos por clic")
@@ -42,7 +42,7 @@ func _run():
 	game.saves.active_id=game.saves.store.new_id()
 	game.saves.title="Reinos"
 	game.visit_town(sim.routes.realms.seats[0].capital)
-	click(game.toolbar.headers[2].get_center())
+	menu(2,KEY_K)
 	game.zoom=game.target_zoom
 	game._process(0.)
 	await snap("reinos")
@@ -71,7 +71,7 @@ func _run():
 	var monarch:int=game.sim.routes.realms.seats[0].leader
 	click(panel.buttons.monarch.get_center())
 	check(game.follow==game.population+monarch,"Ir desde el concejo a la reina")
-	click(game.toolbar.headers[2].get_center())
+	menu(2,KEY_K)
 	game.zoom=game.target_zoom
 	await process_frame
 	await RenderingServer.frame_post_draw

@@ -17,6 +17,7 @@ uniform vec3 fruit_color:source_color;
 varying flat float fruit_count;
 uniform bool hide_trees=false;
 #include "res://render/sky.gdshaderinc"
+#include "res://render/domain.gdshaderinc"
 varying vec3 shade;
 void vertex(){
 	fruit_count=round(INSTANCE_CUSTOM.r*5.);
@@ -25,7 +26,7 @@ void vertex(){
 	vec3 base=MODEL_MATRIX[3].xyz;
 	if(land_span>0. && textureLod(plots,(base.xz+.5)/land_span+.5,0.).g>.5){base.y-=300.;}
 	if(reverse){ UV.x=1.-UV.x; }
-	shade=sky_shade(base.xz,world_clock);
+	shade=canopy_domain(base.xz,sky_shade(base.xz,world_clock));
 	float w=length(MODEL_MATRIX[0].xyz);
 	float h=length(MODEL_MATRIX[1].xyz);
 	vec3 offset=right*VERTEX.x*w+up*(VERTEX.y+.5)*h;
