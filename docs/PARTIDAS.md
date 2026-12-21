@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Caminos y murallas en la fase 16
+
+El bloque opcional `region.walls`, versión 1, aparece al iniciar la primera obra pública. Por aldea guarda tramos, ubicación y orientación de cada puerta, longitud de ambos lados, materiales según la etapa, daños, encargo, trabajador, alarma y recuentos de asedios, brechas y reparaciones. Los pasos de trabajo pendientes se conservan en el habitante. Las partidas anteriores empiezan sin obras públicas y mantienen sus rutas.
+
+La carga comprueba los enlaces, los obstáculos, la tecnología, las reservas y la posición de los soldados. Reconstruye el pavimento común y el cierre temporal de la entrada. Una obra a medias reserva el tramo una sola vez. Durante la retirada se recupera el recorrido desde el exterior de la puerta. La vista guarda el panel, el enlace y la puerta seleccionados.
+
+**Partida → Asedio de la muralla** abre una partida independiente en pausa. [Continuidad del asedio](pruebas/murallas/fortificaciones.txt) · [Datos inválidos](pruebas/murallas/reglas.txt) · [Nueve partidas anteriores](pruebas/murallas/partidas.txt) · [Reinicio en Windows](pruebas/murallas/reinicio.txt)
+
 ## Aldeas y cumpleaños en la fase 15.1
 
 Los registros de `village.family.members` admiten un dato adicional al final de la fila, el paso del próximo cumpleaños. La edad actual y el paso de nacimiento se conservan. Al reanudar una partida antigua, el primer paso asigna a cada persona viva el tiempo proporcional que le faltaba y adapta su longevidad al intervalo de 84 a 90 años. La conversión conserva el generador aleatorio y el historial de fallecidos. Un guardado antiguo abierto en pausa puede volver a guardarse antes de esta conversión.

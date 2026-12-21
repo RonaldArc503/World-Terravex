@@ -91,7 +91,7 @@ func finish(town,p):
 			if p.cargo==town.WOOD: learn(town,p,WOOD,6)
 		town.MINE:
 			if p.cargo==town.STONE: learn(town,p,STONE,6)
-		town.BUILD: learn(town,p,BUILD,8)
+		town.BUILD,town.ENGINEER: learn(town,p,BUILD,8)
 		town.PLOW,town.SOW,town.WATER,town.REAP: learn(town,p,FARM,5)
 		town.DELIVER: learn(town,p,HAUL,2)
 		town.TAKE_WOOD,town.TAKE_STONE: learn(town,p,HAUL,3)
@@ -101,7 +101,7 @@ func specialty(town,job:int) -> int:
 		town.PICK: return FRUIT
 		town.CHOP: return WOOD
 		town.MINE: return STONE
-		town.BUILD,town.CRAFT: return BUILD
+		town.BUILD,town.CRAFT,town.ENGINEER: return BUILD
 		town.PLOW,town.GET_SEED,town.SOW,town.FILL,town.WATER,town.REAP: return FARM
 		town.DELIVER,town.TAKE_WOOD,town.TAKE_STONE: return HAUL
 	return -1

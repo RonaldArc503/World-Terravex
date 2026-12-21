@@ -14,6 +14,9 @@ var military:=false
 var technology:=false
 var culture:=false
 var districts:=false
+var forts:=false
+var gate_index:=-1
+var road_index:=-1
 var milling:=false
 var workshop_index:=-1
 var well_index:=-1
@@ -27,14 +30,19 @@ func select(g,i:int):
 	var local:=culture
 	var neighborhood:=districts
 	var workshop:=milling
+	var defenses:=forts
 	g.select_town(i)
 	military=keep
 	technology=tech
 	culture=local
 	districts=neighborhood
 	milling=workshop
+	forts=defenses
+	gate_index=-1
+	road_index=-1
 	workshop_index=-1
-	if milling: g.get_parent().view_landmark("mill" if not g.town.mill.sites.is_empty() else "village")
+	if forts: visit_fort(g)
+	elif milling: g.get_parent().view_landmark("mill" if not g.town.mill.sites.is_empty() else "village")
 	elif districts: g.get_parent().view_landmark("yard" if g.town.wards.yard!=Town.Site.NONE else "village")
 	if local: g.get_parent().view_landmark("village")
 	g.routes_open=true
@@ -54,6 +62,16 @@ func click(g,pos:Vector2):
 		match action:
 			"districts": game.command(KEY_8)
 			"milling": game.open_mills()
+			"forts": game.open_forts()
+			"road":
+				var choices:=_links(g)
+				if not choices.is_empty():
+					road_index=choices[(choices.find(road_index)+1)%choices.size()]
+					game.view_landmark("road")
+			"work": game.view_landmark("work")
+			"gate0","gate1","gate2":
+				gate_index=int(action.right(1))
+				game.view_landmark("gate")
 			"mill","oven","silo":
 				game.view_landmark(action)
 				g.queue_redraw()
@@ -66,6 +84,7 @@ func click(g,pos:Vector2):
 				if (culture or districts) and action!="culture": game._frame_routes()
 				districts=false
 				milling=false
+				forts=false
 				culture=action=="culture"
 				if culture: game.view_landmark("village")
 				military=action=="military"
@@ -114,7 +133,7 @@ func map(g):
 	var net=g.sim.routes
 	if net.mode==net.WAR and net.leg!=net.GATHER:
 		var points:=PackedVector2Array()
-		for step in net.roads[net.road(net.origin,net.dest)]:
+		for step in net.war_path():
 			points.append(g.camera.unproject_position(g.town.point(Vector2i(step))+Vector3.UP*.2))
 		g.draw_polyline(points,g.INK,4.)
 		g.draw_polyline(points,Color("ef8158"),2.)
@@ -159,6 +178,9 @@ func draw(g):
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
 	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.demonym(i),g.town.living.size()],g.DIM,11)
+	if forts:
+		_forts(g,o)
+		return
 	if milling:
 		_milling(g,o)
 		return
@@ -274,6 +296,83 @@ func _milling(g,o:Vector2):
 	_button(g,"districts",Rect2(o+Vector2(10,370),Vector2(111,26)),"Barrios y defensa")
 	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
 
+func _links(g) -> Array[int]:
+	var result:Array[int]=[]
+	var net=g.sim.routes
+	for e in net.links.size():
+		var pair:Vector2i=net.links[e]
+		if g.town.number==pair.x or g.town.number==pair.y: result.append(e)
+	return result
+
+func visit_fort(g):
+	var w=g.town.works
+	var game=g.get_parent()
+	if gate_index<0 and not w.gates.is_empty(): gate_index=maxi(0,w.alarm)
+	if gate_index>=0: game.view_landmark("gate")
+	elif w.job!=w.IDLE: game.view_landmark("work")
+	else:
+		var links:=_links(g)
+		if links.is_empty(): game.view_landmark("village")
+		else:
+			road_index=links[0]
+			game.view_landmark("road")
+
+func _forts(g,o:Vector2):
+	var net=g.sim.routes
+	var t:Town=g.town
+	var w:=t.works
+	var links:=_links(g)
+	g.draw_line(o+Vector2(10,102),o+Vector2(232,102),g.LINE)
+	g._text(o+Vector2(10,120),"Caminos y murallas",g.GOLD,13)
+	if not links.is_empty():
+		var e:=road_index if road_index in links else links[0]
+		var pair:Vector2i=net.links[e]
+		var total:=w.blocks(net.roads[e])
+		var finished:=0
+		for j in total:
+			if t.nav.built.get(Vector2i(e,j),false): finished+=1
+		var other:=Realms.place_name(pair.x+pair.y-t.number)
+		_button(g,"road",Rect2(o+Vector2(10,128),Vector2(222,23)),"Hacia "+other+"   ›")
+		g._text(o+Vector2(156,143),"%d/%d tramos"%[finished,total],g.LEAF,10)
+		g._bar(o+Vector2(10,155),222,float(finished)/total,g.GOLD)
+		g._text(o+Vector2(10,174),("%d caminos" %links.size() if links.size()>1 else "1 camino")+"   ·   Velocidad +25 %",g.DIM,10)
+	else:
+		g._text(o+Vector2(10,145),"Sin conexión terrestre",g.TEXT,11)
+		g._text(o+Vector2(10,165),"Hace falta otra plaza accesible.",g.DIM,10)
+	g._text(o+Vector2(10,196),"Puertas",g.GOLD,12)
+	g._text(o+Vector2(120,195),"1 torre de vigía" if t.wards.towers.size()==1 else "%d torres de vigía"%t.wards.towers.size(),g.DIM,10)
+	for i in w.gates.size():
+		var gate:=w.gates[i]
+		var title:String=["En obra","Empalizada","Muralla"][gate.level]
+		var status:="Abierta"
+		if gate.level==0: status="Cimientos"
+		elif gate.damaged: status="Dañada"
+		elif w.alarm==i and net.leg==net.OUT: status="Cerrada"
+		var pt:=o+Vector2(10,203+i*26)
+		_button(g,"gate"+str(i),Rect2(pt,Vector2(222,23)),str(i+1)+"   "+title+"   ›",i==gate_index)
+		g._text(pt+Vector2(125,15),"%d m"%(gate.left+gate.right+1),g.DIM,10)
+		g._text(pt+Vector2(164,15),status,g.LEAF if status=="Abierta" else g.GOLD,10)
+	if w.gates.is_empty():
+		g._text(o+Vector2(10,219),"Todavía sin murallas",g.TEXT,11)
+		g._text(o+Vector2(10,238),"Requieren patio de armas, ensamblaje",g.DIM,10)
+		g._text(o+Vector2(10,253),"y un acceso con suelo libre.",g.DIM,10)
+	g.draw_line(o+Vector2(10,284),o+Vector2(232,284),g.LINE)
+	if w.job!=w.IDLE:
+		_button(g,"work",Rect2(o+Vector2(10,291),Vector2(222,23)),w.NAME[w.job]+"   ›")
+		var label:="En espera"
+		if w.worker>=0:
+			var p:=t.people[w.worker]
+			label=p.first_name
+			g._bar(o+Vector2(10,317),222,1.-float(p.remaining)/w.LABOR[w.job],g.LEAF)
+		g._text(o+Vector2(164,306),label,g.GOLD,10)
+	elif w.alarm>=0 and net.leg==net.OUT:
+		g._text(o+Vector2(10,307),"Alerta   ·   %d defensores convocados"%net.campaign.defenders.size(),Color("ffac80"),11)
+	else: g._text(o+Vector2(10,307),"Sin obras en curso",g.DIM,11)
+	g._text(o+Vector2(10,339),"%d %s    ·    %d %s"%[w.sieges,"asedio" if w.sieges==1 else "asedios",w.breaches,"brecha" if w.breaches==1 else "brechas"],g.TEXT,11)
+	g._text(o+Vector2(10,357),"%d %s    ·    %d %s"%[w.repairs,"reparación" if w.repairs==1 else "reparaciones",w.sections.size(),"tramo propio" if w.sections.size()==1 else "tramos propios"],g.DIM,10)
+	_button(g,"districts",Rect2(o+Vector2(10,370),Vector2(111,26)),"Barrios y defensa")
+	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
+
 func _districts(g,o:Vector2):
 	var t:Town=g.town
 	var w:=t.wards
@@ -317,7 +416,7 @@ func _districts(g,o:Vector2):
 	elif not tech.known(tech.DRILL): next="Formaciones desbloquea las espadas"
 	g._text(o+Vector2(10,343),next,g.LEAF,10)
 	g._text(o+Vector2(10,359),"Corazas %d   ·   En uso %d"%[tech.total(1),tech.armor.size()],g.DIM,10)
-	_button(g,"military",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ejércitos ›")
+	_button(g,"forts",Rect2(o+Vector2(10,370),Vector2(110,26)),"Murallas ›")
 	_button(g,"milling",Rect2(o+Vector2(124,370),Vector2(108,26)),"Molino y pan ›")
 
 func _culture(g,o:Vector2):

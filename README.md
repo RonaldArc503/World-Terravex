@@ -2,6 +2,16 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16 · Caminos y murallas
+
+![Olmeda defiende la entrada del camino de Ámbar](docs/pruebas/murallas/asedio.png)
+
+- En **Partida → Asedio de la muralla**, pulsa **▶** a ×1 para ver a los arqueros en las torres, el combate al pie del muro y la retirada.
+- En **Aldea → Caminos y murallas** puedes visitar cada puerta, seguir al constructor y consultar el avance de los caminos. El pavimento acelera el paso un 25 %. Las líneas de rutas se siguen mostrando solo al abrir su vista.
+- Las aldeas eligen hasta tres accesos para defender. Levantan empalizadas, las refuerzan con piedra y reparan las brechas con sus propias reservas. Las puertas se cierran al acercarse una columna enemiga por el camino protegido.
+
+[Reglas y pruebas de la fase 16](docs/MURALLAS.md) · [Camino](docs/pruebas/murallas/road.png) · [Empalizada](docs/pruebas/murallas/madera.png) · [Reparación](docs/pruebas/murallas/reparacion.png)
+
 ## Fase 15.1 · Aldeas independientes y edad de los habitantes
 
 En **Criaturas → Humano**, apunta lejos de una aldea y comprueba el aviso de fundación. El primer clic en un sitio viable crea una aldea con un habitante y concejo propio. Sigue haciendo clic en la misma zona para sumar vecinos. Puedes hacerlo en pausa.
@@ -88,7 +98,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
@@ -178,6 +188,7 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | K | Consultar reinos, gobernantes, diplomacia y crónica |
 | F7 | Guardar y crear una copia independiente del ejemplo de reinos |
 | M | Consultar las nueve capas del atlas en mundos regionales |
+| Corchete izquierdo / igual | Abrir Caminos y murallas / crear una copia del asedio |
 | Coma / punto | Abrir Molino y panadería / crear una copia del ejemplo de molino |
 | Guion | Abrir una copia de la batalla de arqueros |
 | 8 / 7 | Abrir Barrios y defensa / crear una copia del ejemplo de barrios |

@@ -14,6 +14,7 @@ var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
 var benchmark_culture:=false
+var benchmark_siege:=false
 var benchmark_mills:=false
 var benchmark_districts:=false
 var benchmark_river:=false
@@ -79,6 +80,9 @@ func _ready():
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
+			"--benchmark-siege":
+				benchmark_routes=true
+				benchmark_siege=true
 			"--benchmark-mills":
 				benchmark_routes=true
 				benchmark_mills=true
@@ -151,7 +155,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
+		var example:=Session.Store._read(Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -397,6 +401,16 @@ func view_boat():
 	yaw=.58
 	target_zoom=8.4
 
+func open_forts(index:=-1):
+	show_routes(true)
+	if not guide.realms_open: return
+	var panel:=guide.realm_panel
+	panel.districts=true
+	panel.forts=true
+	panel.gate_index=index
+	panel.visit_fort(guide)
+	guide.queue_redraw()
+
 func open_mills(index:=0):
 	show_routes(true)
 	if not guide.realms_open: return
@@ -415,6 +429,25 @@ func view_landmark(kind:String):
 	target_zoom=18.
 	var at:=t.center()+Vector3.UP
 	match kind:
+		"gate":
+			var gate:=t.works.gates[guide.realm_panel.gate_index]
+			var normal:=Vector3(gate.face.x,0,gate.face.y)
+			var axis:=Vector3(gate.face.y,0,-gate.face.x)
+			yaw=atan2(normal.x,normal.z)+.48
+			at=t.point(gate.cell)+Vector3.UP*1.26+axis*float(gate.right-gate.left)*.38
+			target_zoom=clampf(7.6+(gate.left+gate.right)*.54,13.,19.)
+			if t.works.alarm==guide.realm_panel.gate_index:
+				yaw=atan2(normal.x,normal.z)+.86
+				at=t.point(gate.cell)+Vector3.UP*1.52+normal*1.66
+				target_zoom=15.
+		"road":
+			var path:=sim.routes.roads[guide.realm_panel.road_index]
+			at=t.point(Vector2i(path[path.size()/2]))
+			target_zoom=clampf(path.size()*.55,19.,56.)
+		"work":
+			if t.works.job==t.works.IDLE: return
+			at=t.point(t.works.site)+Vector3.UP*.65
+			target_zoom=10.
 		"mill","oven","silo":
 			var i:=["mill","oven","silo"].find(kind)
 			if i>=t.mill.sites.size(): return
@@ -616,8 +649,11 @@ func command(code:int):
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
 		KEY_0: open_port(guide.town.number if has_camp() else 0)
+		KEY_EQUAL:
+			if saves.enabled: saves.open_siege()
 		KEY_MINUS:
 			if saves.enabled: saves.open_battle()
+		KEY_BRACKETLEFT: open_forts()
 		KEY_COMMA: open_mills()
 		KEY_PERIOD:
 			if saves.enabled: saves.open_mills()
@@ -642,6 +678,7 @@ func command(code:int):
 			if guide.realms_open and (guide.realm_panel.culture or guide.realm_panel.districts):
 				guide.realm_panel.districts=false
 				guide.realm_panel.milling=false
+				guide.realm_panel.forts=false
 				guide.realm_panel.culture=false
 				_frame_routes()
 			elif guide.realms_open and guide.realm_panel.technology:
@@ -730,7 +767,8 @@ func _view(delta:float):
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
-		if benchmark_mills: target_zoom=20.+10.*sin(elapsed*TAU/benchmark)
+		if benchmark_siege: target_zoom=23.+12.*sin(elapsed*TAU/benchmark)
+		elif benchmark_mills: target_zoom=20.+10.*sin(elapsed*TAU/benchmark)
 		elif benchmark_districts: target_zoom=22.+13.*sin(elapsed*TAU/benchmark)
 		elif benchmark_river: target_zoom=12.+4.*sin(elapsed*TAU/benchmark)
 		if benchmark_culture:
@@ -821,6 +859,7 @@ func _sync_visuals(delta:float):
 	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
+	for local in camps: local.gates(sim.routes,blend)
 	camp.battle.sync(camp,sim.routes,_arena() if sim.routes.campaign.battle_at>=0 else Vector3.ZERO,camera.basis.x,blend)
 	if guide.hut_id>=0:
 		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
@@ -864,6 +903,10 @@ func _sync_visuals(delta:float):
 # People share the plaza's navigation cell. Spread each rank only for drawing.
 func _arena() -> Vector3:
 	var t:=sim.routes.towns[sim.routes.dest]
+	if t.works.alarm>=0:
+		var g:=t.works.gates[t.works.alarm]
+		var p:Vector2i=g.cell+g.face*3
+		return Vector3(p.x,map.height(p.x,p.y),p.y)
 	if t.wards.yard!=t.Site.NONE: return t.point(t.wards.yard)+Vector3.BACK*1.6
 	return t.point(t.site.store)
 
@@ -910,8 +953,12 @@ func _measure():
 			report["realms_open"]=guide.realms_open
 			report["port_open"]=guide.port_open
 			report["districts_open"]=guide.realm_panel.districts
+			report["fort_open"]=guide.realm_panel.forts
+			report["paved_cells"]=sim.nav.paved.size()
 			report["mill_open"]=guide.realm_panel.milling
 			for t in sim.routes.towns:
+				report["gates"]=report.get("gates",0)+t.works.gates.size()
+				report["sieges"]=report.get("sieges",0)+t.works.sieges
 				report["mills"]=report.get("mills",0)+int(t.mill.completed>0)
 				report["grain_ground"]=report.get("grain_ground",0)+t.mill.ground
 				report["bread_baked"]=report.get("bread_baked",0)+t.mill.baked

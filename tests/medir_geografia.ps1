@@ -1,4 +1,4 @@
-param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[switch]$Pioneers)
+param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[switch]$Pioneers,[switch]$Walls)
 $ErrorActionPreference="Stop"
 $project=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $project 'build\CuencaDelAmbar.exe'
@@ -11,6 +11,7 @@ if ($Realms) { $out=Join-Path $project 'docs\pruebas\reinos' }
 if ($Wars) { $out=Join-Path $project 'docs\pruebas\guerras' }
 if ($Tech) { $out=Join-Path $project 'docs\pruebas\tecnologia' }
 if ($Culture) { $out=Join-Path $project 'docs\pruebas\culturas' }
+if ($Walls) { $out=Join-Path $project 'docs\pruebas\murallas' }
 if ($Pioneers) { $out=Join-Path $project 'docs\pruebas\pioneros' }
 if ($Mills) { $out=Join-Path $project 'docs\pruebas\molinos' }
 if ($Districts) { $out=Join-Path $project 'docs\pruebas\barrios' }
@@ -24,6 +25,7 @@ try {
     foreach ($seed in $Seeds) {
         $extra=if ($seed -eq 414) { @('--size=240','--rivers=2','--lakes=2','--mountains=15') } else { @() }
         $arguments=@('--',"--benchmark=$Seconds","--seed=$seed","--count=60")+$extra
+        if ($Walls) { $arguments+='--benchmark-siege' }
         if ($Mills -or $Pioneers) { $arguments+='--benchmark-mills' }
         if ($Districts) { $arguments+='--benchmark-districts' }
         if ($River) {

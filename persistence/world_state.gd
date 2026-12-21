@@ -139,6 +139,11 @@ static func capture(sim:Sim) -> Dictionary:
 			for t in r.towns: area.districts.villages.append([_row(t.wards,t.wards.FIELDS),_row(t.tech,t.tech.EXTRA)])
 			area.milling={"version":1,"villages":[]}
 			for t in r.towns: area.milling.villages.append([_row(t.mill,t.mill.FIELDS),_row(t.mill.survey,SURVEY)])
+			for t in r.towns:
+				if t.works.started():
+					area.walls={"version":1,"villages":[]}
+					for local in r.towns: area.walls.villages.append(_row(local.works,local.works.FIELDS))
+					break
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -162,6 +167,9 @@ static func capture_view(game:Node) -> Dictionary:
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
 		"port":game.guide.port_open,"tracking":game.guide.port_open and game.guide.harbor.tracking,
+		"forts":game.guide.realms_open and game.guide.realm_panel.forts,
+		"gate":game.guide.realm_panel.gate_index if game.guide.realm_panel.forts else -1,
+		"road":game.guide.realm_panel.road_index if game.guide.realm_panel.forts else -1,
 		"workshop":game.guide.realm_panel.workshop_index if game.guide.realm_panel.milling else -1,
 		"milling":game.guide.realms_open and game.guide.realm_panel.milling,
 		"districts":game.guide.realms_open and game.guide.realm_panel.districts,
@@ -182,6 +190,9 @@ static func apply_view(game:Node,data:Dictionary):
 	game.guide.port_open=data.get("port",false)
 	game.guide.harbor.tracking=data.get("tracking",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.forts=data.get("forts",false)
+	game.guide.realm_panel.gate_index=data.get("gate",-1)
+	game.guide.realm_panel.road_index=data.get("road",-1)
 	game.guide.realm_panel.workshop_index=data.get("workshop",-1)
 	game.guide.realm_panel.milling=data.get("milling",false)
 	game.guide.realm_panel.districts=data.get("districts",false)
@@ -226,6 +237,14 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if data.get("tracking",false) and (not data.get("port",false) or sim.routes.towns[id].port.built==0): return false
 	if not data.get("milling",false) is bool or (data.get("milling",false) and not data.get("districts",false)): return false
 	if not data.get("districts",false) is bool: return false
+	if not data.get("forts",false) is bool: return false
+	if data.get("forts",false):
+		if not data.get("districts",false) or data.get("milling",false) or sim.routes.towns.is_empty(): return false
+		var gate=data.get("gate",-1)
+		var road=data.get("road",-1)
+		if not gate is int or gate< -1 or gate>=sim.routes.towns[id].works.gates.size(): return false
+		if not road is int or road< -1 or road>=sim.routes.links.size(): return false
+		if road>=0 and id not in [sim.routes.links[road].x,sim.routes.links[road].y]: return false
 	if data.get("districts",false):
 		if not data.get("realms",false) or data.get("military",false) or data.get("technology",false) or data.get("culture",false) or sim.routes.towns.is_empty(): return false
 		if data.get("milling",false):
@@ -532,6 +551,18 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 				if p.task>=Town.RAISE:
 					if p.booked: return false
 					p.booked=true
+	if area.has("walls"):
+		var works=area.walls
+		if not area.has("milling") or not works is Dictionary or works.get("version")!=1: return false
+		if not works.get("villages") is Array or works.villages.size()!=r.towns.size(): return false
+		for t in r.towns:
+			var row=works.villages[t.number]
+			if not row is Array or row.size()!=t.works.FIELDS.size() or not row[0] is Array or not row[1] is Array: return false
+			for key in row[0]:
+				if not key is Vector2i: return false
+			for gate in row[1]:
+				if not gate is Dictionary: return false
+			if not _assign(t.works,t.works.FIELDS,row): return false
 	if area.has("districts"):
 		var used:={}
 		for t in r.towns:
@@ -545,6 +576,8 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 					for x in Town.Plan.SIZES[Town.Plan.FIELD].x: used[f.origin+Vector2i(x,y)]=true
 		for t in r.towns:
 			if not t.wards.valid(t,r,used) or not t.mill.valid(t,used): return false
+		for t in r.towns:
+			if not t.works.valid(t,r,used): return false
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0
@@ -554,7 +587,10 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 	for t in r.towns:
 		births-=t.family.births
 		arrivals-=t.family.arrivals
-	return births==0 and arrivals==0 and _valid_routes(r) and r.campaign.valid(r) and r.balanced()
+	if births!=0 or arrivals!=0 or not _valid_routes(r) or not r.campaign.valid(r): return false
+	for t in r.towns:
+		if not t.works.restore_roads(t,r): return false
+	return r.balanced()
 
 static func _restore_local(s:Town,d:Dictionary) -> bool:
 	if not d.has_all(["town","site","huts","rng"]): return false
@@ -767,8 +803,8 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		else:
 			var edge:=r.road(start,goal)
 			if edge<0: return false
-			var expected:=r.roads[edge].duplicate()
-			if start>goal: expected.reverse()
+			var expected:=r.war_path() if r.mode==r.WAR else r.roads[edge].duplicate()
+			if (r.leg==r.BACK if r.mode==r.WAR else start>goal): expected.reverse()
 			if p.path!=expected:
 				if r.mode!=r.WAR or r.leg!=r.OUT or p.path.size()<=expected.size(): return false
 				var offset:=p.path.size()-expected.size()

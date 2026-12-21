@@ -17,6 +17,11 @@ var mill_state:=-1
 var wells:Array[MeshInstance3D]=[]
 var towers:Array[MeshInstance3D]=[]
 var yard:MeshInstance3D
+var mason:=preload("res://render/rampart_art.gd").new()
+var walls:Array[MeshInstance3D]=[]
+var grilles:Array[MeshInstance3D]=[]
+var stages:Array[int]=[]
+var road_count:=0
 var battle:=preload("res://render/battle.gd").new()
 var bridge:MeshInstance3D
 var dock:MeshInstance3D
@@ -43,7 +48,7 @@ var basket:MeshInstance3D
 var signatures:Array[Vector3i]=[]
 var material:=ShaderMaterial.new()
 var last_food:=-1
-var paths:=Image.create(192,192,false,Image.FORMAT_RG8)
+var paths:=Image.create(192,192,false,Image.FORMAT_RGBA8)
 var path_tex:ImageTexture
 var last_tick:=-1
 var river:ShaderMaterial
@@ -215,8 +220,46 @@ func _landmarks():
 
 func _clear_brush(c:Vector2i):
 	var at:=c+Vector2i.ONE*town.eco.map.extent
-	paths.set_pixelv(at,Color(paths.get_pixelv(at).r,1.,0.))
+	paths.set_pixelv(at,Color(paths.get_pixelv(at).r,1.,paths.get_pixelv(at).b))
 	painted=true
+
+func _defenses():
+	var w:=town.works
+	for i in w.gates.size():
+		var gate:=w.gates[i]
+		if i==walls.size():
+			var obj:=_object(town.point(gate.cell))
+			obj.rotation.y=atan2(gate.face.x,gate.face.y)
+			walls.append(obj)
+			var shutter:=_object(obj.position)
+			shutter.rotation.y=obj.rotation.y
+			grilles.append(shutter)
+			stages.append(-1)
+			for c in w.wall(gate): _clear_brush(c)
+		var state:=int(gate.level)+int(far)*4+int(gate.damaged)*8
+		if stages[i]==state: continue
+		stages[i]=state
+		walls[i].mesh=mason.build_wall(town,gate,far)
+		grilles[i].mesh=mason.grille(far)
+		grilles[i].visible=false
+	if town.number!=0 or road_count==town.nav.paved.size(): return
+	road_count=town.nav.paved.size()
+	for c in town.nav.paved:
+		var pos:=c+Vector2i.ONE*town.eco.map.extent
+		var color:=paths.get_pixelv(pos)
+		color.g=1.
+		color.b=1.
+		paths.set_pixelv(pos,color)
+	painted=true
+
+func gates(net,blend:float):
+	for i in grilles.size():
+		var lowered:bool=town.works.alarm==i and net.leg==net.OUT
+		grilles[i].visible=lowered
+		if lowered:
+			var start:=town.works.closed_at
+			var lift:=1.-smoothstep(0.,12.,float(town.tick-start)+blend)
+			grilles[i].position.y=walls[i].position.y+2.28*lift
 
 func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 	if not town or town.people.is_empty(): return
@@ -264,6 +307,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 	if last_tick==town.tick: return
 	last_tick=town.tick
 	_landmarks()
+	_defenses()
 	var drawing_water:=false
 	for person in town.living:
 		if person.task in [Town.DRINK,Town.FILL] and person.cell==town.site.water and not person.walking(): drawing_water=true
@@ -321,7 +365,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 		painted=false
 		for c in town.dirty_steps:
 			var at:=c+Vector2i.ONE*town.eco.map.extent
-			paths.set_pixelv(at,Color(town.steps[c]/12.,paths.get_pixelv(at).g,0.))
+			paths.set_pixelv(at,Color(town.steps[c]/12.,paths.get_pixelv(at).g,paths.get_pixelv(at).b))
 		town.dirty_steps.clear()
 		path_tex.update(paths)
 

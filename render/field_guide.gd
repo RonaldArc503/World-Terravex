@@ -102,6 +102,9 @@ func clear():
 	realm_panel.technology=false
 	realm_panel.culture=false
 	realm_panel.districts=false
+	realm_panel.forts=false
+	realm_panel.gate_index=-1
+	realm_panel.road_index=-1
 	realm_panel.milling=false
 	realm_panel.workshop_index=-1
 	realm_panel.well_index=-1
@@ -272,6 +275,13 @@ func click(screen:Vector2) -> int:
 				if absf(diff.x)<maxf(5.,px*.46) and absf(diff.y)<maxf(6.,px*.9):
 					select_town(local.number)
 					return sim.animals.size()+p.id
+			for i in local.works.gates.size():
+				var base:=local.point(local.works.gates[i].cell)
+				var top:=camera.unproject_position(base+Vector3.UP*3.1)
+				if Geometry2D.get_closest_point_to_segment(screen,camera.unproject_position(base),top).distance_to(screen)<px*1.84:
+					select_town(local.number)
+					get_parent().open_forts(i)
+					return -2
 			for i in local.mill.sites.size():
 				var base:=local.mill.base(local,i)
 				var height:float=[5.2,2.7,3.1][i] if i<local.mill.completed else 1.4
@@ -411,7 +421,10 @@ func _draw_group():
 		var label:=p.activity()
 		if p.task==Town.EAT and p.reserved==2: label="Come pan"
 		if p.task==Town.DRINK and p.walking() and p.objective==town.site.water and town.inland(): label="Va al manantial"
-		if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: label="Va al patio" if p.walking() else "En el patio"
+		if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water:
+			label="Va al patio" if p.walking() else "En el patio"
+			if p.id in sim.routes.campaign.defenders and town.works.alarm>=0: label="Va al portón" if p.walking() else "En guardia"
+		if p.task==Town.ENGINEER: label="Va a la obra" if p.walking() else ("Pavimentando" if town.works.job==town.works.ROAD else "Fortificando")
 		if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: label="Va al pozo"
 		if p.task==Town.TRAIN and p.gear!=0: label=town.tech.role(p.gear)
 		if p.task==Town.CRAFT and town.tech.order>=0: label="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()

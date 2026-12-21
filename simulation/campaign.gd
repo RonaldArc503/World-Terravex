@@ -122,9 +122,15 @@ func launch(net):
 	for id in defenders: b.people[id].booked=true
 	a.tech.issue(a,net.party)
 	b.tech.issue(b,defenders)
+	var approach:PackedVector2Array=net.roads[net.road(a.number,b.number)].duplicate()
+	if b.number>a.number: approach.reverse()
+	b.works.close_road(approach,a.tick)
 	wars+=1
 	net.realms.record(a.family.clock,"%s ataca a %s · %d tropas"%[Politics.place_name(a.number),Politics.place_name(b.number),net.party.size()])
 	net.note(net.realms.history[-1])
+	if b.works.alarm>=0:
+		b.works.shut(b.nav)
+		net.realms.record(a.family.clock,Politics.place_name(b.number)+" cierra sus puertas")
 	net._dispatch()
 
 func _conquer(r:Politics,a:int,b:int,clock:int):
@@ -140,12 +146,14 @@ func clash(net):
 	var a:Town=net.towns[net.origin]
 	var b:Town=net.towns[net.dest]
 	if net.leg==net.BACK:
+		b.works.alarm=-1
+		b.works.closed_at=-1
 		for id in net.party: a.tech.release(a,id)
 		net._finish()
 		return
 	if battle_at<0:
 		battle_at=a.tick
-		net.note("Batalla en "+Politics.place_name(b.number))
+		net.note(("Asedio de " if b.works.alarm>=0 else "Batalla en ")+Politics.place_name(b.number))
 		return
 	if a.tick-battle_at<BATTLE: return
 	var attack:=0
@@ -185,7 +193,11 @@ func clash(net):
 	b.wards.volleys+=volley_b
 	attack+=volley_a*3
 	defense+=volley_b*3+posts*4+mini(posts,volley_b)*2
+	var bonus:=b.works.strength(guards.size())
+	defense+=bonus
 	var won:=attack>defense
+	b.works.impact(won,attack,defense)
+	b.nav.barred.clear()
 	for id in net.party:
 		var p:=a.people[id]
 		p.energy=maxf(0.,p.energy-(.38 if won else .68))
@@ -210,6 +222,7 @@ func clash(net):
 	truce[b.number]=clock+10*YEAR
 	last_result=("%s conquista %s"%[Politics.place_name(a.number),Politics.place_name(b.number)] if won else "%s resiste a %s"%[Politics.place_name(b.number),Politics.place_name(a.number)])
 	last_result+=" · %d/%d · %d "%[attack,defense,losses]+("baja" if losses==1 else "bajas")
+	if b.works.alarm>=0: last_result+=" · puerta +%d"%bonus
 	r.record(clock,last_result)
 	net.note(last_result)
 	defenders.clear()

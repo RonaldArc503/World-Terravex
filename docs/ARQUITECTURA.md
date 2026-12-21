@@ -32,6 +32,14 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Caminos y fortificaciones
+
+Cada aldea conserva sus obras en `simulation/fortifications.gd`. La red regional identifica cada tramo por enlace e índice, incluso si el constructor llega desde el segundo extremo. `world/trails.gd` comparte las reservas, el pavimento terminado y las casillas de los rastrillos cerrados. Los muros laterales ocupan el terreno. Antes de confirmarlos se comprueba que la componente transitable conserve todas las casillas restantes. Un puente nuevo permite volver a buscar conexiones terrestres sin reordenar los enlaces existentes.
+
+Al partir una columna, `simulation/campaign.gd` comprueba la entrada por la que pasará. `simulation/routes.gd` calcula la marcha y la retirada sobre el mismo recorrido, y `simulation/districts.gd` asigna posiciones de defensa. El rastrillo se abre al resolverse el combate. El índice de la puerta sigue disponible durante el regreso para reconstruir el recorrido tras guardar.
+
+`render/land.gdshader` pinta el pavimento sobre el relieve y `render/rampart_art.gd` genera la geometría de cada acceso. La vista de fortificaciones funciona con el mapa de rutas cerrado. [Detalles de la fase 16](MURALLAS.md).
+
 ## Fundación manual y edad personal
 
 `simulation/walkers.gd` comprueba la conectividad y la distancia al núcleo y a las puertas antes de asignar un vecino. `world/pioneer_site.gd` busca dos refugios y agua en la misma región transitable. Conserva como plaza la casilla elegida. `simulation/routes.gd` comparte el registro de personas con estas aldeas y cuenta por separado las fundaciones automáticas. Los concejos y los paneles admiten nuevas aldeas incluso durante una expedición.
@@ -144,6 +152,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6f · Barrios y defensa | [Fase 14](BARRIOS.md) con expansión periférica, pozos, patios de armas, torres, arqueros y caballeros según la tecnología de la aldea. |
 | 6g · Urbanismo y alimentos | [Fase 15](MOLINOS.md) con separación de obras, molienda, panadería, silos, nombres permanentes y animación de los impactos en combate. |
 | 6g · Ajustes de población | [Fase 15.1](PIONEROS.md) con aldeas fundadas por el jugador, descanso de pie al aire libre y cumpleaños independientes del año regional. |
+| 6h · Caminos y fortificaciones | [Fase 16](MURALLAS.md) con vías compartidas, empalizadas, puertas, defensa de los accesos y reparación autónoma. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

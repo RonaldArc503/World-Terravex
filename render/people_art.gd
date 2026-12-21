@@ -25,7 +25,7 @@ func combat(p:Town.Person,frame:int) -> Texture2D:
 
 func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var pose:=Town.ROAM if p.walking() else p.task
-	if pose in [Town.SHIPWRIGHT,Town.RAISE]: pose=Town.BUILD
+	if pose in [Town.SHIPWRIGHT,Town.RAISE,Town.ENGINEER]: pose=Town.BUILD
 	var frame:=((tick+2*p.id)/2)%4
 	if pose==Town.REST: pose=Town.IDLE
 	if pose==Town.IDLE: frame=0

@@ -45,6 +45,7 @@ func run(n:int,years:int):
 			for village in r.towns:
 				verify(village.wards.valid(village,r,occupied),"Barrios "+str(sim.tick))
 				verify(village.mill.valid(village,occupied),"Molienda "+str(sim.tick))
+				verify(village.works.valid(village,r,occupied),"Fortificación "+str(sim.tick))
 			verify(r.fishery.valid(r),"Navegación "+str(sim.tick))
 			for i in r.realms.seats.size():
 				verify(r.towns[i].culture.valid(r.towns[i],r),"Cultura "+str(sim.tick))
@@ -94,6 +95,10 @@ func run(n:int,years:int):
 		print(n," puerto ",t.number," barco ",t.port.built," exploración ",t.port.reach," capturas ",t.port.caught," consumo ",t.port.eaten," trueques fluviales ",t.port.sales," colonias ",t.port.colonies," origen ",t.port.parent)
 		print(n," aldea ",t.number," cultura ",t.culture.nombre()," · ",t.culture.creencia()," · ",t.culture.rites," ritos · ",t.culture.STYLES[t.culture.style]," · fogata ",t.culture.fire," · muelle ",t.culture.dock," · estatua ",t.culture.statue," · puente ",t.crossing.span)
 		print(n," aldea ",t.number," avances ",t.tech.progress," fabricación ",t.tech.made," pérdidas ",t.tech.lost," bajas ",t.tech.fallen.size())
+	for t in r.towns:
+		var w:=t.works
+		print(n," aldea ",t.number," · tramos ",w.sections.size()," · puertas ",w.gates.size()," · asedios ",w.sieges," · brechas ",w.breaches," · reparaciones ",w.repairs)
+	print(n," caminos ",r.links.size()," · adoquines ",sim.nav.paved.size())
 	print(n," guerras ",r.campaign.wars," conquistas ",r.campaign.conquests," independencias ",r.campaign.revolts)
 	print(n," gobiernos ",r.realms.seats," relaciones ",r.realms.ties)
 	for line in r.realms.history: print(line)

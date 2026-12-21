@@ -36,9 +36,23 @@ void fragment(){
 	stone=mix(stone,vec3(.42,.41,.12),step(.78,r)*.5);
 	float ao=texture(canopy,wp.xz/span+.5).r;
 	vec2 tc=(wp.xz+span*.5+.5)/span;
-	float traffic=texture(footpaths,(p+span*.5+.5)/span).r;
+	vec3 surface=texture(footpaths,(p+span*.5+.5)/span).rgb;
+	float traffic=surface.r;
 	float path=smoothstep(.085,.49,traffic+(a-.54)*.35);
 	grass=mix(grass,vec3(.465,.285,.122)*(.57+grade),path);
+	// The blue channel is the built surface. Bare tracks remain earthen.
+	if(surface.b>.035){
+		float edge=smoothstep(.04,.45,surface.b+(a-.5)*.23);
+		vec3 cobble=vec3(.49,.374,.242)*(.75+grade*.59);
+		if(!overview){
+			vec2 block=p*vec2(2.,3.);
+			block.x+=mod(floor(block.y),2.)*.5;
+			vec2 seams=abs(fract(block+.028)-.5);
+			float joint=smoothstep(.34,.495,max(seams.x,seams.y));
+			cobble*=.86+hash(floor(block))*.32-joint*.21;
+		}
+		grass=mix(grass,cobble,edge);
+	}
 	float shadow=texture(trunks,tc).r;
 	vec2 step_uv=vec2(.768/span,0.);
 	if(!overview){

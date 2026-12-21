@@ -14,6 +14,9 @@ var bank:=PackedByteArray()
 var occupied:=PackedInt32Array()
 # Rebuilt from roads, bridge decks, civic spaces and entrances after load.
 var layout:=preload("res://world/layout.gd").new()
+var barred:Dictionary[Vector2i,bool]={}
+var paved:Dictionary[Vector2i,bool]={}
+var built:Dictionary[Vector2i,bool]={}
 var streets:Dictionary[Vector2i,bool]={}
 var regions:=PackedInt32Array()
 var sizes:=PackedInt32Array([0])

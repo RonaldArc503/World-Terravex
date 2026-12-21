@@ -98,6 +98,10 @@ func post(index:int) -> Vector2i:
 
 func muster(t,id:int) -> Vector2i:
 	var i:=soldiers.find(id)
+	if i>=0 and t.works.alarm>=0:
+		var g:Dictionary=t.works.gates[t.works.alarm]
+		var at:Vector2i=g.cell-g.face*(1+i/3)+t.works.side(g)*(i%3-1)
+		return at if _reachable(t,at) else g.cell
 	return post(i) if i>=0 and yard!=NONE else t.site.store
 
 func train(t,p) -> bool:

@@ -9,6 +9,7 @@ const Crossing=preload("res://world/crossing.gd")
 var culture:=Culture.new()
 const Harbor=preload("res://simulation/harbor.gd")
 var port:=Harbor.new()
+var works:=preload("res://simulation/fortifications.gd").new()
 var mill:=preload("res://simulation/milling.gd").new()
 var wards:=preload("res://simulation/districts.gd").new()
 var crossing:=Crossing.new()
@@ -19,8 +20,8 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Site=preload("res://world/settlement_site.gd")
 const Trails=preload("res://world/trails.gd")
 const NAMES:=["Alba","Nilo","Mara","Ivo","Lina","Elio"]
-const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco","Entrenamiento","Construye","Muele grano","Hornea pan"]
-const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle","Va al patio","Va a la obra","Va al molino","Va al horno"]
+const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco","Entrenamiento","Construye","Muele grano","Hornea pan","En obra pública"]
+const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle","Va al patio","Va a la obra","Va al molino","Va al horno","Va a la obra"]
 const GOODS:=["","fruta","madera","piedra","grano","semilla","agua"]
 enum {SHELTER,GRANARY,DEPOT,LODGE,FIELD,HOUSE}
 const BUILDINGS:=["Refugio","Granero","Almacén","Casa comunal","Campo","Vivienda"]
@@ -33,7 +34,7 @@ const LABOR:=[32,40,46,52]
 const TOTAL:=Vector2i(14,3)
 const PANTRY_TARGET:=10
 enum {IDLE, PICK, CHOP, MINE, DELIVER, BUILD, EAT, DRINK, REST, ROAM,
-	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT,TRAIN,RAISE,GRIND,BAKE}
+	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT,TRAIN,RAISE,GRIND,BAKE,ENGINEER}
 enum {EMPTY, FRUIT, WOOD, STONE, GRAIN, SEED, PAIL}
 const BILLS:=[COSTS,
 	[Vector2i(0,4),Vector2i(5,0),Vector2i(5,0),Vector2i(6,0)],
@@ -291,6 +292,9 @@ func _release(p:Person):
 			other.travel=0.
 			other.current=point(other.cell)
 		_release(other)
+	if p.task==ENGINEER:
+		p.booked=false
+		works.worker=-1
 	if p.task in [RAISE,GRIND,BAKE]:
 		p.booked=false
 		mill.worker=-1
@@ -497,6 +501,7 @@ func _choose(p:Person):
 	if pantry-held_meals+supply+grain-held_grain<4 and supply<4 and _resource(p,FRUIT,-1): return
 	if specialty==FRUIT and pantry+supply<12 and supply<4 and (p.trade==Trades.FRUIT or pantry<8) and _resource(p,FRUIT,-1): return
 	if wards.train(self,p): return
+	if works.assign(self,p): return
 	if mill.assign(self,p): return
 	if p.trade>=0:
 		if trades.try_lesson(self,p): return
@@ -528,6 +533,9 @@ func _invalid(p:Person) -> bool:
 func _move(p:Person):
 	var dest:=Vector2i(p.path[p.waypoint])
 	if p.travel==0.:
+		# Civilians wait outside the shutter without losing reservations.
+		# Defenders must finish pending deliveries before taking their posts.
+		if not p.booked and nav.barred.has(dest) and not nav.barred.has(p.cell): return
 		if not nav.edge_clear(p.cell,dest):
 			_release(p)
 			cancellations+=1
@@ -536,6 +544,7 @@ func _move(p:Person):
 		p.direction=Vector2(dest-p.cell).normalized()
 	var speed:=p.pace*(.72 if p.cargo!=EMPTY else 1.)
 	if p.task>=MIGRATE: speed*=1.+.025*steps.get(dest,0)
+	if nav.paved.has(dest): speed*=1.25
 	if p.age<13 or p.age>=Family.SENIOR: speed*=.78
 	if p.cargo!=EMPTY and p.trade==Trades.HAUL: speed*=1.+trades.bonus(p,Trades.HAUL)*.005
 	p.travel+=speed*.1/p.cell.distance_to(dest)
@@ -644,6 +653,7 @@ func _work(p:Person):
 			p.thirst=0.
 			p.drinks+=1
 			if p.cell!=site.water: wards.draws+=1
+		ENGINEER: works.done=true
 		TRAIN: wards.drills+=1
 		RAISE,GRIND,BAKE: mill.finish(self,p)
 		PLOW,GET_SEED,SOW,FILL,WATER,REAP: _field_work(p)

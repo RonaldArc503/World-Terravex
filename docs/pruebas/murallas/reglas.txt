@@ -1,0 +1,26 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · La puerta intacta intercepta el camino
+OK · Asalto débil repelido sin daños
+OK · Daños sin conquista al alcanzar el 80 %
+OK · Un acceso dañado no intercepta la siguiente columna
+OK · Puerta cerrada al recuperar la partida
+OK · La columna se detiene fuera
+OK · El refuerzo necesita defensores
+OK · Un civil espera sin atravesar el rastrillo
+OK · Avance en la misma celda con firme y sin él
+OK · Camino pavimentado
+OK · El pavimento respeta el agua y los tableros de los puentes
+OK · Rechaza longitud de muro inválida
+OK · Rechaza un tramo por duplicado
+OK · Rechaza una puerta desplazada al agua
+OK · Rechaza la desaparición de materiales
+OK · Rechaza una cámara con puerta inexistente
+OK · La retirada permite reanudar el paso
+OK · El soldado 206 desanda el camino sin pasar por la plaza enemiga
+OK · El soldado 323 desanda el camino sin pasar por la plaza enemiga
+OK · El soldado 271 desanda el camino sin pasar por la plaza enemiga
+OK · El soldado 216 desanda el camino sin pasar por la plaza enemiga
+OK · El soldado 282 desanda el camino sin pasar por la plaza enemiga
+OK · Balance tras el combate
+REGLAS DE DEFENSA | errores 0

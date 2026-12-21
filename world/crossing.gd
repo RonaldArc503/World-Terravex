@@ -99,4 +99,9 @@ func advance(t,net):
 	t.stock-=materials()
 	_deck(t,false)
 	n.layout.bridge(span,row,true)
+	var old:int=net.links.size()
+	for i in net.towns.size():
+		for j in i:
+			if net.road(j,i)<0: net._connect(j,i)
+	if old!=net.links.size(): net.protect_roads()
 	net.realms.record(t.family.clock,net.realms.place_name(t.number)+" tendió un puente")

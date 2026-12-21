@@ -15,7 +15,7 @@ var fighters:=PackedInt32Array()
 func _hit(id:int,age:float):
 	if age>=0. and age<FLASH: hits[id]=minf(age,hits.get(id,FLASH))
 
-func _line(camp,ids:PackedInt32Array,side:int,center:Vector3,axis:Vector3,time:float,spread:float) -> Array[int]:
+func _line(camp,ids:PackedInt32Array,side:int,center:Vector3,axis:Vector3,time:float,spread:float,fort:Town) -> Array[int]:
 	var troops:Array[int]=[]
 	var bows:Array[int]=[]
 	for id in ids:
@@ -40,7 +40,16 @@ func _line(camp,ids:PackedInt32Array,side:int,center:Vector3,axis:Vector3,time:f
 			var swap:=clampf((time-52.)/10.,0.,1.)
 			x=lerpf(x,1.04+(1-row)*1.54,smoothstep(0.,1.,swap))
 			z+=(1.-2.*row)*sin(swap*PI)*.61
+		if fort and j>=count:
+			x=2.46
+			z=1.7*(j-count-(bows.size()-1)*.5)
 		var place:=center+axis*side*(x+.045*sin(time*.48+j))+depth*z
+		if fort and side>0 and j>=count:
+			var gate:=fort.works.gates[fort.works.alarm]
+			if gate.level==2:
+				var post:Vector2i=gate.cell+fort.works.side(gate)*(2 if j==count else -2)
+				place=fort.point(post)+Vector3.UP*4.19
+				if j>count+1: place=fort.point(gate.cell)+Vector3.UP*3.59
 		figure.position=figure.position.lerp(place,spread)
 		figure.material_override.set_shader_parameter("reverse",side>0)
 		figure.material_override.set_shader_parameter("front",spread)
@@ -101,10 +110,15 @@ func sync(camp,net,center:Vector3,axis:Vector3,blend:float):
 	hits.clear()
 	arrows.clear()
 	if camp.far or net.campaign.battle_at<0: return
+	var defense:Town=net.towns[net.dest]
+	if defense.works.alarm>=0:
+		var face:Vector2i=defense.works.gates[defense.works.alarm].face
+		axis=Vector3(-face.x,0,-face.y)
 	var time:=float(camp.town.tick-net.campaign.battle_at)+blend
 	var spread:=clampf(minf(time,net.campaign.BATTLE-time)/APPROACH,0.,1.)
-	var left:=_line(camp,PackedInt32Array(net.party),-1,center,axis,time,spread)
-	var right:=_line(camp,net.campaign.defenders,1,center,axis,time,spread)
+	var fort:Town=defense if defense.works.alarm>=0 else null
+	var left:=_line(camp,PackedInt32Array(net.party),-1,center,axis,time,spread,fort)
+	var right:=_line(camp,net.campaign.defenders,1,center,axis,time,spread,fort)
 	if spread<1. or left.is_empty() or right.is_empty(): return
 	_attack(camp,left,right,-1,axis,time)
 	_attack(camp,right,left,1,axis,time)

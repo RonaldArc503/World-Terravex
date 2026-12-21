@@ -80,7 +80,7 @@ func protect_roads():
 		if edge>=0:
 			for id in party:
 				var path:=towns[0].people[id].path
-				var prefix:=path.size()-roads[edge].size()
+				var prefix:=path.size()-war_path().size()
 				if prefix>0: paths.append(path.slice(0,prefix+1))
 	for road_path in paths:
 		var previous:=Vector2i(road_path[0])
@@ -205,6 +205,17 @@ func _finish():
 	give=Vector2i.ZERO
 	next_decision=t.tick+48
 
+# An intercepted army marches only to the outside of the gate. Survivors
+# retrace those very cells when withdrawing, even if the gate was breached.
+func war_path() -> PackedVector2Array:
+	var path:=roads[road(origin,dest)].duplicate()
+	if origin>dest: path.reverse()
+	var w:=towns[dest].works
+	if w.alarm>=0:
+		var k:=path.find(Vector2(w.gates[w.alarm].cell))
+		if k>=2: path=path.slice(0,k-1)
+	return path
+
 func _dispatch():
 	var back:=leg==OUT
 	leg=BACK if back else OUT
@@ -217,18 +228,18 @@ func _dispatch():
 		else: t.port.sail(t,land.port.berth(land,mode!=TRADE))
 		return
 	var index:=road(a,b)
-	var path:=roads[index].duplicate()
-	if a>b: path.reverse()
+	var path:=war_path() if mode==WAR else roads[index].duplicate()
+	if (back if mode==WAR else a>b): path.reverse()
 	uses[index]+=party.size()
 	for id in party:
 		var p:=towns[0].people[id]
 		p.path=path
-		if mode==WAR and p.cell!=towns[a].site.store:
-			var approach:=towns[a].nav.expedition(p.cell,towns[a].site.store)
+		if mode==WAR and p.cell!=Vector2i(path[0]):
+			var approach:=towns[a].nav.expedition(p.cell,Vector2i(path[0]))
 			approach.append_array(path.slice(1))
 			p.path=approach
 		p.waypoint=1
-		p.objective=towns[b].site.store
+		p.objective=Vector2i(path[-1])
 		if mode==WAR: p.task=Town.WITHDRAW if back else Town.MARCH
 		else: p.task=Town.MIGRATE if mode!=TRADE else (Town.RETURNING if back else Town.EXPORT)
 
@@ -576,7 +587,7 @@ func balanced() -> bool:
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals-t.port.eaten
 		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.mill.flour+t.mill.bread+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()+t.mill.materials()
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()+t.mill.materials()+t.works.materials()
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
@@ -597,6 +608,7 @@ func advance():
 		village.port.advance(village,self)
 		village.wards.develop(village,self)
 		village.mill.develop(village)
+		village.works.develop(village,self)
 	_decide(t)
 	if mode==WAR: realms.sync(towns)
 	else: realms.advance(towns,campaign.truce)

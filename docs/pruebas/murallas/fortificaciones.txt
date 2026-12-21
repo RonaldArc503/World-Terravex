@@ -1,0 +1,52 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Batalla original intacta
+Caminos iniciales [(0, 1), (0, 2), (1, 2)] · pasos previos [112, 70, 14]
+0 · plaza (-4, 8) · almacén (0, 4) · población 30
+1 · plaza (-25, 60) · almacén (22, 12) · población 36
+2 · plaza (-23, -40) · almacén (26, 8) · población 32
+3 · plaza (7, 41) · almacén (13, 13) · población 24
+Avance 0 · firme 0 · guerras 8
+camino · 106123 · aldea 2 · pavimento 0 · []
+OK · camino · restauración en 106123
+obra · 106607 · aldea 2 · pavimento 8 · [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 0, "damaged": false }]
+OK · obra · restauración en 106607
+madera · 106737 · aldea 2 · pavimento 18 · [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 1, "damaged": false }]
+OK · camino · 640 pasos y balance
+OK · obra · 640 pasos y balance
+Avance 1800 · firme 62 · guerras 8
+piedra · 108737 · aldea 1 · pavimento 101 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+muralla · 108737 · aldea 1 · pavimento 101 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+Avance 3600 · firme 137 · guerras 8
+muralla · 111154 · aldea 2 · pavimento 169 · [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 2, "damaged": false }, { "cell": (-26, -12), "face": (0, 1), "left": 10, "right": 2, "level": 1, "damaged": false }]
+Avance 5400 · firme 169 · guerras 8
+Avance 7200 · firme 226 · guerras 9
+Avance 9000 · firme 255 · guerras 9
+alerta · 115472 · aldea 2 · pavimento 255 · [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 2, "damaged": false }, { "cell": (-26, -12), "face": (0, 1), "left": 10, "right": 2, "level": 2, "damaged": false }]
+OK · alerta · restauración en 115472
+asedio · 115728 · aldea 2 · pavimento 255 · [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 2, "damaged": false }, { "cell": (-26, -12), "face": (0, 1), "left": 10, "right": 2, "level": 2, "damaged": false }]
+OK · asedio · restauración en 115728
+OK · Reapertura del camino
+Resolución Olmeda resiste a Ámbar · 118/164 · 1 baja · puerta +16
+regreso · 115848 · aldea 2 · pavimento 255 · [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 2, "damaged": false }, { "cell": (-26, -12), "face": (0, 1), "left": 10, "right": 2, "level": 2, "damaged": false }]
+OK · regreso · restauración en 115848
+OK · alerta · 640 pasos y balance
+OK · asedio · 640 pasos y balance
+OK · regreso · 640 pasos y balance
+Avance 10800 · firme 273 · guerras 10
+Avance 12600 · firme 283 · guerras 10
+OK · Reapertura del camino
+Resolución Ribera conquista Sauceda · 101/24 · 0 bajas · puerta +0
+reparacion · 119410 · aldea 1 · pavimento 283 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": true }]
+OK · reparacion · restauración en 119410
+OK · reparacion · 640 pasos y balance
+Pasos 14176 · campañas 3 · firme 283
+Aldea 0 · puertas [] · tramos 6 · reparaciones 0
+Aldea 1 · puertas [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }] · tramos 14 · reparaciones 1
+Aldea 2 · puertas [{ "cell": (-22, -15), "face": (0, 1), "left": 3, "right": 9, "level": 2, "damaged": false }, { "cell": (-26, -12), "face": (0, 1), "left": 10, "right": 2, "level": 2, "damaged": false }] · tramos 17 · reparaciones 0
+Aldea 3 · puertas [] · tramos 9 · reparaciones 0
+OK · Caminos y dos etapas de muralla
+OK · Asedio y retirada
+OK · Reparación tras un ataque
+OK · Continuidad final
+FORTIFICACIONES | errores 0
