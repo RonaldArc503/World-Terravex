@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4.4 · Cámara libre en los bordes del mundo
+
+Apunta a una casa, una persona o una esquina y gira la rueda. Ese punto se mantiene bajo el cursor mientras cambia el zoom. Puedes arrastrar la vista más allá de la línea discontinua azul sin ampliar el terreno.
+
+**Vista → Mundo completo** o **Inicio** encuadra el valle. **Vista → Margen exterior** cambia el espacio de navegación y el encuadre general. Cada partida conserva el ajuste.
+
+[Controles y pruebas](docs/CAMARA.md) · [Mundo completo](docs/pruebas/camara/mundo-384.png) · [Esquina](docs/pruebas/camara/esquina.png) · [Menú Vista](docs/pruebas/camara/vista.png)
+
 ## Fase 16.4.3 · Defensa civil y mapa de alianzas
 
 Abre **Partida → Dos guerras**, reanuda la partida y selecciona un vecino de Sauceda. Su ficha muestra el carácter y la reacción al ataque. Los aldeanos interrumpen sus tareas, se refugian o se defienden con piedras. Al terminar el peligro local, los supervivientes regresan a pie.
@@ -162,7 +170,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas. La etiqueta `fase-16.4` incorpora los frentes simultáneos, la ocupación y las animaciones de combate. La revisión `fase-16.4.1` conecta los muros y corrige el movimiento en campaña. La revisión `fase-16.4.2` añade el control militar de barrios, las contraofensivas y el procesamiento en paralelo de batallas grandes. La revisión `fase-16.4.3` añade temperamentos, evacuaciones y defensa con piedras, junto con la vista de territorios por alianza.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas. La etiqueta `fase-16.4` incorpora los frentes simultáneos, la ocupación y las animaciones de combate. La revisión `fase-16.4.1` conecta los muros y corrige el movimiento en campaña. La revisión `fase-16.4.2` añade el control militar de barrios, las contraofensivas y el procesamiento en paralelo de batallas grandes. La revisión `fase-16.4.3` añade temperamentos, evacuaciones y defensa con piedras, junto con la vista de territorios por alianza. La revisión `fase-16.4.4` separa el límite de la cámara del terreno y conserva el punto bajo el cursor en todo el mapa.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
@@ -246,7 +254,8 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 |---|---|
 | Arrastrar con botón izquierdo o central, o WASD | Mover la cámara |
 | Q / E o arrastrar con botón derecho | Girar |
-| Rueda | Acercar y alejar con el puntero como referencia |
+| Rueda | Acercar y alejar manteniendo fijo el punto bajo el puntero |
+| Inicio | Encuadrar el mundo completo con el margen elegido en Vista |
 | Z / F12 | Consultar la cultura local / abrir una copia del ejemplo de culturas |
 | Clic izquierdo en animal o Tab | Seguir un animal o recorrerlos |
 | Barra inversa | Crear una copia del ejemplo territorial |

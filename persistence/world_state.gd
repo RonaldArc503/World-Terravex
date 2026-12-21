@@ -2,6 +2,7 @@ extends RefCounted
 
 # Schema 1. Only values cross the save boundary. The positions of entries in
 # each fixed row are part of the format. Never persist Object IDs or Resources.
+const WorldCamera=preload("res://render/world_camera.gd")
 const Sim=preload("res://simulation/walkers.gd")
 const Basin=preload("res://world/basin.gd")
 const Eco=preload("res://simulation/ecosystem.gd")
@@ -269,13 +270,20 @@ static func capture_view(game:Node) -> Dictionary:
 	if panel.tab!="" or true in panel.layers.values():
 		result.strategy_ui=[panel.tab,panel.cursor,panel.page,panel.history,panel.layers.duplicate()]
 	if game.pending_time>0.: result.pending_time=game.pending_time
+	if game.navigation.margin: result.camera_margin=WorldCamera.MARGINS[game.navigation.margin]
+	if game.framing_world: result.overview=true
 	return result
 
 static func apply_view(game:Node,data:Dictionary):
 	_assign(game,VIEW,data.camera)
 	game.pending_time=data.get("pending_time",0.)
 	game.zoom_point=data.get("wheel")!=null
-	if game.zoom_point: game.zoom_cursor=data.wheel
+	game.navigation.margin=WorldCamera.MARGINS.find(data.get("camera_margin",WorldCamera.MARGINS[0]))
+	game.framing_world=data.get("overview",false)
+	if game.zoom_point:
+		game.zoom_cursor=data.wheel
+		game._prepare_camera()
+		game.navigation.anchor(game.focus,game.zoom_cursor,game.zoom)
 	if game.sim.town: game.guide.select_town(data.get("settlement",0))
 	_assign(game.guide,UI,data.ui)
 	game.guide.routes_open=data.get("routes",false)
@@ -318,6 +326,8 @@ static func apply_view(game:Node,data:Dictionary):
 
 static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.has_all(["camera","ui","cover","selection"]): return false
+	var margin=data.get("camera_margin",WorldCamera.MARGINS[0])
+	if not margin is int or margin not in WorldCamera.MARGINS or not data.get("overview",false) is bool: return false
 	var pending=data.get("pending_time",0.)
 	if not pending is float or not is_finite(pending) or pending<0. or pending>.20: return false
 	var c=data.camera

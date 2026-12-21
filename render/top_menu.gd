@@ -7,7 +7,7 @@ const GROUPS:=[
 	["Mundo",67,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
 	["Aldea",50,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Puerto y navegación",KEY_0],["Barrios y defensa",KEY_8],["Caminos y murallas",KEY_BRACKETLEFT],["Molino y panadería",KEY_COMMA],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
 	["Reinos",55,[["Gobierno",KEY_K],["Guerras","wars"],["Diplomacia","relations"],["Ejército",KEY_BRACKETRIGHT],["Mostrar territorios","land"],["Mostrar fronteras","lines"],["Mostrar nombres de reinos y aldeas","names"],["Mostrar información territorial","info"],["Mostrar alianzas","allies"],["Mostrar enemigos","enemies"],["Mostrar guerras activas","wars_map"],["Mostrar regiones disputadas","disputed"],["Mostrar ejércitos desplegados","columns"]]],["Atlas",40,KEY_M],
-	["Vista",44,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
+	["Vista",44,[["Mundo completo",KEY_HOME],["Margen exterior","margin"],["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
 	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9],["Ejemplo de barrios",KEY_7],["Ejemplo de molino",KEY_PERIOD],["Batalla de arqueros",KEY_MINUS],["Asedio de la muralla",KEY_EQUAL],["Ejemplo territorial",KEY_BACKSLASH],["Dos guerras",KEY_F13]]],
 	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",81,[]],["Río",39,KEY_0]
 ]
@@ -78,6 +78,7 @@ func handle(event:InputEvent) -> bool:
 				var creature:=opened==CREATURES
 				close()
 				if creature: get_parent().choose_creature(code)
+				elif code is String and code=="margin": get_parent().cycle_margin()
 				elif code is String: get_parent().toggle_politics(code)
 				else: get_parent().command(code)
 				return true
@@ -122,6 +123,10 @@ func _draw():
 		draw_rect(box.grow(2),INK)
 		draw_rect(box,ACTIVE if box.has_point(mouse) else BASE)
 		_label(box.position+Vector2(9,16),entry[0],TEXT)
+		if entry[1] is String and entry[1]=="margin":
+			var nav=get_parent().navigation
+			_label(box.position+Vector2(123,16),"%d %% ›"%nav.MARGINS[nav.margin],GOLD)
+			continue
 		if entry[1] is String and entry[1] in ["wars","relations"]: continue
 		if entry[1] is String:
 			var p:=box.end-Vector2(22,18)
@@ -131,7 +136,7 @@ func _draw():
 			if on:
 				draw_polyline(PackedVector2Array([p+Vector2(2,6),p+Vector2(5,9),p+Vector2(10,3)]),GOLD,2.)
 			continue
-		_label(box.position+Vector2(box.size.x-30,16),{KEY_BRACKETRIGHT:"]",KEY_COMMA:",",KEY_PERIOD:".",KEY_MINUS:"-",KEY_BRACKETLEFT:"[",KEY_EQUAL:"=",KEY_BACKSLASH:"\\"}.get(entry[1],OS.get_keycode_string(entry[1]).left(4)),GOLD,10)
+		_label(box.position+Vector2(box.size.x-30,16),{KEY_HOME:"Inicio",KEY_BRACKETRIGHT:"]",KEY_COMMA:",",KEY_PERIOD:".",KEY_MINUS:"-",KEY_BRACKETLEFT:"[",KEY_EQUAL:"=",KEY_BACKSLASH:"\\"}.get(entry[1],OS.get_keycode_string(entry[1]).left(4)),GOLD,10)
 
 func _draw_creatures(mouse:Vector2):
 	var game=get_parent()

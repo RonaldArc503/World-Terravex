@@ -3,6 +3,8 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled, depth_draw_never;
 global uniform float world_clock;
 varying vec3 pos;
 #include "res://render/sky.gdshaderinc"
+#include "res://render/world_rim.gdshaderinc"
+uniform float extent=96.;
 uniform sampler2D scene_depth:hint_depth_texture,filter_nearest,repeat_disable;
 uniform vec2 drinking_spot=vec2(-500.);
 float hash(vec2 p){
@@ -52,5 +54,9 @@ void fragment(){
 	ALBEDO=pool;
 	EMISSION=pool*(.082+.16*foam+.055*drop);
 	ALPHA=min(1.,mix(.48,.92,smoothstep(.0,1.34,thickness))+.56*max(foam,drop));
+	float rim = world_rim(pos.xz, vec2(extent)-abs(pos.xz), 2. / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y));
+	ALBEDO *= 1. - rim;
+	EMISSION = mix(EMISSION,vec3(.56,.88,.99),rim);
+	ALPHA = max(ALPHA,rim);
 	if(!FRONT_FACING){NORMAL=-NORMAL;}
 }

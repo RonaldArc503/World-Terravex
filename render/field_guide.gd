@@ -157,12 +157,13 @@ func ground_cell(screen:Vector2) -> Vector2i:
 	while length<camera.far:
 		var p:=origin+ray*length
 		if p.y< -16.: break
-		if p.y<=sim.map.height(p.x,p.z):
+		if absf(p.x)<=sim.map.extent and absf(p.z)<=sim.map.extent and p.y<=sim.map.height(p.x,p.z):
 			for j in 5:
 				var step:=.4/pow(2.,j+1)
 				length+=step if p.y>sim.map.height(p.x,p.z) else -step
 				p=origin+ray*length
-			return Vector2i(roundi(p.x),roundi(p.z))
+			var cell:=Vector2i(roundi(p.x),roundi(p.z))
+			return cell if sim.nav.area.has_point(cell) else NONE
 		length+=.4
 	return NONE
 
@@ -170,6 +171,9 @@ func _cell_point(c:Vector2i) -> Vector3:
 	return Vector3(c.x,sim.map.height(c.x,c.y),c.y)
 
 func plant_at(c:Vector2i):
+	if not sim.nav.area.has_point(c):
+		notify("Fuera de la zona de siembra")
+		return
 	if eco.seeds<1:
 		notify("Recoge manzanas para obtener semillas")
 		planting=false

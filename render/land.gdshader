@@ -5,6 +5,7 @@ varying vec3 wp;
 uniform float span=192.;
 uniform bool overview=false;
 #include "res://render/sky.gdshaderinc"
+#include "res://render/world_rim.gdshaderinc"
 uniform sampler2D canopy:filter_linear,repeat_disable;
 uniform sampler2D trunks:filter_linear,repeat_disable;
 uniform sampler2D footpaths:filter_linear,repeat_disable;
@@ -98,6 +99,11 @@ void fragment(){
 		ALBEDO=ALBEDO*(1.-layer.a)+layer.rgb*(.36+light*1.5);
 		EMISSION=layer.rgb*.205;
 	}
+	vec2 inset = vec2(span*.5) - abs(wp.xz);
+	if (UV.y > .5) inset.x = UV.x;
+	float rim = world_rim(wp.xz, inset, 2. / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y));
+	ALBEDO *= 1. - rim;
+	EMISSION = mix(EMISSION,vec3(.56,.88,.99),rim);
 	ROUGHNESS=1.;
 	if(!FRONT_FACING){NORMAL=-NORMAL;}
 }

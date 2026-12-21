@@ -80,6 +80,7 @@ func build(model:Basin,resources:Eco):
 	rng.seed=model.world_seed
 	turf.shader=GROUND
 	stream.shader=RIVER
+	stream.set_shader_parameter("extent",float(basin.extent))
 	turf.set_shader_parameter("span",float(basin.extent*2))
 	var courses:=basin.channels.duplicate()
 	if basin.version==1: courses.append(null)
@@ -146,7 +147,10 @@ func _bank(start:float,s:float,course:Basin.Course):
 				var id:=basin.index(roundi(x),roundi(z))
 				cliff=smoothstep(.98,2.42,basin.slope[id])
 				tint=clampf(.77-tint*.63+.23*basin.noise.get_noise_2d(x*.14,z*.14)+.15*cliff,.07,.94)
-			var i := ground.point(Vector3(x,y,z),Color(tint,cliff,1))
+			# The first generator has curved outer banks. Reuse its existing UVs
+			# to store the distance to the actual final vertex of that row.
+			var uv:=Vector2.ZERO if course else Vector2((count-1)*.5+(count-1-38)*1.22-d,1.)
+			var i := ground.point(Vector3(x,y,z),Color(tint,cliff,1),uv)
 			if ix>0 and iz>0:
 				ground.quad(i-count-1,i-count,i,i-1,s<0)
 			if ix==0:

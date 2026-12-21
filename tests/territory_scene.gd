@@ -53,9 +53,7 @@ func _run():
 	game.target_zoom=game.zoom
 	await snap("panorama")
 	check(game.camp.far and not game.camp.detail_meshes.is_empty(),"Vista lejana con detalle reservado")
-	# Zooming out clamps the centre to the valley limits. Compare from
-	# the original camera position, down to the same world coordinate.
-	game.focus=fixed
+	check(game.focus==fixed,"La vista territorial conserva el foco al alejarse")
 	game.zoom=66.
 	game.target_zoom=game.zoom
 	await snap("regreso")

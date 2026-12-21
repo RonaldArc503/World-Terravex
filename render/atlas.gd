@@ -233,8 +233,9 @@ func _draw():
 		for step in path: points.append(_pin(Vector2i(step)))
 		draw_polyline(points,Color("423b2d"),3.)
 		draw_polyline(points,GOLD,1.)
-	draw_circle(_pin(eye),8.,Color("243134"),false,3.)
-	draw_circle(_pin(eye),8.,Color.WHITE,false,1.)
+	if model.nav.area.has_point(eye):
+		draw_circle(_pin(eye),8.,Color("243134"),false,3.)
+		draw_circle(_pin(eye),8.,Color.WHITE,false,1.)
 	for camp in model.routes.towns:
 		if camp.people.is_empty(): continue
 		var detail:=_village(camp,c)
@@ -281,6 +282,11 @@ func _draw():
 			x+=60 if model.routes.realms.seats.size()>3 else 76
 		_text(389,301,"Mismo color · aliados o un mismo reino" if palette.enabled else LEGENDS[selected],DIM,10)
 	else: _text(389,286,LEGENDS[selected],GOLD,12)
+	if not model.nav.area.has_point(c):
+		_text(389,321,"Cámara fuera del área jugable",GOLD,12)
+		_text(389,342,"Señala el mapa para explorar una zona.",DIM,11)
+		_text(389,365,"Clic para ir   ·   Rueda para cambiar capa",DIM,11)
+		return
 	var m:=model.map
 	var id:=m.index(c.x,c.y)
 	var biome:String="Agua" if m.margin[id]<0. else Basin.BIOMES[m.habitat[id]]

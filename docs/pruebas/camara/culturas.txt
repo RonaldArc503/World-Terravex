@@ -1,0 +1,21 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 2167
+GPU NVIDIA GeForce RTX 2050 | (1280, 720)
+Error de zoom en píxeles · 0.00005501634587
+Error de arrastre en píxeles · 0.00004315837214
+Semilla 31415 | árboles 4348 | fauna 60 | generación ms 1291
+menu | tick 88200 | edificios 10 | parcelas 11
+cultura | tick 88200 | edificios 10 | parcelas 11
+Año 246 · Sauceda · Pueblo del junco
+statue | tick 88200 | edificios 10 | parcelas 11
+dock | tick 88200 | edificios 10 | parcelas 11
+bridge | tick 88200 | edificios 10 | parcelas 11
+fire | tick 88200 | edificios 10 | parcelas 11
+noche | tick 88200 | edificios 10 | parcelas 11
+vecinos | tick 88200 | edificios 9 | parcelas 11
+gobierno | tick 88200 | edificios 9 | parcelas 11
+Semilla 31415 | árboles 4348 | fauna 60 | generación ms 1273
+Semilla 31415 | árboles 4464 | fauna 60 | generación ms 1449
+ESCENA CULTURAL | errores 0

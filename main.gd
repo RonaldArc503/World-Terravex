@@ -45,6 +45,8 @@ var map:Basin
 var forest:Forest
 var sim:Walkers
 var terrain:Valley
+const WorldCamera=preload("res://render/world_camera.gd")
+var navigation:=WorldCamera.new()
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
 var env:=Environment.new()
@@ -57,6 +59,7 @@ var left_down:=false
 var dragging:=false
 var left_start:=Vector2.ZERO
 var zoom_point:=false
+var framing_world:=false
 var zoom_cursor:=Vector2.ZERO
 var target_zoom:=23.0
 var hour:=0.0
@@ -201,7 +204,7 @@ func _ready():
 	camera.near=.2
 	add_child(camera)
 	env.background_mode=Environment.BG_COLOR
-	env.background_color=Color("93b4c1")
+	env.background_color=Color("10243d")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("c8dcff")
 	env.ambient_light_energy=.59
@@ -290,6 +293,7 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	left_down=false
 	dragging=false
 	zoom_point=false
+	framing_world=false
 	toolbar.close()
 	var start:=Time.get_ticks_msec()
 	if terrain:
@@ -309,6 +313,7 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 		map=Basin.new(world_seed,options)
 		loading_stage("Poblando el mundo…",.29)
 		sim=Walkers.new(map,population,founders)
+	navigation.bind(map)
 	loading_stage("Trazando ríos y relieve…",.48)
 	terrain=Valley.new()
 	add_child(terrain)
@@ -407,12 +412,8 @@ func _frame_routes():
 		var span:=maxf(31.,maxf((area.size.x+15.)/available,area.size.y+17.))
 		var pan:=area.get_center()
 		var center:=middle+axes.x*(pan.x+span*121./screen.y)-Vector3(sin(angle),0,cos(angle))*(pan.y+1.)/sin(.76)
-		var half:=Vector3(absf(cos(angle)),0,absf(sin(angle)))*screen.aspect()+Vector3(absf(sin(angle)),0,absf(cos(angle)))/sin(.76)
-		var reach:=center.abs()+half*span*.5
-		var penalty:=maxf(0.,maxf(reach.x,reach.z)-map.extent+1.)
-		var score:=span+penalty*1.8
-		if score>=best: continue
-		best=score
+		if span>=best: continue
+		best=span
 		focus=center
 		target_zoom=span
 		yaw=angle
@@ -694,6 +695,7 @@ func _light():
 	env.ambient_light_color=Color("6683bb").lerp(Color("c8dcff"),day)
 
 func _locate(c:Vector2i):
+	_free_camera()
 	guide.clear()
 	for t in sim.routes.towns:
 		if c.distance_squared_to(t.site.store)<144:
@@ -721,7 +723,7 @@ func _place_creature(pos:Vector2):
 		return
 	if guide.placement_box().has_point(pos) or (pos.y<=36 and pos.x<=506): return
 	var cell:=guide.ground_cell(pos)
-	if not sim.nav.walkable(cell):
+	if cell==Guide.NONE or not sim.nav.walkable(cell):
 		guide.notify("Busca tierra transitable")
 		return
 	var before:=sim.routes.towns.size()
@@ -737,22 +739,47 @@ func _place_creature(pos:Vector2):
 		guide.creature=Walkers.HUMAN
 		if before<sim.routes.towns.size(): guide.notify("Nueva aldea · "+Walkers.Routes.Realms.place_name(id))
 
-# Wheel zoom keeps the world point under the cursor fixed throughout the ease.
-# A horizontal displacement is projected through the orthographic camera pitch.
-func _pan_units(pixels:Vector2) -> Vector3:
-	var right:=Vector3(cos(yaw),0,-sin(yaw))
-	var down:=Vector3(sin(yaw),0,cos(yaw))/sin(.76)
-	return (right*pixels.x+down*pixels.y)/get_viewport().get_visible_rect().size.y
+func _prepare_camera():
+	navigation.prepare(get_viewport().get_visible_rect().size,yaw)
 
-func _wheel(pos:Vector2,inward:bool):
+func _free_camera():
+	framing_world=false
 	guide.harbor.tracking=false
-	var size:=get_viewport().get_visible_rect().size
-	var max_zoom:float=map.extent*1.25 if guide.routes_open else (map.extent-4.)*2./Vector2(size.aspect(),1./sin(.76)).length()
-	target_zoom=clampf(target_zoom*(.86 if inward else 1./.86),5.,max_zoom)
-	zoom_cursor=pos-size*.5
-	zoom_point=true
-	follow=-1
 	camp_view=false
+	follow=-1
+	zoom_point=false
+
+func _wheel(pos:Vector2,inward:bool,factor:=1.):
+	_free_camera()
+	_prepare_camera()
+	var steps:=factor if factor>0. else 1.
+	var scale:=pow(.86,steps if inward else -steps)
+	target_zoom=clampf(target_zoom*scale,WorldCamera.MIN_SIZE,navigation.max_size)
+	zoom_cursor=pos-navigation.screen*.5
+	navigation.anchor(focus,zoom_cursor,zoom)
+	zoom_point=true
+
+func _pan(pixels:Vector2):
+	_free_camera()
+	_prepare_camera()
+	target_zoom=zoom
+	focus=navigation.limit(focus+navigation.pan(pixels)*zoom,zoom)
+
+func _overview():
+	_free_camera()
+	guide.clear()
+	guide.camp_open=false
+	guide.opened=false
+	_prepare_camera()
+	framing_world=true
+	target_zoom=navigation.overview_size
+
+func cycle_margin():
+	_prepare_camera()
+	navigation.margin=(navigation.margin+1)%WorldCamera.MARGINS.size()
+	_prepare_camera()
+	if framing_world: target_zoom=navigation.overview_size
+	guide.notify("Margen exterior · %d %%"%WorldCamera.MARGINS[navigation.margin])
 
 func _left_click(pos:Vector2):
 	if guide.strategy_panel.click(self,pos): return
@@ -807,7 +834,7 @@ func _unhandled_input(e:InputEvent):
 			guide.creature=-1
 			return
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			_wheel(e.position,e.button_index==MOUSE_BUTTON_WHEEL_UP)
+			_wheel(e.position,e.button_index==MOUSE_BUTTON_WHEEL_UP,e.factor)
 	if e is InputEventMouseMotion:
 		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
 			zoom_point=false
@@ -821,14 +848,7 @@ func _unhandled_input(e:InputEvent):
 				dragging=true
 			pan=true
 		if pan:
-			guide.harbor.tracking=false
-			camp_view=false
-			# Keep the viewing plane fixed when the button is released over a slope.
-			target_zoom=zoom
-			zoom_point=true
-			zoom_cursor=Vector2.ZERO
-			follow=-1
-			focus-=_pan_units(motion)*zoom
+			_pan(-motion)
 	if e is InputEventKey and e.pressed and not e.echo:
 		command(e.keycode)
 
@@ -941,7 +961,8 @@ func command(code:int):
 			else:
 				world_seed+=1
 				_generate()
-		KEY_H: camp_view=false; guide.clear(); follow=-1; yaw=.37; target_zoom=23.; focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
+		KEY_HOME: _overview()
+		KEY_H: _free_camera(); guide.clear(); yaw=.37; target_zoom=23.; focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
 		KEY_TAB:
 			camp_view=false
 			guide.clear()
@@ -956,13 +977,11 @@ func command(code:int):
 func _view(delta:float):
 	var move:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
 	if benchmark<=0. and delta>0. and move.length_squared()>0:
-		camp_view=false
+		_pan(move.normalized()*get_viewport().get_visible_rect().size.y*delta*.75)
+	var turn:=float(Input.is_key_pressed(KEY_E))-float(Input.is_key_pressed(KEY_Q))
+	if turn!=0.:
 		zoom_point=false
-		follow=-1
-		guide.harbor.tracking=false
-		var d:=move.normalized().rotated(-yaw)*delta*zoom*.75
-		focus+=Vector3(d.x,0,d.y)
-	yaw+=delta*1.54*(float(Input.is_key_pressed(KEY_E))-float(Input.is_key_pressed(KEY_Q)))
+		yaw+=delta*1.54*turn
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
@@ -976,14 +995,20 @@ func _view(delta:float):
 		if benchmark_culture:
 			guide.speed=4
 			target_zoom=71.-58.*cos(elapsed*TAU/benchmark)
-	var old_zoom:=zoom
-	zoom=lerpf(zoom,target_zoom,1.-exp(-delta*12.))
-	var size:=get_viewport().get_visible_rect().size
-	var span:=Vector2(size.aspect(),1.0/sin(.76)).length()*.5
-	zoom=minf(zoom,map.extent*1.25 if guide.routes_open else (map.extent-4.)/span)
-	if zoom_point:
-		focus+=_pan_units(zoom_cursor)*(old_zoom-zoom)
+	_prepare_camera()
+	var ease:=1.-exp(-delta*12.)
+	if camp_view or follow>=0 or zoom_point: framing_world=false
+	if framing_world:
+		target_zoom=navigation.overview_size
+		focus=focus.lerp(navigation.overview_center,ease)
+		if focus.distance_squared_to(navigation.overview_center)<.000001: focus=navigation.overview_center
+	target_zoom=clampf(target_zoom,WorldCamera.MIN_SIZE,navigation.max_size)
+	if zoom!=target_zoom:
+		zoom=lerpf(zoom,target_zoom,ease)
+		if absf(zoom-target_zoom)<.0001: zoom=target_zoom
+		if zoom_point: focus=navigation.at_size(zoom)
 	camera.size=zoom
+	if not is_equal_approx(camera.far,navigation.far_plane): camera.far=navigation.far_plane
 	if guide.port_open and guide.harbor.tracking:
 		var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 		var h:=guide.town.port
@@ -998,14 +1023,8 @@ func _view(delta:float):
 	elif follow>=0:
 		focus=sim.interpolated(follow,_fraction())+Vector3.UP*.45
 	elif not camp_view:
-		var bound:=maxf(0.,map.extent-2.-zoom*span)
-		focus.x=clampf(focus.x,-bound,bound)
-		focus.z=clampf(focus.z,-bound,bound)
-		if not zoom_point and not dragging:
-			var ground:=map.height(focus.x,focus.z)+1.
-			focus.y=lerpf(focus.y,ground,1.-exp(-delta*5.))
-			if absf(focus.y-ground)<.005: focus.y=ground
-	camera.rotation=Vector3(-.76,yaw,0)
+		focus=navigation.limit(focus,zoom)
+	camera.rotation=Vector3(-WorldCamera.PITCH,yaw,0)
 	camera.position=focus+camera.basis.z*maxf(112.,zoom+45.)
 
 func _fraction() -> float:
@@ -1047,7 +1066,7 @@ func _process(delta:float):
 			sim_us+=cost
 			if benchmark>0. and elapsed>=2.: tick_samples.append(cost*.001)
 			accumulator-=Walkers.SLICE
-		if guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and camps.size()<sim.routes.towns.size(): _frame_routes()
+		if camp_view and guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and camps.size()<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
 			_frame_village()
 		if cycling:

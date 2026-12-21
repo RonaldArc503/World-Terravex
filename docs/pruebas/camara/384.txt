@@ -1,0 +1,17 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 19288 | fauna 60 | generación ms 7606
+GPU NVIDIA GeForce RTX 2050 | (1920, 1061)
+Ventana (1920, 1061) · lienzo (781.0, 432.0) · lado 384
+Cuatro esquinas y cuatro lados · error máximo 0.01002900954336 px
+Rueda rápida · 3496 muestras · error máximo 0.01002900954336 px
+Arrastre diagonal · error 0.00064394983929 px · tope (213.331, 10.5, 208.9693)
+Error tras recuperar el zoom en curso · 0.00085571745876 px
+Reanudación exterior y herramientas · 0 errores
+Vista completa · zoom 488.300118205837 · contorno visible true
+mundo-384 | tick 0 | edificios 0 | parcelas 0
+Panorama fijo · 180 cuadros · 649.8 FPS · p95 2.17 ms · p99 2.30 ms · máximo 2.31 ms · dibujos 347.0 · vídeo MiB 166
+Panorama girando · 180 cuadros · 902.7 FPS · p95 1.68 ms · p99 1.88 ms · máximo 2.14 ms · dibujos 347.0 · vídeo MiB 166
+Panorama en juego · 70 pasos con calentamiento · 360 cuadros · 60.00 FPS · p95 16.73 ms · p99 17.03 ms · máximo 17.33 ms
+CÁMARA | error de proyección máximo 0.01003 px · errores 0
