@@ -241,12 +241,16 @@ func _draw():
 		var detail:=_village(camp,c)
 		var title:String=Sim.Routes.Realms.place_name(camp.number)
 		if not detail.is_empty(): lot=title+" · "+detail
-		elif c.distance_to(camp.site.store)<12.: lot=title+" · "+str(camp.living.size())+" habitantes"
+		elif c.distance_to(camp.site.store)<12. and camp.number<model.routes.realms.seats.size():
+			lot=title+" · "+str(model.routes.census(camp.number).own)+" habitantes"
 		var pin:=_pin(camp.site.store)
 		draw_circle(pin,5.,Color("623730"))
 		draw_circle(pin,3.,GOLD)
-		var tag:=Vector2(clampf(pin.x-24,19,308),clampf(pin.y-32,19,353))
-		draw_rect(Rect2(tag,Vector2(59,15)),Color("19302cf0"))
+		if camp.number<model.routes.realms.seats.size():
+			title+=" · "+str(model.routes.census(camp.number).own)
+		var width:=ceili(ThemeDB.fallback_font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x)+9
+		var tag:=Vector2(clampf(pin.x-width*.5,19,368-width),clampf(pin.y-32,19,353))
+		draw_rect(Rect2(tag,Vector2(width,15)),Color("19302cf0"))
 		var ink:=GOLD
 		if selected==8 and camp.number<model.routes.realms.seats.size():
 			ink=palette.colors[model.routes.realms.seats[camp.number].capital]
@@ -298,6 +302,6 @@ func _draw():
 		lot="Sin reclamar"
 		if cap>=0:
 			var local:=model.routes.territory.at(c)
-			lot=model.routes.realms.title(cap)+" · "+Sim.Routes.Realms.place_name(local)
+			lot="%s · %d   /   %s · %d"%[model.routes.realms.title(cap),model.routes.census(cap).total,Sim.Routes.Realms.place_name(local),model.routes.census(local).own]
 	if not lot.is_empty(): _text(389,348,lot,GOLD,11)
 	_text(389,365,"Clic para ir   ·   Rueda para cambiar capa",DIM,11)

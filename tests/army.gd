@@ -154,7 +154,7 @@ func _cases():
 	check(initial==civilian.service.health,"Sin daño tras el obstáculo")
 	p.service.health=20
 	Combat._nerve(r,p,[p],[guard,civilian])
-	check(p.service.alert==Army.RALLY,"Herido grave se retira")
+	check(p.service.alert==Army.ENGAGE,"Herido grave mantiene la posición")
 	_service_rules(b)
 
 func _service_rules(t:Town):

@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 3269
+GPU NVIDIA GeForce RTX 2050 | (1280, 720)
+Semilla 31415 | árboles 4008 | fauna 60 | generación ms 1872
+Inicio 116818 habitantes 145 arboles 4008
+Imagen 0 43914735a2b284f4bdf4118cdb7b79212c4f0a16c7abf7b1f59f4c9e8c20a50b
+Imagen 1 df360958e1e27a3421529cb109317538fa3d21d04a57d82ba83c777fa7b37732
+Imagen 2 43914735a2b284f4bdf4118cdb7b79212c4f0a16c7abf7b1f59f4c9e8c20a50b
+Regreso del panorama 43914735a2b284f4bdf4118cdb7b79212c4f0a16c7abf7b1f59f4c9e8c20a50b
+Capa 0 1f77118175b2283b3967f25956004ddf691649663db99bb6a56e611a31468996
+Capa 1 9f6cfe8910060e8ca7fb854066b093f1a949d4ee928e15694415f73ab755ef5c
+Capa 2 7eeb96c8c1501ab4534f59bb9bc5ec2dfda15d80916fceb5b5716f6cd1dd9ddb
+Capa 3 72d33173bba8296a63d0eac5e4c9e91070028888105b18bd67a8ad19c9008f52
+Capa 4 8ea9a2e6147ed895e98f3f6402a95ac17cb5bcfb8860e6668b1953873f7600c5
+Capa 5 1d430ff0aa841fe75e55fa200b1b5c746e41561e188eb6c61bb66d56b58acf21
+Capa 6 c83e224ddbcae779fabb2acee65c4ffe45d0450e4b60a43e663c7b1fac5098f9
+Capa 7 91df2abbf621a7a9d3e83544aabe5e82a775c186621717ea428bbc32b07d1e84
+Capa 8 71acd9e3194e840c9b2aa36a31fcb697957b904782bfbe282b11616ccab345a4
+Captura repartida tras 29 pasos, identidad exacta true
+Paso 200 a7ccca9e68b71f54f2f37dd01e233f9dfd546dd4b6b8983b26a2c0ccf7e91793 balance true
+Paso 400 2dc0e74e9d52341eda453dd8b9019743f823fa95069deeb65b5b425f8c46b31f balance true
+Paso 600 e7982482613183e4ed9cca6f1234598171ef244b4354d61d46fe47c67e257159 balance true
+Paso 800 bebe6db96b641cc09ace98cff3189bf28385ebbeb9e73504280b78a3aefdd83a balance true
+Paso 1000 7f02d3af87a26d3492370747540b41eb6c721682c2781dd5c95dbc48bc32996c balance true
+Paso 1200 81e2fd11d769e4c23ccedda76b94d5a3b9d451974e3bb69ea1e7aca93a32e1f8 balance true
+Cambio 7 11480d40d3b467535381936f971d10ff0e68d29e81f8a98cf8881f9c5d20bc58
+Cambio 8 43c3bd94ea912192ba566652df740098e369b6eee8161faae3f0ca509b571aaa
+Comparacion de estado, imagen y capas true

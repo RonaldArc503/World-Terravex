@@ -70,7 +70,7 @@ func _card(g,t:Town,o:Vector2):
 	g.draw_rect(card,Color("3a5549") if hover else Color("293f39"))
 	g.draw_rect(Rect2(o,Vector2(3,53)),accent)
 	g._text(o+Vector2(10,16),"%d   %s"%[id+1,Network.Realms.place_name(id)],accent,12)
-	var title:="En fundación" if not t.settled() else "%d hab.   ·   %d casas"%[t.living.size(),_homes(t)]
+	var title:="En fundación" if not t.settled() else "%d hab.   ·   %d casas"%[g.sim.routes.census(id).own if id<g.sim.routes.realms.seats.size() else t.living.size(),_homes(t)]
 	g._text(o+Vector2(102,16),title,g.TEXT,10)
 	g._text(o+Vector2(10,33),"Grano  %d    Fruta  %d"%[t.grain,t.pantry],g.TEXT,10)
 	g._text(o+Vector2(10,46),"Madera  %d    Piedra  %d"%[t.stock.x,t.stock.y],g.DIM,10)

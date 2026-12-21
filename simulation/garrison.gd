@@ -84,7 +84,13 @@ static func zone(net,i:int,c:Vector2i) -> int:
 	if net.realms.enemies.has(net.realms.pair(a,b)): return 3
 	return 3 if net.mode==net.WAR and net.leg!=net.BACK and net.origin in [a,b] and net.realms.seats[net.dest].capital in [a,b] else 0
 
+func changed(i:int):
+	if network:
+		var net=network.get_ref()
+		if net: net.changed(i)
+
 func enlist(p,cap:int):
+	changed(p.village)
 	p.service.unit=GUARD
 	p.service.army=cap
 	p.service.rounds=p.id%7
@@ -123,6 +129,7 @@ func roster(t,net,urgent:=false):
 				interrupt(t,p)
 				t.tech.release(t,p.id)
 				p.service.unit=CIVIL
+				changed(t.number)
 				p.service.army=-1
 				t.family.record(t,p.first_name+" se retira del ejército")
 			else:

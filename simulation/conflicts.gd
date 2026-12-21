@@ -10,10 +10,91 @@ var archive:Array=[]
 var enemies:Dictionary={}
 var treaties:Dictionary={}
 var occupations:Dictionary={}
+# A rebel commands its own banner while the old crown contests its oath.
+# Each record names the former crown, declaration clock and associated war.
+var rebellions:Dictionary={}
 var serial:=0
 var chronicle:Array=[]
 var fronts:Array=[]
 var deployed:Dictionary={}
+var _belligerents:Dictionary={}
+
+func _update_belligerents():
+	_belligerents.clear()
+	for pair:Vector2i in enemies:
+		_belligerents[pair.x]=true
+		_belligerents[pair.y]=true
+
+func _realign(net,group:Array):
+	for i in group:
+		var cap:int=net.realms.seats[i].capital
+		for p in net.towns[i].living:
+			if p.service.unit: p.service.army=cap
+		if occupations.has(i) and occupations[i][1]!=cap: occupations.erase(i)
+		net.strategy.counters.erase(i)
+	net.territory._politics(net)
+
+func _release_oaths(net,group:Array):
+	for f in fronts.duplicate():
+		if f.phase==net.strategy.RETURN: continue
+		if f.origin in group or f.dest in group:
+			net.strategy.withdraw(net,f,"Cambio de bandera")
+		else:
+			net.strategy.recall_relief(net,f,group)
+
+func uprisings(net,candidates:Array):
+	var r=net.realms
+	var clock:=_now(net)
+	for i:int in candidates:
+		var cap:int=r.seats[i].capital
+		if cap==i or rebellions.has(cap): continue
+		var home=net.towns[i]
+		var court=net.towns[cap]
+		if home.lodge<0 or court.lodge<0 or not net.strategy.siege(i).is_empty(): continue
+		var available:int=mini(net.strategy._ready(home).size(),net.strategy._food(home))
+		if net.road(i,cap)<0 or available<3:
+			if net.campaign.loyalty(i)==0 and not at_war(cap) and net.strategy._ready(court).size()==0:
+				var peaceful:Array=r.branch(i)
+				_release_oaths(net,peaceful)
+				net.campaign._breakaway(r,i,clock)
+				_realign(net,peaceful)
+				net.note(r.history[-1])
+			continue
+		var partners:=[]
+		var branch:Array=r.branch(i)
+		var force:=available
+		for j:int in candidates:
+			if j==i or r.seats[j].capital!=cap or j in branch or i in r.branch(j): continue
+			var other=net.towns[j]
+			if net.road(j,cap)<0 or other.lodge<0: continue
+			var allies:int=mini(net.strategy._ready(other).size(),net.strategy._food(other))
+			if allies>=3:
+				force+=allies
+				partners.append(j)
+		var guard:int=net.strategy._ready(court).size()
+		if force<(guard*.55 if at_war(cap) else guard*.8) and net.campaign.loyalty(i)>5: continue
+		var key:Vector2i=r.pair(i,cap)
+		var civil:=0
+		for rebel in rebellions:
+			if rebellions[rebel][0]==cap:
+				civil=rebellions[rebel][2]
+				partners.append(rebel)
+		_release_oaths(net,branch)
+		r.pledge(i,i)
+		net.campaign.autonomy[i]=0
+		_realign(net,branch)
+		treaties.erase(key)
+		r._change(key,clock,-65-r.ties[key].score,"ruptura del juramento")
+		civil=declare(net,i,cap,"Rebelión de "+Realms.place_name(i),civil)
+		var war:Dictionary=wars[civil]
+		war.name="Guerra civil de "+Realms.place_name(cap)
+		rebellions[i]=[cap,clock,civil]
+		net.campaign.revolts+=1
+		for ally in partners:
+			var k:Vector2i=r.pair(i,ally)
+			if not enemies.has(k): r._change(k,clock,48-r.ties[k].score,"pacto rebelde")
+		_event(net,war,"Se alza la casa "+Realms.place_name(i))
+		net.note(war.name)
 
 func _now(net) -> int:
 	return net.towns[0].family.clock
@@ -25,9 +106,7 @@ func _event(net,w:Dictionary,msg:String):
 	if not w.is_empty(): w.news=msg
 
 func at_war(a:int) -> bool:
-	for k:Vector2i in enemies:
-		if a==k.x or a==k.y: return true
-	return false
+	return _belligerents.has(a)
 
 func relation(net,a:int,b:int) -> String:
 	var r=net.realms
@@ -76,6 +155,7 @@ func declare(net,a:int,b:int,reason:String,id:=0) -> int:
 	w.pairs.append(key)
 	w.attacks[key]=a
 	enemies[key]=id
+	_update_belligerents()
 	r.enemies=enemies
 	treaties.erase(key)
 	r._change(key,_now(net),-55-r.ties[key].score,"guerra")
@@ -90,9 +170,17 @@ func peace(net,a:int,b:int,reason:="Acuerdo bilateral"):
 	# Withdraw before archiving so casualties and projectiles settle exactly once.
 	for f in fronts.duplicate():
 		if f.pair==k: net.strategy.withdraw(net,f,reason)
+	for i in [a,b]:
+		net.strategy.counters.erase(i)
+		if not rebellions.has(i) or rebellions[i][0] not in [a,b]: continue
+		rebellions.erase(i)
+		if r.seats[i].capital==i:
+			net.campaign.truce[i]=_now(net)+3*YEAR
+			_event(net,w,Realms.place_name(i)+" afianza su independencia")
 	w.pairs.erase(k)
 	w.attacks.erase(k)
 	enemies.erase(k)
+	_update_belligerents()
 	treaties[k]=_now(net)+8*YEAR
 	r._change(k,_now(net),-r.ties[k].score,"paz")
 	r.ties[k].contact=_now(net)
@@ -115,47 +203,32 @@ func transfer(net,w:Dictionary,b:int,winner:int):
 	var t=net.towns[b]
 	var loser:int=r.seats[b].capital
 	var clock:=_now(net)
-	var successor:=-1
-	if loser==b:
-		for i in r.seats.size():
-			if i==b or r.seats[i].capital!=b: continue
-			if successor<0 or net.towns[i].living.size()>net.towns[successor].living.size(): successor=i
-		if successor>=0:
-			for seat in r.seats:
-				if seat.capital==b: seat.capital=successor
-			_event(net,w,"La corte de %s se traslada a %s"%[Realms.place_name(b),Realms.place_name(successor)])
-	# Settle losses against the original flags before changing uniforms.
-	for f in fronts.duplicate():
-		if f.origin==b or f.dest==b: net.strategy.withdraw(net,f,"Cambio de bandera")
-	r.seats[b].capital=winner
-	# The settlement and its entire ledger retain their permanent IDs.
-	r.seats[b].since=clock
-	net.campaign.autonomy[b]=36
+	if winner==loser or r.seats[winner].capital!=winner: return
+	var group:Array=r.branch(b)
+	var throne:bool=rebellions.has(winner) and rebellions[winner][0]==b
+	var subdued:bool=rebellions.has(b) and rebellions[b][0]==winner
+	# Settle old flags first. When a capital falls its subordinate houses
+	# retain their oaths to it, under the new sovereign.
+	_release_oaths(net,group)
+	r.pledge(b,winner)
+	net.campaign.autonomy[b]=58 if not subdued else 54
 	net.campaign.truce[b]=clock+3*YEAR
 	net.campaign.conquests+=1
 	occupations[b]=[loser,winner,clock]
+	_realign(net,group)
 	var count:=0
-	for village in net.towns:
-		if village.number>=r.seats.size(): continue
-		for p in village.living:
-			if not p.service.unit: continue
-			p.service.army=r.seats[village.number].capital
-			if village==t:
-				p.service.morale=clampi(p.service.morale-12,25,60)
-				count+=1
+	for p in t.living:
+		if p.service.unit:
+			p.service.morale=clampi(p.service.morale-12,25,60)
+			count+=1
 	t.guard.unrest=mini(100,t.guard.unrest+18)
 	w.captures.append([clock,b,loser,winner])
-	_event(net,w,"%s ocupa %s · tropas incorporadas %d"%[Realms.place_name(winner),Realms.place_name(b),count])
-	net.territory._politics(net)
+	_event(net,w,"%s somete a la casa %s · %d tropas"%[Realms.place_name(winner),Realms.place_name(b),count])
+	if throne: _event(net,w,Realms.place_name(winner)+" gana la corona")
 	if loser==b:
-		if successor<0: _event(net,w,"Desaparece el reino de "+Realms.place_name(b))
 		for k:Vector2i in enemies.keys():
-			if b not in [k.x,k.y]: continue
-			var other:=k.y if k.x==b else k.x
-			var original:int=enemies[k]
-			if successor>=0:
-				declare(net,successor,other,"Continuidad de la corona",original)
-			peace(net,k.x,k.y,"Rendición total" if successor<0 else "Caída de la capital")
+			if b in [k.x,k.y]:
+				peace(net,k.x,k.y,"Cambio de dinastía" if throne else ("Rebelión sofocada" if subdued else "Rendición total"))
 	elif w.fatigue.get(winner,0)>=75:
 		peace(net,loser,winner,"Objetivo territorial alcanzado")
 	r.sync(net.towns)

@@ -4,7 +4,12 @@ func region() -> Sim:
 	var sim:=load_war("territorios")
 	var n:=sim.routes
 	while n.mode==n.WAR: sim.advance()
+	# The archived assault may now succeed. This fixture needs four
+	# independent banners before assigning its own diplomatic relationships.
 	for t in n.towns:
+		if n.realms.seats[t.number].capital!=t.number:
+			n.campaign._breakaway(n.realms,t.number,t.family.clock)
+			n.strategy._realign(n,[t.number])
 		t.guard.roster(t,n,true)
 	for k in n.realms.ties:
 		n.realms._change(k,sim.town.family.clock,-n.realms.ties[k].score,"prueba")
@@ -16,8 +21,13 @@ func _initialize():
 	var n:=sim.routes
 	var s=n.strategy
 	print("pre ",sim.tick," ",s._assess(n))
+	# Exercise a coordinated invasion and a real transfer against a full garrison.
+	n.realms.pledge(0,2)
+	n.realms.pledge(3,2)
+	s._realign(n,[0,3])
 	var id:int=s.declare(n,2,1,"Control del valle")
-	print("inicio ",id," marcha ",s.mobilize(n,2,1,500))
+	s._orders(n,s._assess(n))
+	check(id>0 and s.fronts.size()>=2,"Varias casas coordinan la ofensiva")
 	var before:=n.campaign.conquests
 	var prev:=""
 	for i in 7600:

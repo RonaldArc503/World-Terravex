@@ -262,6 +262,7 @@ func new_resident(home:int) -> Person:
 	nav.occupied[nav.index(p.cell)]+=1
 	people.append(p)
 	living.append(p)
+	guard.changed(number)
 	return p
 
 func retire(p:Person):
@@ -276,6 +277,7 @@ func retire(p:Person):
 	p.alive=false
 	p.died=family.clock
 	living.erase(p)
+	guard.changed(number)
 
 func point(c:Vector2i) -> Vector3:
 	return Vector3(c.x,nav.heights[nav.index(c)],c.y)

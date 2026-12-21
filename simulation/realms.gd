@@ -31,6 +31,48 @@ var seats:Array=[]
 var enemies:Dictionary={}
 var ties:Dictionary={}
 var history:=PackedStringArray()
+# The capital remains a flat index for navigation, combat and diplomacy.
+# Only indirect oaths need a separate parent in the save.
+var lords:Dictionary={}
+var revision:=0
+var relations_revision:=0
+
+func lord(i:int) -> int:
+	return lords.get(i,seats[i].capital)
+
+func branch(i:int) -> Array[int]:
+	var result:Array[int]=[i]
+	var cursor:=0
+	while cursor<result.size():
+		var head:=result[cursor]
+		for j in seats.size():
+			if j!=head and lord(j)==head: result.append(j)
+		cursor+=1
+	return result
+
+func pledge(i:int,liege:int):
+	var group:=branch(i)
+	if i!=liege and liege in group: return
+	var root:int=i if i==liege else seats[liege].capital
+	# Preserve each existing direct oath when the entire house changes sides.
+	for j in group:
+		var parent:=liege if j==i else lord(j)
+		if parent==root: lords.erase(j)
+		else: lords[j]=parent
+		seats[j].capital=root
+	revision+=1
+
+func _valid_lords(data:Dictionary) -> bool:
+	for i in data:
+		var j=data[i]
+		if not i is int or not j is int or mini(i,j)<0 or maxi(i,j)>=seats.size(): return false
+		if seats[i].capital==i or seats[i].capital!=seats[j].capital or j==seats[i].capital: return false
+		var cursor:int=i
+		for step in data.size():
+			if not data.has(cursor): break
+			cursor=data[cursor]
+		if data.has(cursor): return false
+	return true
 
 func record(clock:int,event:String):
 	if history.size()>=HISTORY: history.remove_at(0)
@@ -101,6 +143,7 @@ func sync(towns:Array):
 		if not t.settled() and t==towns.back(): continue
 		var i:=t.number
 		if i==seats.size():
+			revision+=1
 			seats.append({"capital":i,"leader":-1,"since":t.family.clock})
 			for j in i:
 				ties[Vector2i(j,i)]={"score":0,"trades":0,"allied":-1,"contact":t.family.clock}
@@ -108,6 +151,7 @@ func sync(towns:Array):
 
 func _change(key:Vector2i,clock:int,delta:int,why:String):
 	var tie:Dictionary=ties[key]
+	relations_revision+=1
 	var before:=tier(tie.score)
 	tie.score=clampi(tie.score+delta,-100,100)
 	if before==tier(tie.score): return
@@ -140,8 +184,7 @@ func _union(a:Town,b:Town):
 		var temp:=x
 		x=y
 		y=temp
-	for s in seats:
-		if s.capital==y: s.capital=x
+	pledge(y,x)
 	record(a.family.clock,"%s se une a %s · alianza estable"%[place_name(y),place_name(x)])
 
 func advance(towns:Array,truce:=PackedInt32Array()):
@@ -165,7 +208,9 @@ func advance(towns:Array,truce:=PackedInt32Array()):
 			_union(a,b)
 
 func capture() -> Dictionary:
-	return {"version":1,"seats":seats.duplicate(true),"ties":ties.duplicate(true),"history":history.duplicate()}
+	var data:={"version":1,"seats":seats.duplicate(true),"ties":ties.duplicate(true),"history":history.duplicate()}
+	if not lords.is_empty(): data.lords=lords.duplicate()
+	return data
 
 func restore(data,network) -> bool:
 	if not data is Dictionary or data.get("version")!=1: return false
@@ -205,6 +250,9 @@ func restore(data,network) -> bool:
 			trades+=tie.trades
 	if trades>network.swaps: return false
 	seats=data.seats.duplicate(true)
+	if not data.get("lords",{}) is Dictionary or not _valid_lords(data.get("lords",{})): return false
+	lords=data.get("lords",{}).duplicate()
+	revision+=1
 	ties=data.ties.duplicate(true)
 	history=data.history.duplicate()
 	return true

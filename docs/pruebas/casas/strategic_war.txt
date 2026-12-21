@@ -1,0 +1,60 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+pre 116052 [{ "force": 11.0964622153846, "free": 10, "grain": 19, "cap": 0, "army": 10, "walls": 1, "busy": false }, { "force": 10.7040769230769, "free": 10, "grain": 0, "cap": 1, "army": 10, "walls": 2, "busy": false }, { "force": 10.00384, "free": 10, "grain": 26, "cap": 2, "army": 10, "walls": 3, "busy": false }, { "force": 8.6464, "free": 8, "grain": 7, "cap": 3, "army": 8, "walls": 1, "busy": false }]
+OK · Varias casas coordinan la ofensiva
+116053 0→1 Reunión 7/0 2→1 Reunión 7/0 3→1 Reunión 6/0 balance true
+OK · Reunión · restauración en 116053
+116126 0→1 Marcha 7/10 2→1 Reunión 7/0 3→1 Reunión 6/0 balance true
+OK · Marcha · restauración en 116126
+116232 0→1 Marcha 7/10 2→1 Marcha 7/0 3→1 Reunión 6/0 balance true
+116283 0→1 Marcha 7/10 2→1 Marcha 7/0 3→1 Marcha 6/0 balance true
+116322 0→1 Combate 7/10 2→1 Marcha 7/0 3→1 Marcha 6/0 balance true
+OK · Combate · restauración en 116322
+116323 0→1 Asedio 7/10 2→1 Marcha 7/0 3→1 Marcha 6/0 balance true
+OK · Asedio · restauración en 116323
+OK · Flecha · restauración en 116331
+116463 2→1 Marcha 7/0 3→1 Marcha 6/0 balance true
+116471 2→1 Marcha 7/0 3→1 Combate 6/0 balance true
+116472 2→1 Marcha 7/0 3→1 Asedio 6/0 balance true
+116552 2→1 Marcha 7/0 3→1 Ocupación 6/0 balance true
+OK · Ocupación · restauración en 116552
+116561 2→1 Marcha 7/0 3→1 Ocupación 6/6 balance true
+116582 2→1 Marcha 7/0 3→1 Combate 6/6 balance true
+116612 2→1 Marcha 7/0 3→1 Ocupación 6/6 balance true
+116622 2→1 Marcha 7/0 3→1 Combate 6/6 balance true
+116678 2→1 Combate 7/0 3→1 Combate 6/6 balance true
+116679 2→1 Combate 7/6 3→1 Combate 6/0 balance true
+OK · Reunión · 640 pasos y balance
+116730 2→1 Combate 7/6 3→1 Combate 6/0 0→1 Reunión 3/0 balance true
+116762 2→1 Retirada 7/0 3→1 Retirada 4/0 balance true
+OK · Retirada · restauración en 116762
+OK · Cambio · restauración en 116762
+OK · Marcha · 640 pasos y balance
+116938 2→1 Retirada 7/0 balance true
+OK · Combate · 640 pasos y balance
+OK · Asedio · 640 pasos y balance
+OK · Flecha · 640 pasos y balance
+OK · Ocupación · 640 pasos y balance
+117265 balance true
+OK · Retirada · 640 pasos y balance
+OK · Cambio · 640 pasos y balance
+[116052, 1, "Olmeda contra Sauceda · Control del valle"]
+[116052, 1, "Casa Ámbar moviliza · 7 hacia Sauceda"]
+[116052, 1, "Casa Olmeda moviliza · 7 hacia Sauceda"]
+[116052, 1, "Casa Ribera moviliza · 6 hacia Sauceda"]
+[116322, 1, "Batalla de Sauceda"]
+[116463, 1, "Sauceda · Invasores derrotados · bajas 10"]
+[116471, 1, "Batalla de Sauceda"]
+[116561, 1, "Sauceda envía refuerzos · 6"]
+[116678, 1, "Batalla de Sauceda"]
+[116730, 1, "Casa Ámbar refuerza · 3 hacia Sauceda"]
+[116762, 1, "Sauceda · Conquista 100 % · plaza asegurada"]
+[116762, 1, "Sauceda · Cambio de bandera · bajas 0"]
+[116762, 1, "Sauceda · Cambio de bandera · bajas 8"]
+[116762, 1, "Sauceda · Cambio de bandera · bajas 0"]
+[116762, 1, "Olmeda somete a la casa Sauceda · 1 tropas"]
+[116762, 1, "Sauceda y Olmeda · Rendición total"]
+OK · Conquista y final
+OK · Proyectil
+GUERRA | errores 0
+[{ "force": 9.50022916666667, "free": 9, "grain": 26, "cap": 2, "army": 9, "walls": 1, "busy": false }, { "force": 7.56296, "free": 7, "grain": 11, "cap": 2, "army": 7, "walls": 2, "busy": false }, { "force": 10.5032421052632, "free": 10, "grain": 3, "cap": 2, "army": 10, "walls": 3, "busy": false }, { "force": 8.54773333333333, "free": 7, "grain": 10, "cap": 2, "army": 7, "walls": 1, "busy": false }]

@@ -16,8 +16,15 @@ func _initialize():
 	var calm:=true
 	var working:=false
 	var loaded:Sim
-	for i in 580:
+	# The end of an invasion now depends on the last surviving attacker.
+	# Measure the walk home from the all-clear, not from the saved frame.
+	var safe_since:=-1
+	for i in 1800:
 		sim.advance()
+		if n.strategy.siege(t.number).is_empty():
+			if safe_since<0: safe_since=i
+		else: safe_since=-1
+		calm=true
 		if loaded: loaded.advance()
 		for p in t.living:
 			var s:=p.service
@@ -28,7 +35,7 @@ func _initialize():
 			if f.battle_at>=0 and i>2 and Evac._exposed(t,p):
 				if not s.alert or p.task not in [Town.IDLE,Town.ROAM]: working=true
 			if s.alert==Army.RETURN and p.walking(): returnees[p.id]=true
-			if i==579 and s.alert!=Army.CALM: calm=false
+			if s.alert!=Army.CALM: calm=false
 		for shot in f.shots:
 			if shot[7]!=Combat.STONE: continue
 			thrown[shot[0]]=true
@@ -39,10 +46,14 @@ func _initialize():
 			if loaded:
 				var peer:=loaded.routes.towns[t.number]
 				check(Evac.temper(t,t.people[shot[0]])==Evac.temper(peer,peer.people[shot[0]]),"Carácter estable al cargar")
+		if safe_since>=0:
+			if calm or i-safe_since>=720:
+				print("Fin del peligro en ",safe_since," · regreso en ",i-safe_since," pasos")
+				break
 	print("Casas ",indoor.size()," · exterior ",outdoor.size()," · lanzadores ",thrown.size()," · regresos a pie ",returnees.size())
 	check(kinds.size()==3 and not working,"Tres temperamentos y trabajo civil interrumpido bajo ataque")
 	check(indoor.size()>0 and outdoor.size()>0,"Casas y refugios alejados")
-	check(not thrown.is_empty() and calm and returnees.size()>0,"Defensa, regreso y fin de la alarma")
+	check(not thrown.is_empty() and safe_since>=0 and calm and returnees.size()>0,"Defensa, regreso y fin de la alarma")
 	check(loaded!=null and var_to_bytes(State.capture(sim))==var_to_bytes(State.capture(loaded)) and n.balanced(),"Reanudación idéntica y conservación de recursos")
 	_roles(load_war("estrategia"))
 	_encounter(load_war("estrategia"))

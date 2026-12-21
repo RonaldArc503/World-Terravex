@@ -12,6 +12,8 @@ var offset:=0
 var relations_page:=0
 const Land=preload("res://world/territory.gd")
 var territorial:=false
+var population:=false
+var house_page:=0
 var parcel:=Town.Site.NONE
 var link_page:=0
 var last_contact:=Vector2i(-1,-1)
@@ -34,6 +36,9 @@ var buttons:Dictionary={}
 
 func select(g,i:int):
 	if i<0 or i>=g.sim.routes.realms.seats.size(): return
+	if population:
+		g.get_parent().inspect_house(i)
+		return
 	if territorial:
 		g.get_parent().inspect_territory(i,g.sim.routes.towns[i].site.store)
 		return
@@ -84,6 +89,10 @@ func click(g,pos:Vector2):
 			"prev","next":
 				squad+=1 if action=="next" else -1
 				g.queue_redraw()
+			"population": game.inspect_house(g.town.number)
+			"holdings": game.inspect_territory(g.town.number,g.town.site.store)
+			"houses_next": house_page+=1
+			"houses_prev": house_page-=1
 			"links": link_page+=1
 			"linked0","linked1":
 				select(g,linked[int(action.right(1))])
@@ -110,6 +119,7 @@ func click(g,pos:Vector2):
 			"military","technology","government","culture":
 				if (culture or districts) and action!="culture": game._frame_routes()
 				territorial=false
+				population=false
 				districts=false
 				milling=false
 				forts=false
@@ -145,6 +155,8 @@ func click(g,pos:Vector2):
 				game.target_zoom=8.
 			_:
 				if action is int: select(g,action)
+				elif action is String and action.begins_with("house"):
+					game.inspect_house(int(action.trim_prefix("house")))
 				elif action is String and action.begins_with("unit"):
 					var id:=int(action.trim_prefix("unit"))
 					var soldier:Town.Person=g.town.people[id]
@@ -224,9 +236,14 @@ func draw(g):
 	var s:Dictionary=r.seats[i]
 	var cap:int=s.capital
 	var color:Color=g.town.culture.livery
+	if population:
+		_population(g,o,i,cap)
+		return
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
-	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.demonym(i),g.town.living.size()],g.DIM,11)
+	var own:int=g.sim.routes.census(i).own
+	g._text(o+Vector2(42,94),"%s · %s hab."%[Realms.demonym(i),g.tags.amount(own)],g.DIM,10)
+	_button(g,"population",Rect2(o+Vector2(175,82),Vector2(57,18)),"Censo ›")
 	if territorial:
 		_land(g,o)
 		return
@@ -347,6 +364,57 @@ func _milling(g,o:Vector2):
 	g._text(o+Vector2(10,339),"Pan horneado   %d     ·     Comido   %d"%[m.baked,m.eaten],g.TEXT,11)
 	g._text(o+Vector2(10,357),"%d campos    ·    %d madera    ·    %d piedra"%[t.fields.size(),t.stock.x,t.stock.y],g.DIM,10)
 	_button(g,"districts",Rect2(o+Vector2(10,370),Vector2(111,26)),"Barrios y defensa")
+	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
+
+func _population(g,o:Vector2,i:int,cap:int):
+	var net=g.sim.routes
+	var r:Realms=net.realms
+	var row:Dictionary=net.census(cap)
+	var local:Dictionary=net.census(i)
+	var ink:Color=net.territory.colors[cap]
+	var rebel:bool=net.strategy.rebellions.has(cap)
+	_flag(g,o+Vector2(11,68),i)
+	g._text(o+Vector2(40,78),("Rebelión de " if rebel else "Reino de ")+Realms.place_name(cap),Color("ff997d") if rebel else ink,14)
+	var leader:int=r.seats[i].leader
+	var who:String=g.town.people[leader].first_name if leader>=0 else "Sin titular"
+	g._text(o+Vector2(40,94),"Casa %s  ·  %s"%[Realms.place_name(i),who],g.DIM,11)
+	g.draw_rect(Rect2(o+Vector2(10,103),Vector2(222,51)),Color("25423d"))
+	for j in 3:
+		var x:int=18+72*j
+		g._text(o+Vector2(x,125),g.tags.amount([row.total,row.total-row.army,row.army][j]),ink if j==0 else g.TEXT,16)
+		g._text(o+Vector2(x,143),["Habitantes","Civiles","Soldados"][j],g.DIM,10)
+	var rows:=[["Población propia",row.own],["Población vasalla",row.total-row.own],
+		["Soldados propios",row.own_army],["Soldados vasallos",row.army-row.own_army],
+		["Capacidad militar",row.capacity],["Ciudades  ·  Aldeas","%d   ·   %d"%[row.cities,row.villages]]]
+	for j in rows.size():
+		g._text(o+Vector2(12,169+15*j),rows[j][0],g.LEAF if j==4 else g.DIM,11)
+		g.draw_string(g.font,o+Vector2(154,169+15*j),str(rows[j][1]),HORIZONTAL_ALIGNMENT_RIGHT,74,11,g.TEXT)
+	g.draw_line(o+Vector2(10,251),o+Vector2(232,251),g.LINE)
+	var loyalty:int=net.campaign.loyalty(i)
+	var status:="Sede de la corona" if cap==i else ("Lealtad %d/100 · %s"%[loyalty,"aporta tropas" if net.campaign.willing(r,i) else "rechaza la leva"])
+	if rebel and cap==i: status="En armas contra "+Realms.place_name(net.strategy.rebellions[cap][0])
+	g._text(o+Vector2(11,265),status,g.LEAF if loyalty>=40 and not rebel else Color("ff997d"),11)
+	var note:="Población local %d · %d soldados"%[local.own,local.own_army]
+	if i!=cap: note="%d hab. · %d tropas · Sirve a %s"%[local.own,local.own_army,Realms.place_name(r.lord(i))]
+	g._text(o+Vector2(11,280),note,g.DIM,10)
+	var houses:=r.branch(cap)
+	var pages:=ceili(houses.size()/2.)
+	house_page=posmod(house_page,pages)
+	g._text(o+Vector2(11,301),"Casas vasallas   ·   %d"%row.houses,g.GOLD,12)
+	if pages>1:
+		_button(g,"houses_prev",Rect2(o+Vector2(179,286),Vector2(23,20)),"‹")
+		_button(g,"houses_next",Rect2(o+Vector2(207,286),Vector2(23,20)),"›")
+	for j in 2:
+		var slot:=house_page*2+j
+		if slot>=houses.size(): break
+		var id:int=houses[slot]
+		var label:="Corona" if id==cap else "%d %%"%net.campaign.loyalty(id)
+		var rect:=Rect2(o+Vector2(10,310+j*27),Vector2(222,24))
+		_button(g,"house"+str(id),rect,Realms.place_name(id),i==id)
+		g.draw_rect(Rect2(rect.position,Vector2(3,24)),net.territory.colors[id])
+		g._text(rect.position+Vector2(84,16),"%s hab."%g.tags.amount(net.census(id).own),g.TEXT,10)
+		g._text(rect.position+Vector2(165,16),label,g.DIM,10)
+	_button(g,"holdings",Rect2(o+Vector2(10,370),Vector2(111,26)),"Ver territorio")
 	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
 
 func _land(g,o:Vector2):
@@ -621,19 +689,19 @@ func _army(g,o:Vector2,i:int):
 	var war=net.campaign
 	var t:Town=g.town
 	_button(g,"list",Rect2(o+Vector2(119,282),Vector2(113,22)),"Ver soldados ›",true)
-	var available:int=war.recruits(t,12).size()
-	var serving:int=net.party.size() if net.mode==net.WAR and i==net.origin else (war.defenders.size() if net.dest==i else 0)
+	var available:int=war.recruits(t,t.living.size()).size()
+	var serving:int=net.census(i).own_army
 	g._text(o+Vector2(10,115),"En filas  %d    ·    Disponibles  %d"%[serving,available],g.TEXT,11)
 	var clock:=t.family.clock
 	var years:=maxi(0,ceili(float(war.truce[i]-clock)/Realms.YEAR))
 	g._text(o+Vector2(10,134),"Grano libre  %d    ·    Tregua  %d años"%[t.grain-t.held_grain,years],g.DIM,11)
 	var independent:bool=net.realms.seats[i].capital==i
-	var status:="Sede soberana" if independent else "Independencia  %d %%"%war.autonomy[i]
+	var status:="Sede soberana" if independent else "Lealtad a la corona  %d %%"%war.loyalty(i)
 	g._text(o+Vector2(10,155),status,g.LEAF,11)
-	if not independent: g._bar(o+Vector2(10,161),222,war.autonomy[i]*.01,g.LEAF)
+	if not independent: g._bar(o+Vector2(10,161),222,war.loyalty(i)*.01,g.LEAF)
 	g.draw_line(o+Vector2(10,174),o+Vector2(232,174),g.LINE)
 	var active:bool=net.mode==net.WAR
-	var heading:="Sin campaña activa"
+	var heading:="En guerra" if net.strategy.at_war(net.realms.seats[i].capital) else "Sin campaña activa"
 	if active:
 		heading=["Movilización","En marcha","Regreso"][net.leg]
 		if war.battle_at>=0: heading="Batalla"
@@ -656,6 +724,11 @@ func _army(g,o:Vector2,i:int):
 				progress+=(person.waypoint-1+person.travel)/maxi(1,person.path.size()-1)/net.party.size()
 		g._bar(o+Vector2(10,243),222,progress,Color("ed965b"))
 		_button(g,"follow",Rect2(o+Vector2(10,256),Vector2(108,23)),"Seguir a "+p.first_name,true)
+	elif net.strategy.at_war(net.realms.seats[i].capital):
+		var ready:bool=net.campaign.willing(net.realms,i)
+		g._text(o+Vector2(10,219),"Leva disponible" if ready else "Leva rechazada · defensa local",g.TEXT,11)
+		g._text(o+Vector2(10,237),"Capacidad de la corona · %d"%net.census(net.realms.seats[i].capital).capacity,g.DIM,11)
+		_button(g,"report",Rect2(o+Vector2(10,256),Vector2(108,23)),"Ver frentes ›",true)
 	else:
 		g._text(o+Vector2(10,219),"Para marchar hacen falta rivales,",g.TEXT,11)
 		g._text(o+Vector2(10,237),"tres adultos y grano de reserva.",g.TEXT,11)
@@ -665,7 +738,7 @@ func _army(g,o:Vector2,i:int):
 	g._text(o+Vector2(10,316),"Guerras %d   ·   Conquistas %d"%[war.wars,war.conquests],g.TEXT,11)
 	var dead:=0
 	for town in net.towns: dead+=town.tech.fallen.size()
-	g._text(o+Vector2(10,334),"Independencias %d   ·   Bajas %d"%[war.revolts,dead],g.TEXT,11)
+	g._text(o+Vector2(10,334),"Rebeliones %d   ·   Bajas %d"%[war.revolts,dead],g.TEXT,11)
 	if war.last_result!="":
 		var pt:=10
 		while pt>8 and g.font.get_string_size(war.last_result,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>222: pt-=1
@@ -686,15 +759,15 @@ func _roster(g,o:Vector2,cap:int):
 		var t:Town=net.towns[j]
 		fallen+=t.tech.fallen.size()
 		for p in t.living:
-			if not p.service.unit: continue
+			if not p.service.unit or p.service.health==0: continue
 			units.append(p)
 			count[p.service.unit]+=1
 			if net.strategy.deployed.has(p.id):
-				if net.strategy.deployed[p.id].dest==j: defense+=1
+				if p.task==Town.MEET and net.strategy.deployed[p.id].origin!=j: defense+=1
 				else: deployed+=1
 			elif net.mode==net.WAR and p.id in net.party: deployed+=1
 			elif p.id in net.campaign.defenders or p.service.post in [1,3,4,5]: defense+=1
-			elif p.service.health>=55: ready+=1
+			elif p.service.health>=55 and net.campaign.willing(net.realms,j): ready+=1
 	var active:bool=net.mode==net.WAR and net.leg!=net.BACK
 	var title:="En paz"
 	if net.strategy.at_war(cap):

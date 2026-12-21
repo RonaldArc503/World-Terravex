@@ -272,6 +272,7 @@ static func capture_view(game:Node) -> Dictionary:
 	if game.pending_time>0.: result.pending_time=game.pending_time
 	if game.navigation.margin: result.camera_margin=WorldCamera.MARGINS[game.navigation.margin]
 	if game.framing_world: result.overview=true
+	if game.guide.realm_panel.population and game.guide.realm_panel.territorial: result.census=true
 	return result
 
 static func apply_view(game:Node,data:Dictionary):
@@ -302,6 +303,7 @@ static func apply_view(game:Node,data:Dictionary):
 		panel.history=policy[3]
 		panel.layers.merge(policy[4],true)
 	game.guide.realm_panel.territorial=data.get("parcel")!=null
+	game.guide.realm_panel.population=data.get("census",false)
 	if game.guide.realm_panel.territorial: game.guide.realm_panel.parcel=data.parcel
 	game.guide.realm_panel.forts=data.get("forts",false)
 	game.guide.realm_panel.gate_index=data.get("gate",-1)
@@ -366,6 +368,7 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 			if layer not in ["allies","enemies","disputed","columns","wars_map"] or not policy[4][layer] is bool: return false
 	for flag in ["land","lines","names"]:
 		if not data.get(flag,false) is bool: return false
+	if not data.get("census",false) is bool or (data.get("census",false) and data.get("parcel")==null): return false
 	if data.get("parcel")!=null:
 		if not data.parcel is Vector2i or not sim.nav.area.has_point(data.parcel): return false
 		if id>=sim.routes.realms.seats.size() or not data.get("realms",false): return false

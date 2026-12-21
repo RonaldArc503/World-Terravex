@@ -36,6 +36,7 @@ func prepare(t:Town,net):
 		if (t.tick+p.id)%30==0:
 			var s:=p.service
 			if s.alert==Town.Army.CALM:
+				if s.unit and s.health in range(51,55): t.guard.changed(t.number)
 				s.health=mini(100,s.health+4)
 				if s.morale<90: s.morale=mini(90,s.morale+2)
 

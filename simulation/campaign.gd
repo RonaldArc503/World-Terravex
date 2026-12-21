@@ -5,6 +5,16 @@ const Town=Politics.Town
 const YEAR:=Politics.YEAR
 const Combat=preload("res://simulation/skirmish.gd")
 const BATTLE:=200
+const LEVY:=40
+
+func loyalty(i:int) -> int:
+	return 100-autonomy[i] if i<autonomy.size() else 100
+
+func willing(r:Politics,i:int) -> bool:
+	while r.lord(i)!=i:
+		if loyalty(i)<LEVY: return false
+		i=r.lord(i)
+	return true
 const NAMES:=Politics.NAMES
 var active:=false
 var shots:Array=[]
@@ -24,7 +34,7 @@ func sync(r:Politics):
 
 func _breakaway(r:Politics,i:int,clock:int):
 	var cap:int=r.seats[i].capital
-	r.seats[i].capital=i
+	r.pledge(i,i)
 	autonomy[i]=0
 	revolts+=1
 	truce[i]=clock+3*YEAR
@@ -37,6 +47,9 @@ func yearly(net):
 	var r:Politics=net.realms
 	var clock:int=net.towns[0].family.clock
 	if clock%YEAR!=0 or net.mode==net.WAR: return
+	# Autonomy is the inverse of loyalty. Keep one source of truth for
+	# morale, the military ledger and old saves.
+	var candidates:=[]
 	for i in r.seats.size():
 		var cap:int=r.seats[i].capital
 		if cap==i:
@@ -44,20 +57,40 @@ func yearly(net):
 			continue
 		var home:Town=net.towns[i]
 		var court:Town=net.towns[cap]
-		var link:Dictionary=r.ties[r.pair(i,cap)]
-		# Self-sufficient councils grow more independent. Famine, occupation
-		# and long gaps in trade accelerate the break with the court.
-		var pressure:=3 if home.living.size()>=18 and home.completed>=7 else -3
-		if home.living.size()>=court.living.size(): pressure+=2
+		var link:Dictionary=r.ties[r.pair(i,r.lord(i))]
+		var local:Dictionary=net.census(i)
+		var ruler:Dictionary=net.census(cap)
+		var leader:int=r.seats[i].leader
+		var ambitious:bool=leader>=0 and (home.people[leader].service.rank>=3 or home.people[leader].trips>=30 or (leader+home.culture.style)%3==0)
+		var pressure:=2 if local.own>=18 and home.completed>=7 else -2
+		if local.own>=ruler.own: pressure+=2
 		if r._scarce(home): pressure+=5
-		pressure+=home.guard.unrest/8
-		if link.score<0: pressure+=7
-		if clock-link.contact>=5*YEAR: pressure+=3
-		if link.score>=Politics.ALLY and clock-link.contact<2*YEAR: pressure-=2
-		autonomy[i]=clampi(autonomy[i]+pressure,0,100)
-		if autonomy[i]==100 and r.seats[i].leader>=0 and clock>=truce[i]:
-			_breakaway(r,i,clock)
-			net.note(r.history[-1])
+		elif home.grain+home.pantry>local.own*2: pressure-=2
+		pressure+=mini(6,home.guard.unrest/6)
+		pressure+=3 if link.score<0 else (-4 if link.score>=Politics.ALLY else 0)
+		pressure+=2 if clock-link.contact>=5*YEAR else -1
+		if home.culture.group!=court.culture.group: pressure+=1
+		if home.culture.faith!=court.culture.faith: pressure+=1
+		if ambitious: pressure+=2
+		if net.strategy.at_war(cap): pressure+=2
+		if ruler.own_army<local.own_army or r.seats[cap].leader<0: pressure+=3
+		else: pressure-=2
+		var front:Dictionary=net.strategy.siege(i)
+		if not front.is_empty():
+			var protected:=false
+			for id in front.defenders:
+				var p:=home.people[id]
+				if p.village!=i and p.service.health>0:
+					protected=true
+					break
+			pressure+=-4 if protected else 3
+		if net.strategy.occupations.has(i):
+			var years:int=(clock-net.strategy.occupations[i][2])/YEAR
+			pressure+=3 if years<3 else -2
+		autonomy[i]=clampi(autonomy[i]+clampi(pressure,-8,11),0,100)
+		if loyalty(i)<=22 and r.seats[i].leader>=0 and clock>=truce[i]: candidates.append(i)
+	net.refresh_loyalty()
+	net.strategy.uprisings(net,candidates)
 	# Competing claims need a connected border and pressure for more space.
 	for key:Vector2i in r.ties:
 		var a:Town=net.towns[key.x]
@@ -147,12 +180,9 @@ func launch(net):
 	net._dispatch()
 
 func _conquer(r:Politics,a:int,b:int,clock:int):
-	# The captured town changes allegiance. The other subjects of a fallen
-	# capital regain self-government instead of being annexed remotely.
-	for j in r.seats.size():
-		if j!=b and r.seats[j].capital==b: _breakaway(r,j,clock)
-	r.seats[b].capital=a
-	autonomy[b]=20
+	# Old campaigns finish under the same rules of succession.
+	r.pledge(b,a)
+	autonomy[b]=58
 	conquests+=1
 
 func clash(net):

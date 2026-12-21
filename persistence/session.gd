@@ -138,6 +138,7 @@ func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
 	if checkpoint(): _notice("Nueva partida · "+title)
 	return true
 
+const CIVIL:="res://examples/casas.sav"
 const STRATEGY:="res://examples/estrategia.sav"
 const TERRITORY:="res://examples/territorios.sav"
 const SIEGE:="res://examples/asedio.sav"

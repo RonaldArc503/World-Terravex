@@ -8,6 +8,10 @@ var image:Image
 var layers:Array[ImageTexture]=[]
 var materials:Array[ShaderMaterial]=[]
 var blend:=1.
+var internal:=false
+var accents:=PackedColorArray()
+var revision:=-1
+var palette_revision:=-1
 var state:=-1
 var visible:=false
 
@@ -16,6 +20,9 @@ func _set(key:StringName,value):
 
 func bind(game):
 	grid=game.sim.routes.territory
+	internal=false
+	revision=-1
+	palette_revision=-1
 	colors=grid.colors
 	layers.clear()
 	materials.clear()
@@ -47,6 +54,9 @@ func _paint():
 				var k:=y*grid.width+x
 				var id:=grid.flag(k)
 				var ink:=colors[id] if id>=0 else Color(0,0,0,0)
+				if internal and id>=0 and not grid.control.has(k):
+					var local:=grid.owner(k)
+					if local>=0 and local<accents.size(): ink=accents[local]
 				if grid.disputed.has(k) and (x+y)%4<2: ink=ink.lerp(Color("ffcb6b"),.54)
 				image.set_pixel(x,y,ink)
 	grid.dirty.clear()
@@ -54,16 +64,31 @@ func _paint():
 func sync(guide,delta:float):
 	if layers.is_empty(): return
 	var panel=guide.strategy_panel
-	var recolor:bool=panel.palette.sync(guide.sim.routes,panel.layers.allies)
+	var net=guide.sim.routes
+	var recolor:=false
+	if panel.palette.enabled!=panel.layers.allies or revision!=net.realms.revision or palette_revision!=net.realms.relations_revision:
+		recolor=panel.palette.sync(net,panel.layers.allies)
+		palette_revision=net.realms.relations_revision
 	colors=panel.palette.colors
-	if recolor:
+	var detail:bool=guide.tags.tier<guide.tags.WORLD and not panel.layers.allies
+	var transition:bool=internal!=detail or revision!=net.realms.revision
+	if transition:
+		internal=detail
+		revision=net.realms.revision
+		if internal:
+			accents.resize(grid.crowns.size())
+			for id in grid.crowns.size():
+				var cap:=grid.crowns[id]
+				accents[id]=colors[cap] if cap==id else colors[cap].lerp(colors[id],.36)
+	if recolor or transition:
 		for k:int in grid.occupied:
 			var tile:=Vector2i(k%grid.width,k/grid.width)/Land.CHUNK
 			grid.dirty[tile]=true
-		_paint()
-		layers[1].update(image)
-		blend=1.
-		_set(&"domain_mix",blend)
+		if recolor:
+			_paint()
+			layers[1].update(image)
+			blend=1.
+			_set(&"domain_mix",blend)
 	var mode:int=int(guide.show_land)+int(guide.show_boundaries)*2
 	if mode!=state:
 		var first:=not visible

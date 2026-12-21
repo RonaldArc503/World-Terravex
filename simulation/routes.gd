@@ -42,7 +42,57 @@ var exchanged:=PackedInt32Array([0,0,0,0,0])
 var notices:=PackedStringArray()
 var news_at:=-100
 
+# Local counters are invalidated by demographic and military events. Sum
+# each resident only once per ancestor, even after a nested annexation.
+var _local:Dictionary={}
+var _reports:Dictionary={}
+var _revision:=-1
+var _flags:=PackedInt32Array()
+
+func refresh_loyalty():
+	_reports.clear()
+
+func changed(i:int):
+	_local.erase(i)
+	_reports.clear()
+
+func census(i:int) -> Dictionary:
+	if _revision!=realms.revision or _reports.is_empty():
+		_revision=realms.revision
+		_reports.clear()
+		for id in realms.seats.size():
+			if not _local.has(id):
+				var residents:=0
+				var troops:=0
+				var fit:=0
+				for p in towns[id].living:
+					if p.service.health==0: continue
+					residents+=1
+					if p.service.unit:
+						troops+=1
+						if p.service.health>=55: fit+=1
+				_local[id]=Vector3i(residents,troops,fit)
+			var own:Vector3i=_local[id]
+			_reports[id]={"own":own.x,"own_army":own.y,"total":0,"army":0,"capacity":0,"houses":0,"cities":0,"villages":0}
+		for id in realms.seats.size():
+			var local:Vector3i=_local[id]
+			var cursor:=id
+			var willing:=true
+			while true:
+				var row:Dictionary=_reports[cursor]
+				row.total+=local.x
+				row.army+=local.y
+				if willing: row.capacity+=local.z
+				if id!=cursor: row.houses+=1
+				if local.x>=50: row.cities+=1
+				else: row.villages+=1
+				if realms.lord(cursor)==cursor: break
+				willing=willing and campaign.loyalty(cursor)>=campaign.LEVY
+				cursor=realms.lord(cursor)
+	return _reports[i]
+
 func register(t:Town):
+	t.guard.network=weakref(self)
 	t.number=towns.size()
 	if not towns.is_empty():
 		var first:=towns[0]
@@ -287,6 +337,8 @@ func _settle():
 		b.living.append(p)
 		a.emigrants+=1
 		b.immigrants+=1
+	changed(origin)
+	changed(dest)
 	b.living.sort_custom(func(x,y): return x.id<y.id)
 	# The old house stays in its village. Relatives remaining there get priority.
 	for i in a.huts.size():
@@ -626,9 +678,12 @@ func advance():
 	campaign.active=true
 	campaign.yearly(self)
 	if mode!=WAR: strategy.advance(self)
+	while _flags.size()<realms.seats.size(): _flags.append(-1)
 	for village in towns:
 		if village.number>=realms.seats.size(): continue
 		var flag:int=realms.seats[village.number].capital
+		if _flags[village.number]==flag: continue
+		_flags[village.number]=flag
 		for resident in village.living:
 			if resident.service.unit and resident.service.army!=flag: resident.service.army=flag
 	if t.family.clock%YEAR==0:

@@ -62,6 +62,7 @@ var panels:Array[Rect2]=[]
 var font:=ThemeDB.fallback_font
 
 func bind(model:Walkers,cam:Camera3D,woods:Forest,ground:Valley,village:Camp):
+	tags.tier=-1
 	mouse_filter=MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sim=model
@@ -114,6 +115,8 @@ func clear():
 	realm_panel.culture=false
 	realm_panel.districts=false
 	realm_panel.territorial=false
+	realm_panel.population=false
+	realm_panel.house_page=0
 	realm_panel.last_contact=Vector2i(-1,-1)
 	realm_panel.parcel=NONE
 	realm_panel.forts=false
@@ -418,7 +421,7 @@ func _draw_group():
 	if compact: height=370
 	if family_open or trades_open: height=377
 	_panel(Rect2(o,Vector2(189,height+26)))
-	var living:=town.living.size()
+	var living:int=sim.routes.census(town.number).own if town.number<sim.routes.realms.seats.size() else town.living.size()
 	var title:String="Oficios" if trades_open else "Familias" if family_open else (Network.Realms.place_name(town.number) if sim.map.version>1 else "Campamento")
 	_text(o+Vector2(10,21),title,TEXT,14)
 	_text(o+Vector2(138,20),"×%d  F4"%speed,GOLD,11)
@@ -428,7 +431,7 @@ func _draw_group():
 	if family_open: food="Año %d   ·   %d hab.   ·   %d plazas"%[1+town.family.clock/Town.Family.YEAR,living,town.family.beds(town)]
 	_text(o+Vector2(10,39),food,LEAF,11)
 	page=clampi(page,0,_pages()-1)
-	for j in mini(6,living-page*6):
+	for j in mini(6,town.living.size()-page*6):
 		var p:=town.living[page*6+j]
 		var at:=o+Vector2(7,46+19*j)
 		var box:=Rect2(at,Vector2(175,19))

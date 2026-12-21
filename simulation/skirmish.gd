@@ -146,7 +146,7 @@ static func _resolve(net,p:Town.Person,friends:int,opposition:int,losses:int,ins
 	courage+=[0,5,3,-4,-2][s.sector]
 	if not s.unit: courage-=16
 	s.morale=clampi(roundi(lerpf(s.morale,courage,.55)),0,100)
-	if s.morale<34 or s.health<23 or p.energy<.035:
+	if not s.unit and (s.morale<34 or s.health<23 or p.energy<.035):
 		s.alert=Army.RALLY
 		s.target=-1
 		s.strike=-100
@@ -257,8 +257,10 @@ static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int):
 		s.condition=maxi(0,s.condition-2)
 	if victim.unit: victim.condition=maxi(0,victim.condition-1)
 	if damage<=0: return
-	var safe:bool=q.age>=q.lifespan or q.age<18 or q.due>0 or (q.partner>=0 and t.people[q.partner].due>0) or (not victim.unit and q.cargo!=t.EMPTY)
+	var safe:bool=(not victim.unit and q.age>=q.lifespan) or q.age<18 or q.due>0 or (q.partner>=0 and t.people[q.partner].due>0) or (not victim.unit and q.cargo!=t.EMPTY)
+	var was_fit:=victim.health>=55
 	victim.health=maxi(1 if safe else 0,victim.health-damage)
+	if victim.health==0 or (victim.unit and was_fit and victim.health<55): t.guard.changed(q.village)
 	victim.morale=maxi(0,victim.morale-6)
 	if victim.health==0:
 		victim.alert=Army.DOWN
@@ -325,22 +327,19 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 		if d<.001: diff=Vector3.RIGHT if other.id>p.id else Vector3.LEFT
 		push+=diff.normalized()
 	if push.length_squared()>.001: _step(t,p,push,.11)
+	# Older saves may have a soldier rallying at the edge of a battle.
+	if s.alert==Army.RALLY and s.unit:
+		s.alert=Army.ENGAGE
+		s.until=0
 	if s.alert==Army.RALLY:
 		s.face=side
 		if t.tick<s.until: _step(t,p,side,.13)
-		elif s.unit and s.health<32 and net.campaign is Dictionary:
-			var safe:=arena(net.towns[net.dest])+side*9.
-			if safe.distance_squared_to(s.position)>2.: _approach(t,p,safe,.13)
+		else:
+			Army.interrupt(t,p)
+			land(t,p)
+			s.reset()
+			s.alert=Army.FLEE
 		p.energy=minf(1.,p.energy+.014)
-		if not s.unit:
-			if t.tick>=s.until:
-				Army.interrupt(t,p)
-				land(t,p)
-				s.reset()
-				s.alert=Army.FLEE
-		elif t.tick>=s.until and s.health>=32:
-			s.alert=Army.ENGAGE
-			s.morale=55
 		return
 	if check_morale and (time+p.id)%10==0: _nerve(net,p,group,foes)
 	if not _ready(p): return
@@ -353,7 +352,11 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 		if age<=contact:
 			s.face=(_pos(q)-s.position).normalized()
 		if age==contact and q.service.health>0 and not q.sheltered and q.service.alert!=Army.SURRENDER:
-			if s.style>=BOW: release(t,p,q,net.campaign.shots)
+			if s.style>=BOW:
+				release(t,p,q,net.campaign.shots)
+				if field and s.unit and net.campaign.shots[-1][6]<1.:
+					s.until=t.tick+25
+					_approach(t,p,_pos(q),.2)
 			elif _distance(p,q)<(2.55 if p.gear&1 else 2.12):
 				_wound(t,p,q,s.style)
 				if enemy and not enemy.planned: enemy.refresh(q)
@@ -370,10 +373,20 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 		s.until=t.tick+12
 		return
 	var orders:Array=net.orders.get(s.army,EMPTY) if field and s.unit else EMPTY
-	if q and not orders.is_empty() and p.village!=net.dest and _distance(p,q)>10.:
+	if field and s.unit:
 		var dest:Town=net.towns[net.dest]
-		if dest.works.alarm>=0 and not dest.works.gates[dest.works.alarm].damaged: q=null
-		elif p.id%3==0 and _distance(p,q)>15.: q=null
+		var closed:bool=dest.works.alarm>=0 and not dest.works.gates[dest.works.alarm].damaged
+		# Once the gate falls, a tower archer descends to join the defence.
+		if not closed and p.gear&4 and s.position.y>t.point(cell_at(s.position)).y+1.4:
+			s.position.y-=.32
+			return
+		if q:
+			var gap:=_distance(p,q)
+			var pursuing:=s.target==q.id and q.service.unit!=0
+			var limit:=29. if pursuing else 21.
+			if gap>limit or (gap>4. and s.until>t.tick): q=null
+			elif closed and p.task==Town.MARCH and gap>(10. if p.gear&4 else 4.): q=null
+			elif not pursuing and not orders.is_empty() and p.id%3==0 and gap>13.: q=null
 	if not q:
 		s.target=-1
 		if field and s.unit:
@@ -389,7 +402,7 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 			if s.position.distance_to(goal)>.9:
 				s.face=(goal-s.position).normalized()
 				_approach(t,p,goal,.16)
-			if p.village!=b.number and b.works.alarm>=0 and not b.works.gates[b.works.alarm].damaged and s.position.distance_to(arena(b))<5. and age>=RECOVER[s.style]:
+			if p.task==Town.MARCH and b.works.alarm>=0 and not b.works.gates[b.works.alarm].damaged and s.position.distance_to(arena(b))<5. and age>=RECOVER[s.style]:
 				s.face=-side
 				s.style=OVERHEAD
 				s.strike=t.tick
@@ -401,7 +414,11 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 	var bow:bool=not stone and p.gear&4!=0
 	var reach:=10. if bow else (6. if stone else (2.08 if p.gear&1 else DISTANCE))
 	if distance>reach:
+		var start:=s.position
 		_approach(t,p,_pos(q),.24 if s.unit==Army.KNIGHT else .19)
+		if field and s.unit and start==s.position:
+			s.until=t.tick+16+p.id%8
+			s.target=-1
 		return
 	# A staggered decision period of 3 or 5 must not prevent a unit from
 	# striking forever. Create space without forfeiting this contact cycle.

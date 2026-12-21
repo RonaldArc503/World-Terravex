@@ -139,6 +139,13 @@ static func evaluate(net,t:Town,d:Dictionary,fronts:Array,host:Dictionary) -> in
 		elif s.alert==Army.RESIST: civil.append(p)
 		else: continue
 		_count(p,owner,d,forces,posts)
+	for id in host.defenders:
+		var p:=t.people[id]
+		if p.village==t.number or p.service.health<=0: continue
+		if p.walking() or p.service.joined<0: pending=true
+		else:
+			guards+=1
+			_count(p,owner,d,forces,posts)
 	var total:=0
 	var hostile:=0
 	for flag in forces:

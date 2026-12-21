@@ -1,0 +1,10 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Paso 116281 · ciudadanos 144 · soldados 38 · guerras 1
+Paso 116921 · ciudadanos 135 · soldados 28 · guerras 1
+Paso 117561 · ciudadanos 126 · soldados 20 · guerras 1
+Paso 118201 · ciudadanos 125 · soldados 18 · guerras 1
+Paso 118841 · ciudadanos 126 · soldados 21 · guerras 1
+Paso 119481 · ciudadanos 120 · soldados 17 · guerras 1
+OK · Censos, soldados, recursos y guardados durante diez años del mundo
+CONTINUIDAD DE CASAS | 3600 pasos · errores 0

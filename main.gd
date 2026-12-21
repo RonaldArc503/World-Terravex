@@ -528,6 +528,8 @@ func toggle_politics(option:String):
 		panel.layers[option]=not panel.layers[option]
 		panel.last_key.x=-1
 	match option:
+		"houses":
+			inspect_house(guide.town.number)
 		"wars","relations":
 			guide.clear()
 			guide.camp_open=false
@@ -572,14 +574,20 @@ func inspect_territory(i:int,c:Vector2i):
 	camp_view=false
 	guide.queue_redraw()
 
+func inspect_house(id:int):
+	if id<0 or id>=sim.routes.realms.seats.size(): return
+	inspect_territory(id,sim.routes.towns[id].site.store)
+	guide.realm_panel.population=true
+
 func _select_territory(pos:Vector2) -> bool:
-	if not (guide.show_land or guide.show_boundaries): return false
+	if guide.planting or guide.port_open: return false
 	for rect in guide.panels:
 		if rect.has_point(pos): return false
 	for id in guide.tags.labels:
 		if guide.tags.labels[id].has_point(pos):
-			inspect_territory(id,sim.routes.towns[id].site.store)
+			inspect_house(id)
 			return true
+	if not (guide.show_land or guide.show_boundaries): return false
 	var c:=guide.ground_cell(pos)
 	var id:=sim.routes.territory.at(c)
 	if id>=0: inspect_territory(id,c)
@@ -857,6 +865,8 @@ func command(code:int):
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
 		KEY_0: open_port(guide.town.number if has_camp() else 0)
+		KEY_F14:
+			if saves.enabled: saves._example(Session.CIVIL,"Guerra civil · Ejemplo")
 		KEY_F13:
 			if saves.enabled: saves.open_strategy()
 		KEY_BACKSLASH:
@@ -1086,6 +1096,7 @@ func _sync_visuals(delta:float):
 		guide.notify("La presa ha sido capturada")
 		follow=-1
 	_view(delta)
+	guide.tags.update(guide,delta)
 	political_view.sync(guide,delta)
 	forest.set_zoom(zoom)
 	terrain.set_zoom(zoom)
