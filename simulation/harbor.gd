@@ -220,8 +220,8 @@ func _schedule(t):
 	if t.culture.dock==t.Site.NONE or t.tick<next or t.tick%30!=0 or t.living.is_empty(): return
 	var id:=_worker(t)
 	if id<0: return
-	if built==0:
-		if t.trades._free(t).x<COST.x+4 or t.completed<t.huts.size(): return
+	if built<LABOR:
+		if built==0 and (t.trades._free(t).x<COST.x+4 or t.completed<t.huts.size()): return
 		reserve(t,BUILD,[id])
 		return
 	var explore:=reach!=limits(t) and (surveys==0 or trips>=surveys or fish>=CAPACITY-2)
@@ -234,6 +234,10 @@ func _schedule(t):
 		return
 	reserve(t,SURVEY if explore else FISH,[id])
 	target=goal
+
+func evacuate(t):
+	# A partial hull keeps its paid materials. Voyages have their own crew ledger.
+	if phase==WAIT and job in [BUILD,FISH,SURVEY]: _release(t)
 
 func advance(t,net):
 	if net.mode==net.WAR and net.leg==net.OUT and net.dest==t.number:
@@ -248,6 +252,12 @@ func advance(t,net):
 	var worker=t.people[crew[0]]
 	if phase==WAIT:
 		if job==BUILD and built>0:
+			if worker.task!=t.SHIPWRIGHT:
+				if t.tick-started>900:
+					_release(t)
+					return
+				if not gathered(t): return
+				worker.task=t.SHIPWRIGHT
 			built+=1
 			if built==LABOR:
 				t.trades.learn(t,worker,t.Trades.BUILD,6)
@@ -313,7 +323,7 @@ func valid(t,net) -> bool:
 		if p.task in [t.SAIL,t.SHIPWRIGHT] and p.id not in crew: return false
 	if reserved!=held: return false
 	if built<LABOR:
-		if job not in [REST,BUILD] or (built>0 and job!=BUILD) or reach!=Vector2i.ZERO: return false
+		if job not in [REST,BUILD] or reach!=Vector2i.ZERO: return false
 		if caught+surveys+trips+sales+colonies!=0: return false
 	else:
 		var bounds:=limits(t)
@@ -353,7 +363,7 @@ func valid(t,net) -> bool:
 		if phase!=WAIT:
 			if p.task!=t.SAIL or p.walking() or p.cell!=t.site.water or not p.current.is_equal_approx(sample(t,fraction())): return false
 		elif p.task!=t.SHIPWRIGHT and p.task>t.MEET: return false
-		elif (p.task==t.SHIPWRIGHT)!=(job==BUILD and built>0): return false
+		elif p.task==t.SHIPWRIGHT and (job!=BUILD or built==0): return false
 	return true
 
 func phase_to_leg(net) -> int:

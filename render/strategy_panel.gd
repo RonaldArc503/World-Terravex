@@ -5,6 +5,11 @@ const YEAR=Realms.YEAR
 const RED:=Color("ff9b7b")
 const TEAL:=Color("87d7cb")
 const ROWS:=7
+var palette:=preload("res://render/alliance_palette.gd").new()
+
+func tint(net,id:int) -> Color:
+	return palette.colors[id] if palette.enabled and id<palette.colors.size() else net.territory.colors[id]
+
 var tab:=""
 var layers:={"allies":false,"enemies":false,"wars_map":false,"disputed":false,"columns":false}
 var cursor:=0
@@ -30,13 +35,13 @@ func map(g):
 		for k:Vector2i in r.ties:
 			if r.seats[k.x].capital!=k.x or r.seats[k.y].capital!=k.y: continue
 			var hostile:bool=s.enemies.has(k) or r.ties[k].score<=Realms.RIVAL
-			if not ((hostile and layers.enemies) or (layers.allies and r.ties[k].score>=28)): continue
+			if not ((hostile and layers.enemies) or (layers.allies and not hostile and r.ties[k].score>=Realms.ALLY)): continue
 			var a:=_point(g,k.x)
 			var b:=_point(g,k.y)
 			g.draw_line(a,b,Color("17292d"),3.)
 			g.draw_line(a,b,RED if hostile else TEAL,1.)
-			g.draw_circle(a,4.,n.territory.colors[k.x])
-			g.draw_circle(b,4.,n.territory.colors[k.y])
+			g.draw_circle(a,4.,tint(n,k.x))
+			g.draw_circle(b,4.,tint(n,k.y))
 	if layers.disputed:
 		var grid=n.territory
 		var key:=Vector3i(n.towns[0].tick/90,s.serial,s.enemies.size())
@@ -67,7 +72,7 @@ func map(g):
 			at.y=clampf(at.y,67.,g.get_viewport_rect().size.y-3.)
 			var label:String="#%d  %s · %d"%[f.war,s.PHASE[f.phase],f.party.size()]
 			g.draw_rect(Rect2(at-Vector2(49,25),Vector2(112,17)),g.BASE)
-			g._text(at-Vector2(44,13),label,n.territory.colors[f.crown].lightened(.25),10)
+			g._text(at-Vector2(44,13),label,tint(n,f.crown).lightened(.25),10)
 
 func _button(g,x:int,y:int,width:int,label:String,action,color:Color,selected:=false):
 	var box:=Rect2(origin+Vector2(x,y),Vector2(width,22))

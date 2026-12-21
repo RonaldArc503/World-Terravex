@@ -746,8 +746,16 @@ func _draw_details(o:Vector2):
 		info=tool+" "+quality[town.tech.era()]+"   ·   "+Town.Trades.rank_name(p)
 	if armed:
 		info=Town.Trades.title(p)+" · "+Town.Trades.rank_name(p)+" · %d exp. · %d moral"%[p.service.xp,p.service.morale]
-	elif p.service.alert==Town.Army.RESIST:
-		info=Town.Trades.title(p)+" · "+Town.Army.TOOLS[p.service.tool]
+	elif p.age>=18:
+		var nature:String=Town.Evac.NATURE[Town.Evac.temper(town,p)]
+		if p.service.alert:
+			var role:String=Town.Army.TOOLS[p.service.tool] if p.service.alert==Town.Army.RESIST else Town.Trades.title(p)
+			info="%s · %s · Salud %d %%"%[nature,role,p.service.health]
+		else:
+			var summary:=nature+" · "+info
+			if font.get_string_size(summary,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>255.:
+				summary=nature+" · "+Town.Trades.title(p)+" · "+Town.Trades.rank_name(p) if p.cargo==Town.EMPTY else info
+			info=summary
 	_text(o+Vector2(66,35),info,GOLD,11)
 	for i in 3:
 		var at:=o+Vector2(66+85*i,52)

@@ -24,6 +24,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	var seat:=id<r.seats.size()
 	var cap:int=r.seats[id].capital if seat else id
 	var tint:Color=g.sim.routes.towns[id].culture.livery if seat else Realms.tint(id)
+	if seat and g.strategy_panel.layers.allies: tint=g.strategy_panel.tint(g.sim.routes,cap)
 	var war:=id in fighting
 	var crown:=seat and r.crown(id) and not political
 	var name:String=Realms.place_name(id)
@@ -38,7 +39,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	if progress:
 		w=maxi(w,128)
 		h+=32
-		tint=g.sim.routes.territory.colors[cap].lightened(.23)
+		tint=g.strategy_panel.tint(g.sim.routes,cap).lightened(.23)
 	var pos:=(at-Vector2(w*.5,h+maxf(12.,minf(94.,1050./g.camera.size)))).round()
 	if pinned: pos=Vector2(at.x-w*.5,46).round()
 	elif pos.y<43: pos.y=43
@@ -74,7 +75,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	g._text(pos+Vector2(25 if political else (23 if crown else 9),15 if political else 14),name,tint,11)
 	if war: _swords(g,pos+Vector2(w-11,head/2))
 	if progress:
-		var ink:Color=g.sim.routes.territory.colors[front.leading]
+		var ink:Color=g.strategy_panel.tint(g.sim.routes,front.leading)
 		var y:=pos.y+head
 		var trend:int=front.change
 		var state:="Recuperación" if trend<0 else ("Invasión" if trend>0 else "Defensa")
@@ -130,7 +131,7 @@ func draw(g):
 			if flag<0 and not d.contested[i]: continue
 			var p:Vector2=g.camera.unproject_position(net.towns[id].point(d.posts[i])).round()
 			if not Rect2(Vector2(4,43),limit-Vector2(8,48)).has_point(p): continue
-			var color:=Color("ffcb6b") if d.contested[i] else net.territory.colors[flag]
+			var color:Color=Color("ffcb6b") if d.contested[i] else g.strategy_panel.tint(net,flag)
 			g.draw_line(p,p-Vector2(0,14),g.INK,2.)
 			g.draw_rect(Rect2(p-Vector2(0,14),Vector2(10,7)),g.INK)
 			g.draw_rect(Rect2(p+Vector2(1,-13),Vector2(8,5)),color)

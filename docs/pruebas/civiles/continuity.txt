@@ -1,0 +1,7 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 | fauna 120 | fundadores true | grupo 3 | captura ms 53.228 | bytes 5533380 | idéntico tras 1000 ticks
+Semilla 31416 | fauna 120 | fundadores true | grupo 1 | captura ms 90.422 | bytes 5512308 | idéntico tras 1000 ticks
+Semilla 414 | fauna 120 | fundadores false | grupo 2 | captura ms 63.306 | bytes 4952388 | idéntico tras 1000 ticks
+Semilla 31415 | fauna 2000 | fundadores true | grupo 2 | captura ms 67.791 | bytes 5923952 | idéntico tras 50 ticks
+CONTINUIDAD | errores 0

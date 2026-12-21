@@ -3,6 +3,7 @@ extends RefCounted
 # small, filtered colour maps allows boundaries to move between surveys.
 const Land=preload("res://world/territory.gd")
 var grid:Land
+var colors:=PackedColorArray()
 var image:Image
 var layers:Array[ImageTexture]=[]
 var materials:Array[ShaderMaterial]=[]
@@ -15,6 +16,7 @@ func _set(key:StringName,value):
 
 func bind(game):
 	grid=game.sim.routes.territory
+	colors=grid.colors
 	layers.clear()
 	materials.clear()
 	state=-1
@@ -44,13 +46,24 @@ func _paint():
 			for x in range(corner.x,mini(corner.x+Land.CHUNK,grid.width)):
 				var k:=y*grid.width+x
 				var id:=grid.flag(k)
-				var ink:=grid.colors[id] if id>=0 else Color(0,0,0,0)
+				var ink:=colors[id] if id>=0 else Color(0,0,0,0)
 				if grid.disputed.has(k) and (x+y)%4<2: ink=ink.lerp(Color("ffcb6b"),.54)
 				image.set_pixel(x,y,ink)
 	grid.dirty.clear()
 
 func sync(guide,delta:float):
 	if layers.is_empty(): return
+	var panel=guide.strategy_panel
+	var recolor:bool=panel.palette.sync(guide.sim.routes,panel.layers.allies)
+	colors=panel.palette.colors
+	if recolor:
+		for k:int in grid.occupied:
+			var tile:=Vector2i(k%grid.width,k/grid.width)/Land.CHUNK
+			grid.dirty[tile]=true
+		_paint()
+		layers[1].update(image)
+		blend=1.
+		_set(&"domain_mix",blend)
 	var mode:int=int(guide.show_land)+int(guide.show_boundaries)*2
 	if mode!=state:
 		var first:=not visible

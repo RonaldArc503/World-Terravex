@@ -123,6 +123,25 @@ func reject(label:String,field:StringName,value:Variant):
 	row[Port.FIELDS.find(field)]=value
 	check(State.restore(item[1])==null,"Rechazo de "+str(field)+" inválido durante "+label)
 
+func check_evacuated_shipyard():
+	var item:=fixture("astillero")
+	var sim:=State.restore(item[1])
+	var t:=sim.routes.towns[item[0]]
+	var h:=t.port
+	var work:=h.built
+	var worker:=t.people[h.crew[0]]
+	h.evacuate(t)
+	check(not worker.booked and h.crew.is_empty() and work==h.built and sim.routes.balanced(),"Alarma en el astillero sin perder el casco pagado")
+	var copy:=State.restore(State.capture(sim))
+	check(copy!=null,"Astillero evacuado al cargar")
+	if not copy: return
+	var home:=copy.routes.towns[item[0]]
+	var port:=home.port
+	for tick in 1600:
+		copy.advance()
+		if port.built==port.LABOR: break
+	check(port.built==port.LABOR and copy.routes.balanced(),"El astillero termina el mismo casco al volver")
+
 func _initialize():
 	var fish:=Shoals.new()
 	var key:=Vector2i(0,-3)
@@ -134,6 +153,7 @@ func _initialize():
 	check(fish.stocks.is_empty() and fish.recruited==14,"La repoblación se detiene al llenar el banco")
 	for label in ["exploracion","pesca","captura","comercio","pago","colonos","desembarco","192_31416_colonos"]:
 		check_course(label)
+	check_evacuated_shipyard()
 	check_reserve()
 	check_exchange()
 	check_catch()

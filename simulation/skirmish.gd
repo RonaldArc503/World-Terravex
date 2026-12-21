@@ -62,6 +62,42 @@ static func _ready(p:Town.Person) -> bool:
 static func _distance(p:Town.Person,q:Town.Person) -> float:
 	return _pos(p).distance_to(_pos(q))
 
+static func _vulnerable(q:Town.Person) -> bool:
+	return q.alive and q.age>=18 and not q.sheltered and q.service.health>0 and q.service.alert in [Army.CALM,Army.FLEE,Army.EXILE,Army.HIDDEN,Army.RETURN,Army.WATCH]
+
+# The army's parallel planner only reads combatant snapshots. Merge local
+# civilian targets afterwards, without rescanning the village per attacker.
+class Bystanders:
+	var bins:Dictionary[Vector2i,Array]={}
+	var cache:Dictionary[Vector2i,Array]={}
+	func add(p:Town.Person):
+		var key:=Vector2i(floori(p.current.x/10.),floori(p.current.z/10.))
+		if not bins.has(key): bins[key]=[]
+		bins[key].append(p)
+	func near(pos:Vector3) -> Array:
+		if bins.is_empty(): return EMPTY
+		var key:=Vector2i(floori(pos.x/10.),floori(pos.z/10.))
+		if cache.has(key): return cache[key]
+		var result:=[]
+		for y in range(key.y-1,key.y+2):
+			for x in range(key.x-1,key.x+2):
+				var cell:=Vector2i(x,y)
+				if bins.has(cell): result.append_array(bins[cell])
+		cache[key]=result
+		return result
+
+static func _nearby(p:Town.Person,best:Town.Person,exposed:Array) -> Town.Person:
+	if exposed.is_empty(): return best
+	var cost:=minf(10.,_distance(p,best)-3.) if best else 10.
+	if cost<=0.: return best
+	for q:Town.Person in exposed:
+		if not _vulnerable(q): continue
+		var d:=_distance(p,q)
+		if d<cost:
+			best=q
+			cost=d
+	return best
+
 static func _target(p:Town.Person,foes:Array,exposed:Array) -> Town.Person:
 	var best:Town.Person
 	var cost:=INF
@@ -78,15 +114,7 @@ static func _target(p:Town.Person,foes:Array,exposed:Array) -> Town.Person:
 		if score<cost:
 			cost=score
 			best=q
-	if best: return best
-	cost=10.
-	for q:Town.Person in exposed:
-		if q.age<18 or q.sheltered or q.service.health<=0 or q.service.alert not in [Army.FLEE,Army.EXILE]: continue
-		var d:=_distance(p,q)
-		if d<cost:
-			best=q
-			cost=d
-	return best
+	return _nearby(p,best,exposed)
 
 static func _nerve(net,p:Town.Person,group:Array,foes:Array):
 	var s:=p.service
@@ -197,7 +225,7 @@ static func _approach(t:Town,p:Town.Person,goal:Vector3,speed:float):
 static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int):
 	var s:=p.service
 	var victim:=q.service
-	if victim.health==0 or q.sheltered: return
+	if victim.health==0 or q.sheltered or victim.alert==Army.SURRENDER: return
 	var roll:=hash(Vector3i(p.id,q.id,t.tick))%100
 	var ranged:=style>=BOW
 	var armed:bool=q.gear&13!=0
@@ -310,7 +338,6 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 				land(t,p)
 				s.reset()
 				s.alert=Army.FLEE
-				t._plan(p,t.ROAM,t.site.store,1)
 		elif t.tick>=s.until and s.health>=32:
 			s.alert=Army.ENGAGE
 			s.morale=55
@@ -325,7 +352,7 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 	if age<RECOVER[s.style] and q:
 		if age<=contact:
 			s.face=(_pos(q)-s.position).normalized()
-		if age==contact and q.service.health>0 and not q.sheltered:
+		if age==contact and q.service.health>0 and not q.sheltered and q.service.alert!=Army.SURRENDER:
 			if s.style>=BOW: release(t,p,q,net.campaign.shots)
 			elif _distance(p,q)<(2.55 if p.gear&1 else 2.12):
 				_wound(t,p,q,s.style)
@@ -334,8 +361,14 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 	if own and own.planned:
 		q=own.targets.get(p.id)
 		if q and not _ready(q): q=null
-	else: q=enemy.choose(t,p,foes) if enemy else _target(p,foes,EMPTY if field else civilians)
-	# Civilians who have fled or surrendered are not military targets.
+	else: q=enemy.choose(t,p,foes) if enemy else _target(p,foes,EMPTY)
+	q=_nearby(p,q,civilians)
+	# Fight locally. A volunteer doesn't pursue a retreating army across the map.
+	if not s.unit and q and (_distance(p,q)>12. or (s.position.distance_to(p.current)>7. and _distance(p,q)>6.)):
+		s.target=-1
+		s.alert=Army.RALLY
+		s.until=t.tick+12
+		return
 	var orders:Array=net.orders.get(s.army,EMPTY) if field and s.unit else EMPTY
 	if q and not orders.is_empty() and p.village!=net.dest and _distance(p,q)>10.:
 		var dest:Town=net.towns[net.dest]
@@ -364,8 +397,8 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 	s.target=q.id
 	s.face=(_pos(q)-s.position).normalized()
 	var distance:=_distance(p,q)
-	var bow:bool=p.gear&4!=0
 	var stone:bool=s.tool==8
+	var bow:bool=not stone and p.gear&4!=0
 	var reach:=10. if bow else (6. if stone else (2.08 if p.gear&1 else DISTANCE))
 	if distance>reach:
 		_approach(t,p,_pos(q),.24 if s.unit==Army.KNIGHT else .19)
@@ -541,7 +574,7 @@ class Neighbours:
 		return result
 
 const EMPTY:=[]
-static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,exposed:Array,axis:Vector3,time:int):
+static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,exposed:Bystanders,axis:Vector3,time:int):
 	var period:=clampi(2+group.size()/100,2,6)
 	var ordinal:=-1
 	for p:Town.Person in group:
@@ -557,8 +590,8 @@ static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,expo
 		if not resolve and not brain and s.alert==Army.ENGAGE:
 			if striking and age>CONTACT[s.style]: continue
 			if not striking and s.target>=0:
-				var victim:=t.people[s.target].service
-				if (victim.alert==Army.ENGAGE or victim.alert==Army.RESIST) and victim.health>0 and s.position.distance_squared_to(victim.position)>(100. if p.gear&4 else 4.41):
+				var victim:=t.people[s.target]
+				if (_ready(victim) or (not victim.service.unit and _vulnerable(victim))) and s.position.distance_squared_to(_pos(victim))>(100. if p.gear&4 else 4.41):
 					_step(t,p,s.face,.19)
 					if not own.planned: own.positions[p.id]=s.position
 				continue
@@ -570,14 +603,14 @@ static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,expo
 			_fight(net,t,p,friends,EMPTY,EMPTY,axis,time,false,own,opposing)
 		elif not brain:
 			if s.target>=0:
-				var r:=t.people[s.target].service
-				if (r.alert==Army.ENGAGE or r.alert==Army.RESIST) and r.health>0 and s.position.distance_to(r.position)>(10. if p.gear&4 else 2.1): _step(t,p,s.face,.19)
+				var other:=t.people[s.target]
+				if (_ready(other) or (not other.service.unit and _vulnerable(other))) and s.position.distance_to(_pos(other))>(10. if p.gear&4 else 2.1): _step(t,p,s.face,.19)
 			elif _ready(p): _step(t,p,s.face if net.campaign is Dictionary else -axis,.15)
 		else:
 			var foes:=EMPTY if own.planned else opposing.candidates(p,4 if p.gear&4 else 2)
 			if not own.planned and foes.is_empty() and net.campaign is Dictionary and not opposing.bins.is_empty():
 				foes=opposing.remote(p)
-			_fight(net,t,p,friends,foes,exposed,axis,time,false,own,opposing)
+			_fight(net,t,p,friends,foes,exposed.near(s.position) if exposed else EMPTY,axis,time,false,own,opposing)
 		if not own.planned: own.refresh(p)
 
 static func advance(net,time:int):
@@ -593,7 +626,7 @@ static func advance(net,time:int):
 	var field:=war is Dictionary
 	var left:Array[Town.Person]=[]
 	var right:Array[Town.Person]=[]
-	var exposed:Array[Town.Person]=[]
+	var exposed:=Bystanders.new()
 	var width_a:=maxi(4,ceili(sqrt(net.party.size()*2.)))
 	var width_b:=maxi(4,ceili(sqrt(war.defenders.size()*2.)))
 	for id in net.party:
@@ -611,7 +644,7 @@ static func advance(net,time:int):
 		if p.service.alert==Army.RESIST or p.service.alert==Army.RALLY:
 			_unit(b,p,right.size(),1.,axis,center)
 			right.append(p)
-		elif p.service.alert in [Army.FLEE,Army.EXILE] and not p.sheltered: exposed.append(p)
+		elif _vulnerable(p) and Town.Evac._exposed(b,p): exposed.add(p)
 	_flight(b,war.shots)
 	if not field and time<APPROACH: return
 	if not field and time>=war.BATTLE-RETREAT:
@@ -632,8 +665,8 @@ static func advance(net,time:int):
 				if flag!=rival and net.realms.enemies.has(net.realms.pair(flag,rival)): foes.append_array(wings[rival])
 			var own:=Neighbours.new(wings[flag],a.people.size())
 			var enemy:=Neighbours.new(foes,a.people.size())
-			_wing(net,a,wings[flag],own,enemy,EMPTY,-axis,time)
-		_wing(net,b,right,Neighbours.new(right,a.people.size()),Neighbours.new(left,a.people.size()),EMPTY,axis,time)
+			_wing(net,a,wings[flag],own,enemy,exposed,-axis,time)
+		_wing(net,b,right,Neighbours.new(right,a.people.size()),Neighbours.new(left,a.people.size()),null,axis,time)
 		return
 	if left.size()+right.size()>40:
 		var attackers:=Neighbours.new(left,a.people.size())
@@ -643,7 +676,7 @@ static func advance(net,time:int):
 			attackers.plan(a,left,defenders,time,field)
 			WorkerThreadPool.wait_for_task_completion(job)
 		_wing(net,a,left,attackers,defenders,exposed,-axis,time)
-		_wing(net,b,right,defenders,attackers,[],axis,time)
+		_wing(net,b,right,defenders,attackers,null,axis,time)
 		return
-	for p in left: _fight(net,a,p,left,right,exposed,-axis,time)
+	for p in left: _fight(net,a,p,left,right,exposed.near(p.service.position),-axis,time)
 	for p in right: _fight(net,b,p,right,left,[],axis,time)

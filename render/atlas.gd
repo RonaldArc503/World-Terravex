@@ -25,6 +25,7 @@ const WATER:=Color("315e88")
 const Territory=preload("res://world/territory.gd")
 const FRAME_US:=4000
 var source:=0
+var palette:=preload("res://render/alliance_palette.gd").new()
 var images:Dictionary[int,Image]={}
 var blocks:Array[Rect2i]=[]
 var cursor:=0
@@ -41,11 +42,14 @@ func _ready():
 	texture_filter=TEXTURE_FILTER_NEAREST
 	hide()
 
-func open(sim:Sim,focus:Vector3):
+func open(sim:Sim,focus:Vector3,allies:=false):
 	if source!=sim.get_instance_id():
 		reset()
 		source=sim.get_instance_id()
 	model=sim
+	if palette.sync(sim.routes,allies):
+		layers.erase(8)
+		images.erase(8)
 	eye=Vector2i(roundi(focus.x),roundi(focus.z))
 	pointer=Vector2(-1,-1)
 	show()
@@ -60,6 +64,7 @@ func close():
 func reset():
 	close()
 	layers.clear()
+	palette=preload("res://render/alliance_palette.gd").new()
 	images.clear()
 	source=0
 
@@ -127,7 +132,7 @@ func _paint(rect:Rect2i):
 					var cap:=_realm(c)
 					var shade:=Color("485956")
 					if cap>=0:
-						shade=model.routes.territory.colors[cap]
+						shade=palette.colors[cap]
 						if model.routes.territory.disputed.has(model.nav.index(c)) and (x+y)%4<2: shade=shade.lerp(Color("ffcb6b"),.54)
 						for dir:Vector2i in model.nav.DIRS:
 							if _realm(c+dir)!=cap:
@@ -243,7 +248,7 @@ func _draw():
 		draw_rect(Rect2(tag,Vector2(59,15)),Color("19302cf0"))
 		var ink:=GOLD
 		if selected==8 and camp.number<model.routes.realms.seats.size():
-			ink=camp.culture.livery
+			ink=palette.colors[model.routes.realms.seats[camp.number].capital]
 		_text(int(tag.x+4),int(tag.y+11),title,ink,10)
 	if image:
 		var progress:=float(cursor)/maxi(1,blocks.size())
@@ -270,11 +275,11 @@ func _draw():
 			if x>=569 and model.routes.realms.seats.size()>4:
 				_text(x,285,"…",DIM,11)
 				break
-			var tint:Color=model.routes.territory.colors[i]
+			var tint:Color=palette.colors[i]
 			draw_rect(Rect2(x,276,9,9),tint)
 			_text(x+13,285,Sim.Routes.Realms.place_name(i),tint,11)
 			x+=60 if model.routes.realms.seats.size()>3 else 76
-		_text(389,301,LEGENDS[selected],DIM,10)
+		_text(389,301,"Mismo color · aliados o un mismo reino" if palette.enabled else LEGENDS[selected],DIM,10)
 	else: _text(389,286,LEGENDS[selected],GOLD,12)
 	var m:=model.map
 	var id:=m.index(c.x,c.y)

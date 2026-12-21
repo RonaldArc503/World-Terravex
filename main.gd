@@ -535,10 +535,13 @@ func toggle_politics(option:String):
 			panel.cursor=0
 			panel.history=false
 			panel.page=0
+		"allies":
+			if panel.layers.allies: guide.show_land=true
 		"names": guide.show_names=not guide.show_names
 		"land":
 			guide.show_land=not guide.show_land
 			guide.show_boundaries=guide.show_land
+			if not guide.show_land: panel.layers.allies=false
 			if not guide.show_land and guide.realm_panel.territorial: close_territory()
 		"lines": guide.show_boundaries=not guide.show_boundaries
 		"info":
@@ -917,7 +920,7 @@ func command(code:int):
 		KEY_N: hour=PI if cos(hour)>0. else 0.; _light()
 		KEY_T: forest.toggle_cover()
 		KEY_M:
-			if map.version>1: atlas.open(sim,focus)
+			if map.version>1: atlas.open(sim,focus,guide.strategy_panel.layers.allies)
 			else: guide.notify("El atlas está disponible en los mundos nuevos")
 		KEY_F5:
 			if saves.enabled: saves.manual()

@@ -11,7 +11,7 @@ const APPROACH:=Combat.APPROACH
 const FLASH:=3.2
 var sound:=Sound.new()
 var arrows:Dictionary[int,PackedVector3Array]={}
-var stones:Dictionary[int,Vector3]={}
+var stones:Dictionary[int,PackedVector3Array]={}
 var hits:Dictionary[int,float]={}
 var sparks:Dictionary[int,float]={}
 var dust:Dictionary[int,float]={}
@@ -179,7 +179,8 @@ func _front(camp,net,right:Vector3,now:float,audible:bool):
 		var u:=clampf((now-shot[4])/shot[5],0.,shot[6])
 		var tip:=Combat.trajectory(shot[2],shot[3],u)
 		if shot[7]==Combat.STONE:
-			stones[shot[0]]=tip
+			var trail:=Combat.trajectory(shot[2],shot[3],maxf(0.,u-.20))
+			stones[shot[0]]=PackedVector3Array([tip,trail])
 			continue
 		var tangent:=tip-Combat.trajectory(shot[2],shot[3],u-.03)
 		arrows[shot[0]]=PackedVector3Array([tip,tip-tangent.normalized()*.92])
@@ -204,10 +205,17 @@ func draw(g):
 	if fighters.is_empty(): return
 	var scale:=clampf(15./g.camera.size,.62,1.65)
 	for path in arrows.values(): _arrow(g,path)
-	for pos in stones.values():
-		var at:Vector2=g.camera.unproject_position(pos).round()
-		g.draw_rect(Rect2(at-Vector2(2,2),Vector2(5,5)),Color("452f24"))
-		g.draw_rect(Rect2(at-Vector2.ONE,Vector2(3,3)),Color("ced4c7"))
+	for path in stones.values():
+		var at:Vector2=g.camera.unproject_position(path[0]).round()
+		var tail:Vector2=g.camera.unproject_position(path[1]).round()
+		var span:=(tail-at).limit_length(16.*scale)
+		if span.length_squared()>9.:
+			g.draw_line(at+span,at,Color("fff1bd88"),2.)
+			g.draw_line(at+span*.55,at,Color("fff6d3db"),3.)
+		var radius:=clampf(roundf(2.*scale),2.,3.)
+		g.draw_circle(at,radius+1.,Color("35292d"))
+		g.draw_circle(at,radius,Color("8c9293"))
+		g.draw_rect(Rect2(at-Vector2(radius,radius-1.),Vector2(3,2)),Color("fff7da"))
 	if not dust.is_empty():
 		var points:=PackedVector2Array()
 		var inks:=PackedColorArray()

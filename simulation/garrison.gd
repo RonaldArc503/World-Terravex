@@ -6,8 +6,8 @@ enum {CIVIL, SWORD, ARCHER, PIKE, SQUIRE, KNIGHT, GUARD, COMMANDER, GENERAL}
 const UNITS:=["Civil","Espadachín","Arquero","Lancero","Escudero","Caballero","Guardia","Comandante","General"]
 const RANKS:=["Recluta","Soldado","Veterano","Oficial","General"]
 const DUTIES:=["Ronda de frontera","Custodia al líder","Vigila el camino","Protege el puente","Guardia del portón","Vigila el granero","Entrenamiento","Repara el equipo","Descansa en el patio","Ahuyenta lobos"]
-enum {CALM, FLEE, COVER, RESIST, EXILE, RETURN, ENGAGE, RALLY, DOWN, SURRENDER}
-const ALERT:=["","Huye del combate","A resguardo","Defensa civil","Evacúa a un aliado","Regresa a casa","En combate","Se repliega","Ha caído","Se ha rendido"]
+enum {CALM, FLEE, COVER, RESIST, EXILE, RETURN, ENGAGE, RALLY, DOWN, SURRENDER, WATCH, HIDDEN}
+const ALERT:=["","Huye del combate","A resguardo","Defensa civil","Evacúa a un aliado","Regresa a casa","En combate","Se repliega","Ha caído","Se ha rendido","Vigila la aldea","Se oculta fuera"]
 const TOOLS:=["","Hoz","Martillo","Hacha","Pico","Azadón","Pala","Palo","Piedra"]
 const RECORD:=[&"unit",&"army",&"rank",&"xp",&"morale",&"health",&"condition",&"post",&"rounds",&"alert",&"until",&"refuge",&"tool",&"target",&"strike",&"style",&"reaction",&"hit",&"position",&"previous",&"face",&"joined",&"sector"]
 const LEDGER:=[&"casualties",&"unrest",&"evacuated",&"sheltered",&"resistance",&"repairs",&"repelled"]
@@ -56,6 +56,7 @@ class Service:
 		joined=-1
 
 	func caption(roaming:bool) -> String:
+		if alert==RESIST and tool==8: return "Lanza piedras"
 		if alert!=CALM: return ALERT[alert]
 		return DUTIES[post] if unit and roaming else ""
 
@@ -112,7 +113,9 @@ func roster(t,net,urgent:=false):
 	var force:Array[int]=[]
 	var pool:Array[int]=[]
 	var adults:=0
+	var evacuation:=false
 	for p in t.living:
+		if not p.service.unit and p.service.alert: evacuation=true
 		if p.age<18: continue
 		adults+=1
 		if p.service.unit:
@@ -142,6 +145,8 @@ func roster(t,net,urgent:=false):
 	# Never issue upgrades in the field. Only a home arsenal can supply them.
 	var local:Array[int]=[]
 	for id in force:
+		# Keep returning guards equipped until the civilians are back home.
+		if evacuation and t.people[id].gear!=0: continue
 		if not t.people[id].booked and not t.people[id].service.alert: local.append(id)
 	if t.damage.available(t.Damage.HOUSE,t.depot): t.tech.issue(t,local)
 	for id in force: specialize(t.people[id])

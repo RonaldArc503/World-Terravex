@@ -276,7 +276,7 @@ func advance(town):
 				changed=true
 				record(town,p.first_name+" ya es mayor de edad")
 		# Finish the current job and unload before retiring the navigation slot.
-		if not p.booked and p.age>=p.lifespan and p.task==town.IDLE and p.cargo==town.EMPTY:
+		if not p.booked and not p.service.alert and p.age>=p.lifespan and p.task==town.IDLE and p.cargo==town.EMPTY:
 			town.retire(p)
 			deaths+=1
 			changed=true
