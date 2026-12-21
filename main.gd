@@ -14,6 +14,7 @@ var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
 var benchmark_culture:=false
+var benchmark_districts:=false
 var benchmark_river:=false
 const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
@@ -77,6 +78,9 @@ func _ready():
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
+			"--benchmark-districts":
+				benchmark_routes=true
+				benchmark_districts=true
 			"--benchmark-river":
 				benchmark_routes=true
 				benchmark_river=true
@@ -143,7 +147,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
+		var example:=Session.Store._read(Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -389,6 +393,21 @@ func view_landmark(kind:String):
 	target_zoom=18.
 	var at:=t.center()+Vector3.UP
 	match kind:
+		"yard":
+			if t.wards.yard==t.Site.NONE: return
+			at=t.point(t.wards.yard)+Vector3.UP*.94
+			yaw=-.29
+			target_zoom=8.8
+		"well","tower":
+			var list:=t.wards.wells if kind=="well" else t.wards.towers
+			if list.is_empty(): return
+			var index:=guide.realm_panel.well_index if kind=="well" else guide.realm_panel.tower_index
+			at=t.point(list[index])+Vector3.UP*(1. if kind=="well" else 2.3)
+			yaw=.43
+			target_zoom=7.5 if kind=="well" else 11.5
+		"neighborhood":
+			at=t.huts.back().base+Vector3.UP
+			target_zoom=23.
 		"bridge":
 			if t.crossing.span==Vector2i.ZERO: return
 			at=t.crossing.center(t)
@@ -561,6 +580,13 @@ func command(code:int):
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
 		KEY_0: open_port(guide.town.number if has_camp() else 0)
+		KEY_7:
+			if saves.enabled: saves.open_districts()
+		KEY_8:
+			show_routes(true)
+			if guide.realms_open:
+				guide.realm_panel.districts=true
+				view_landmark("yard" if guide.town.wards.yard!=guide.town.Site.NONE else "village")
 		KEY_9:
 			if saves.enabled: saves.open_river()
 		KEY_Z:
@@ -572,7 +598,8 @@ func command(code:int):
 			show_routes(true)
 			if guide.realms_open: guide.realm_panel.technology=true
 		KEY_K:
-			if guide.realms_open and guide.realm_panel.culture:
+			if guide.realms_open and (guide.realm_panel.culture or guide.realm_panel.districts):
+				guide.realm_panel.districts=false
 				guide.realm_panel.culture=false
 				_frame_routes()
 			elif guide.realms_open and guide.realm_panel.technology:
@@ -661,7 +688,8 @@ func _view(delta:float):
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
-		if benchmark_river: target_zoom=12.+4.*sin(elapsed*TAU/benchmark)
+		if benchmark_districts: target_zoom=22.+13.*sin(elapsed*TAU/benchmark)
+		elif benchmark_river: target_zoom=12.+4.*sin(elapsed*TAU/benchmark)
 		if benchmark_culture:
 			guide.speed=4
 			target_zoom=71.-58.*cos(elapsed*TAU/benchmark)
@@ -680,6 +708,12 @@ func _view(delta:float):
 	elif follow>=population:
 		var p:=sim.town.people[follow-population]
 		focus=p.previous.lerp(p.current,(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS)+Vector3.UP*.85
+		var r:=sim.routes
+		if r.campaign.battle_at>=0 and (p.id in r.party or p.id in r.campaign.defenders):
+			var time:=r.towns[0].tick-r.campaign.battle_at
+			var progress:=clampf(minf(time,r.campaign.BATTLE-time)/26.,0.,1.)
+			var at:=_arena()+Vector3.UP*.55+Vector3(cos(yaw),0.,-sin(yaw))*zoom*.14
+			focus=focus.lerp(at,progress)
 	elif follow>=0:
 		focus=sim.interpolated(follow,accumulator/Walkers.SLICE)+Vector3.UP*.45
 	elif not camp_view:
@@ -710,7 +744,7 @@ func _process(delta:float):
 			sim_us=Time.get_ticks_usec()-start
 			if benchmark>0. and elapsed>=2.: tick_samples.append(sim_us*.001)
 			accumulator-=Walkers.SLICE
-		if guide.routes_open and not guide.port_open and camps.size()<sim.routes.towns.size(): _frame_routes()
+		if guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and camps.size()<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
 			_frame_village()
 		if cycling:
@@ -744,11 +778,13 @@ func _sync_visuals(delta:float):
 	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
-	if not distant and sim.routes.campaign.battle_at>=0: _battle_line()
+	if not distant and sim.routes.campaign.battle_at>=0: _battle_line(blend)
 	if guide.hut_id>=0:
 		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
 	elif guide.field_id>=0:
 		forest.track(0,guide.town.fields[guide.field_id].base+Vector3.UP*.32,1.31)
+	elif guide.realm_panel.districts and guide.realms_open and camp_view:
+		forest.track(0,focus-Vector3(cos(yaw),0.,-sin(yaw))*target_zoom*.295,2.1)
 	else: forest.track(follow,focus)
 	camp.material.set_shader_parameter("tracked",focus if follow>=0 else Vector3(0,-100,0))
 	forest.update_fauna(sim,accumulator/Walkers.SLICE,camera.basis.x)
@@ -783,21 +819,45 @@ func _sync_visuals(delta:float):
 	if benchmark>0.: _measure()
 
 # People share the plaza's navigation cell. Spread each rank only for drawing.
-func _battle_line():
+func _arena() -> Vector3:
+	var t:=sim.routes.towns[sim.routes.dest]
+	if t.wards.yard!=t.Site.NONE: return t.point(t.wards.yard)+Vector3.BACK*1.6
+	return t.point(t.site.store)
+
+func _battle_line(blend:float):
 	var r:=sim.routes
-	var time:=float(r.towns[0].tick-r.campaign.battle_at)
-	var spread:=clampf(minf(time,r.campaign.BATTLE-time)/12.,0.,1.)
+	var time:=float(r.towns[0].tick-r.campaign.battle_at)+blend
+	var spread:=clampf(minf(time,r.campaign.BATTLE-time)/26.,0.,1.)
+	var center:=_arena()
+	var ranks:=[[],[]]
 	var axis:=camera.basis.x
 	var depth:=Vector3(-axis.z,0,axis.x)
 	for side in [-1,1]:
 		var ids:=PackedInt32Array(r.party) if side<0 else r.campaign.defenders
+		var front:=0
+		var rear:=5
 		for j in ids.size():
 			var p:=sim.town.people[ids[j]]
-			if p.walking() or p.cell!=r.towns[r.dest].site.store: continue
+			if p.walking() or (side>0 and p.task!=sim.town.MEET): continue
+			ranks[0 if side<0 else 1].append(p.id)
 			var figure:=camp.figures[p.id]
-			var step:=.83+.16*sin(time*.32+j)
-			figure.position+=spread*(axis*side*(step+.49*(j%2))+depth*(j-(ids.size()-1)*.5)*1.21)
+			# Two files per side, with a rear rank for archers.
+			var slot:=rear if p.gear&4 else front
+			if p.gear&4: rear-=1
+			else: front+=1
+			var step:=.99+1.37*(slot/2)+.12*sin(time*.32+j)
+			var place:=center+axis*float(side)*step+depth*(-1.37 if slot%2==0 else 1.37)
+			figure.position=figure.position.lerp(place,spread)
 			figure.material_override.set_shader_parameter("reverse",side>0)
+	if spread<1. or ranks[0].is_empty() or ranks[1].is_empty(): return
+	for index in 2:
+		for j in ranks[index].size():
+			var id:int=ranks[index][j]
+			if (sim.town.people[id].gear&4)==0: continue
+			var targets:Array=ranks[1-index]
+			var foe:int=targets[j%targets.size()]
+			var u:=fposmod(time-44.-j*3.-index*6.,32.)/14.
+			if u<1.: camp.shot(index*6+j,camp.figures[id].position+Vector3.UP*.94,camp.figures[foe].position+Vector3.UP*.74,u)
 
 func _measure():
 	var now:=Time.get_ticks_usec()
@@ -841,7 +901,13 @@ func _measure():
 			report["revolts"]=sim.routes.campaign.revolts
 			report["realms_open"]=guide.realms_open
 			report["port_open"]=guide.port_open
+			report["districts_open"]=guide.realm_panel.districts
 			for t in sim.routes.towns:
+				report["wells"]=report.get("wells",0)+t.wards.wells.size()
+				report["towers"]=report.get("towers",0)+t.wards.towers.size()
+				report["bows"]=report.get("bows",0)+t.tech.total(2)
+				report["swords"]=report.get("swords",0)+t.tech.total(3)
+				report["drills"]=report.get("drills",0)+t.wards.drills
 				report["boats"]=report.get("boats",0)+int(t.port.built==t.port.LABOR)
 				report["fish_caught"]=report.get("fish_caught",0)+t.port.caught
 				report["fish_eaten"]=report.get("fish_eaten",0)+t.port.eaten

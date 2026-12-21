@@ -1,0 +1,49 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 12 · identidad, gobierno, inventarios y cultura
+86223 · Sauceda · astillero · (0, 0)
+OK · astillero · restauración exacta
+Año 240 · población, edificios, peces, ventas, colonias [[23, 8, 0, 0, 0], [24, 9, 0, 0, 0], [21, 8, 0, 0, 0]]
+OK · astillero · 320 pasos idénticos
+86949 · Sauceda · exploracion · (54, 54)
+OK · exploracion · restauración exacta
+OK · exploracion · 320 pasos idénticos
+87411 · Sauceda · preparativos · (-2, 54)
+OK · preparativos · restauración exacta
+OK · preparativos · 320 pasos idénticos
+88881 · Sauceda · pesca · (-2, 54)
+OK · pesca · restauración exacta
+88929 · Sauceda · captura · (-2, 54)
+OK · captura · restauración exacta
+OK · pesca · 320 pasos idénticos
+OK · captura · 320 pasos idénticos
+89642 · Sauceda · colonos · (-2, 54)
+OK · colonos · restauración exacta
+89703 · Sauceda · desembarco · (-2, 54)
+OK · desembarco · restauración exacta
+OK · colonos · 320 pasos idénticos
+Año 250 · población, edificios, peces, ventas, colonias [[23, 8, 0, 0, 0], [21, 9, 3, 0, 1], [24, 9, 0, 0, 0], [6, 0, 0, 0, 0]]
+OK · desembarco · 320 pasos idénticos
+90792 · Ribera · ribera · (0, 0)
+OK · ribera · restauración exacta
+OK · ribera · 320 pasos idénticos
+Año 260 · población, edificios, peces, ventas, colonias [[28, 9, 0, 0, 0], [24, 9, 9, 0, 1], [25, 9, 15, 0, 0], [6, 2, 0, 0, 0]]
+Año 270 · población, edificios, peces, ventas, colonias [[27, 9, 0, 0, 0], [30, 10, 24, 0, 1], [30, 10, 27, 0, 0], [6, 3, 0, 0, 0]]
+98623 · Sauceda · comercio · (-40, 86)
+OK · comercio · restauración exacta
+98720 · Sauceda · pago · (-40, 86)
+OK · pago · restauración exacta
+98908 · Sauceda · mercado · (-40, 86)
+OK · mercado · restauración exacta
+OK · comercio · 320 pasos idénticos
+OK · pago · 320 pasos idénticos
+OK · mercado · 320 pasos idénticos
+Ámbar · (-1, 14) · (0, 0) · capturas 0 consumidas 0 · intercambios 0 · colonias 0 · origen -1
+Sauceda · (-22, 54) · (-40, 86) · capturas 30 consumidas 30 · intercambios 1 · colonias 1 · origen -1
+Olmeda · (-10, -48) · (-86, -46) · capturas 42 consumidas 39 · intercambios 0 · colonias 0 · origen -1
+Ribera · (10, 45) · (0, 0) · capturas 0 consumidas 0 · intercambios 0 · colonias 0 · origen 1
+OK · Construcción, exploración, pesca y regreso
+OK · Balance final de mercancías y pesca
+OK · Trueque fluvial completo
+OK · Colonia por río
+NAVEGACIÓN | errores 0

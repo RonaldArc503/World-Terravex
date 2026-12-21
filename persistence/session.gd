@@ -132,6 +132,7 @@ func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
 	if checkpoint(): _notice("Nueva partida · "+title)
 	return true
 
+const DISTRICTS:="res://examples/barrios.sav"
 const RIVER:="res://examples/navegacion.sav"
 const CULTURE:="res://examples/culturas.sav"
 const TECH:="res://examples/tecnologia.sav"
@@ -144,6 +145,9 @@ func open_example(political:=false,war:=false,tech:=false,culture:=false) -> boo
 	var path:=CULTURE if culture else TECH if tech else CAMPAIGN if war else (REALMS if political else DEMO)
 	var label:="Culturas" if culture else "Tecnología" if tech else "Guerra" if war else ("Reinos" if political else "Tres aldeas")
 	return _example(path,label+" · Ejemplo")
+
+func open_districts() -> bool:
+	return _example(DISTRICTS,"Barrios · Ejemplo")
 
 func open_river() -> bool:
 	return _example(RIVER,"Navegación · Ejemplo")

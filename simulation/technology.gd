@@ -4,8 +4,14 @@ const Trades=preload("res://simulation/trades.gd")
 enum {FLINT, LAMELLAR, FARMING, PULLEY, DRILL}
 const NAMES:=["Talla de sílex","Ensamblaje","Surcos de riego","Poleas","Formaciones"]
 const EFFECTS:=["Lanzas","Corazas","Labranza +20 %","Acarreo +25 %","Defensa en grupo"]
-const ITEMS:=["Lanza","Coraza"]
-const COST:=[Vector2i(2,1),Vector2i(4,0)]
+const ITEMS:=["Lanza","Coraza","Arco","Espada"]
+const ERAS:=["Fundación","Sílex","Artesanía","Fortificación"]
+const EXTRA:=[&"forged",&"broken",&"bows",&"swords"]
+var forged:=Vector2i.ZERO
+var broken:=Vector2i.ZERO
+var bows:=PackedInt32Array()
+var swords:=PackedInt32Array()
+const COST:=[Vector2i(2,1),Vector2i(4,0),Vector2i(3,1),Vector2i(2,3)]
 const CAP:=6
 const FIELDS:=[&"progress",&"project",&"order",&"made",&"lost",&"spears",&"armor",&"fallen"]
 var progress:=PackedInt32Array([0,0,0,0,0])
@@ -22,10 +28,24 @@ func known(k:int) -> bool:
 	return progress[k]==100
 
 func total(k:int) -> int:
-	return made[k]-lost[k]
+	return made[k]-lost[k] if k<2 else forged[k-2]-broken[k-2]
+
+func era() -> int:
+	return 3 if known(DRILL) else (2 if known(LAMELLAR) else int(known(FLINT)))
+
+func unlocked(k:int) -> bool:
+	return known(k) if k<2 else known(LAMELLAR if k==2 else DRILL)
+
+func holders(k:int) -> PackedInt32Array:
+	return [spears,armor,bows,swords][k]
+
+func role(gear:int) -> String:
+	if gear&4: return "Arquero"
+	if gear&8: return "Caballero"
+	return "Lancero" if gear&1 else "Milicia"
 
 func materials() -> Vector2i:
-	return COST[0]*made.x+COST[1]*made.y
+	return COST[0]*made.x+COST[1]*made.y+COST[2]*forged.x+COST[3]*forged.y
 
 func research(t,realms):
 	if t.lodge<0 or t.living.is_empty(): return
@@ -70,10 +90,13 @@ func try_order(t,p) -> bool:
 	if t.trades.crafter>=0 or not known(FLINT) or t.lodge<0: return false
 	var free:Vector2i=t.trades._free(t)
 	var first:=1 if total(1)<total(0) else 0
-	for k in [first,1-first]:
-		if not known(k) or total(k)>=CAP: continue
+	var queue:=[first,1-first]
+	if t.wards.yard!=t.Site.NONE and total(0)>=2 and total(1)>=2:
+		queue=[2,3,first,1-first]
+	for k:int in queue:
+		if not unlocked(k) or total(k)>=(CAP if k<2 else 3): continue
 		if free.x<COST[k].x+4 or free.y<COST[k].y: continue
-		if not t._plan(p,t.CRAFT,t.huts[t.depot].door,44 if k==0 else 60): return false
+		if not t._plan(p,t.CRAFT,t.huts[t.depot].door,[44,60,54,78][k]): return false
 		order=k
 		t.trades.crafter=p.id
 		return true
@@ -85,26 +108,38 @@ func finish(t,p):
 	var cost:Vector2i=COST[order]
 	if free.x<cost.x or free.y<cost.y: return
 	t.stock-=cost
-	made[order]+=1
+	if order<2: made[order]+=1
+	else: forged[order-2]+=1
 	t.trades.learn(t,p,Trades.BUILD,4)
-	t.trades.report(t,p.first_name+" fabricó una "+ITEMS[order].to_lower())
+	t.trades.report(t,p.first_name+" fabricó "+("un " if order==2 else "una ")+ITEMS[order].to_lower())
 
-func issue(t,group):
+func issue(t,group,start:=0):
+	var slot:=start
 	for id in group:
-		if spears.size()<total(0): spears.append(id)
-		if armor.size()<total(1): armor.append(id)
+		var choice:=slot%3
+		if choice==0 and bows.size()<total(2):
+			bows.append(id)
+		elif choice==1 and swords.size()<total(3) and armor.size()<total(1):
+			swords.append(id)
+		elif spears.size()<total(0):
+			spears.append(id)
+		elif bows.size()<total(2): bows.append(id)
+		if armor.size()<total(1) and (id not in bows or armor.size()+1<total(1)): armor.append(id)
 		t.people[id].gear=kit(id)
+		slot+=1
 
 func kit(id:int) -> int:
-	return (1 if id in spears else 0)+(2 if id in armor else 0)
+	return (1 if id in spears else 0)+(2 if id in armor else 0)+(4 if id in bows else 0)+(8 if id in swords else 0)
 
 func release(t,id:int,destroyed:=false):
-	for k in 2:
-		var holders:=spears if k==0 else armor
-		var index:=holders.find(id)
+	for k in 4:
+		var group:=holders(k)
+		var index:=group.find(id)
 		if index<0: continue
-		holders.remove_at(index)
-		if destroyed: lost[k]+=1
+		group.remove_at(index)
+		if destroyed:
+			if k<2: lost[k]+=1
+			else: broken[k-2]+=1
 	t.people[id].gear=0
 
 func valid(t,net) -> bool:
@@ -113,17 +148,27 @@ func valid(t,net) -> bool:
 		if progress[k]<0 or progress[k]>100 or (progress[k]>0 and progress[k]<100)!=(project==k): return false
 	if progress[LAMELLAR]>0 and not known(FLINT): return false
 	if progress[DRILL]>0 and (not known(LAMELLAR) or made.x<2 or made.y<2): return false
-	if order< -1 or order>1: return false
-	if order>=0 and (not known(order) or t.trades.crafter<0 or total(order)>=CAP): return false
-	for k in 2:
-		if total(k)<0 or total(k)>CAP or lost[k]<0 or lost[k]>fallen.size(): return false
-		if made[k]>0 and not known(k): return false
-		var ids:=spears if k==0 else armor
+	if order< -1 or order>3: return false
+	if order>=0 and (not unlocked(order) or t.trades.crafter<0 or total(order)>=(CAP if order<2 else 3)): return false
+	var weapons:={}
+	for k in 4:
+		var missing:=lost[k] if k<2 else broken[k-2]
+		if total(k)<0 or total(k)>(CAP if k<2 else 3) or missing<0 or missing>fallen.size(): return false
+		if total(k)+missing>0 and not unlocked(k): return false
+		if k>=2 and (total(k)+missing>0 or order==k) and t.wards.yard==t.Site.NONE: return false
+		var ids:=holders(k)
 		if ids.size()>total(k): return false
 		for i in ids.size():
 			var id:=ids[i]
-			if net.mode!=net.WAR or net.leg==net.GATHER or ids.find(id)!=i: return false
+			if ids.find(id)!=i: return false
 			if id<0 or id>=t.people.size() or t.people[id].village!=t.number: return false
+			if not t.people[id].alive: return false
+			if k!=1:
+				if weapons.has(id): return false
+				weapons[id]=true
+			if k==3 and id not in armor: return false
+			if t.people[id].task==t.TRAIN: continue
+			if net.mode!=net.WAR or net.leg==net.GATHER: return false
 			if id not in net.party and id not in net.campaign.defenders: return false
 	if fallen.size()>t.family.deaths: return false
 	for i in fallen.size():

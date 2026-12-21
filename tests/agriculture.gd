@@ -35,7 +35,7 @@ func _initialize():
 			verify(t.living.size()==6+t.family.births+t.family.arrivals-t.family.deaths+t.immigrants-t.emigrants,"Población")
 			if t.completed>milestones.size(): milestones.append(t.tick)
 			if first<0 and t.grain>0: first=t.tick
-			var balance:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()
+			var balance:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()
 			var fruit:=t.pantry+t.meals-t.grain_meals-t.port.eaten
 			var food:=t.grain+t.grain_meals
 			var bags:=t.seeds+t.sown
@@ -65,7 +65,7 @@ func _initialize():
 				verify(food+delivered+t.extra_seed==t.harvested and fruit==t.eco.foraged,"Balance de alimentos")
 				verify(balance==Vector2i(t.eco.logged,t.eco.quarried),"Balance de materiales")
 			else: verify(sim.routes.balanced(),"Balance entre aldeas")
-			verify(t.pantry>=t.held_meals and t.grain>=t.held_grain and t.grain<=Town.GRANARY_LIMIT,"Capacidad de granero")
+			verify(t.pantry>=t.held_meals and t.grain>=t.held_grain and t.grain<=t.grain_capacity(),"Capacidad de granero")
 
 			verify(t.stock.x>=0 and t.stock.y>=0 and t.stock.x<=Town.DEPOT_LIMIT.x and t.stock.y<=Town.DEPOT_LIMIT.y,"Capacidad de almacén")
 			if i%500==0 and "--short" in OS.get_cmdline_user_args():
@@ -75,7 +75,7 @@ func _initialize():
 		verify(t.withdrawn.x>=22 and t.withdrawn.y>=6,"Uso de reservas")
 		if long_run:
 			verify(t.harvested>late_harvest and t.grain_meals>late_meals,"Producción detenida")
-			print("30 minutos | máximo del granero ",peak,"/",Town.GRANARY_LIMIT," | últimos 10 minutos de cosecha ",t.harvested-late_harvest," y raciones ",t.grain_meals-late_meals)
+			print("30 minutos | máximo del granero ",peak,"/",t.grain_capacity()," | últimos 10 minutos de cosecha ",t.harvested-late_harvest," y raciones ",t.grain_meals-late_meals)
 		var soils:=[]
 		for f in t.fields:
 			soils.append(roundi(f.fertility*100.))

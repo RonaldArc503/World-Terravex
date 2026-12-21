@@ -1,0 +1,35 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Lado del valle · 384
+OK · 50 clics · 50 llegadas, 56 habitantes
+OK · Adultos sin cama en espera
+OK · Llegadas antes de los refugios · restauración
+OK · Llegadas antes de los refugios · 120 pasos idénticos
+Paso 392 · habitantes 56 · en espera 50 · plazas 3 · edificios 1 · parcelas 0 · stock (0, 0)
+Paso 545 · habitantes 56 · en espera 50 · plazas 6 · edificios 2 · parcelas 0 · stock (0, 0)
+Paso 1506 · habitantes 56 · en espera 50 · plazas 6 · edificios 3 · parcelas 1 · stock (0, 0)
+Paso 1800 · habitantes 56 · en espera 50 · plazas 6 · edificios 3 · parcelas 1 · stock (0, 0)
+Paso 2838 · habitantes 56 · en espera 50 · plazas 6 · edificios 4 · parcelas 1 · stock (0, 0)
+Paso 3600 · habitantes 56 · en espera 50 · plazas 6 · edificios 4 · parcelas 2 · stock (19, 4)
+Paso 4576 · habitantes 56 · en espera 47 · plazas 9 · edificios 5 · parcelas 2 · stock (26, 10)
+Paso 5400 · habitantes 56 · en espera 47 · plazas 9 · edificios 5 · parcelas 3 · stock (17, 9)
+Paso 5429 · habitantes 56 · en espera 42 · plazas 14 · edificios 6 · parcelas 3 · stock (17, 9)
+Paso 6060 · habitantes 56 · en espera 37 · plazas 19 · edificios 7 · parcelas 4 · stock (20, 8)
+Paso 6151 · habitantes 56 · en espera 32 · plazas 24 · edificios 8 · parcelas 5 · stock (20, 10)
+Paso 6881 · habitantes 56 · en espera 27 · plazas 29 · edificios 9 · parcelas 6 · stock (16, 9)
+Paso 7200 · habitantes 56 · en espera 27 · plazas 29 · edificios 9 · parcelas 8 · stock (13, 7)
+Paso 7287 · habitantes 56 · en espera 22 · plazas 34 · edificios 10 · parcelas 8 · stock (7, 7)
+Paso 8215 · habitantes 56 · en espera 17 · plazas 39 · edificios 11 · parcelas 9 · stock (22, 9)
+Paso 8396 · habitantes 56 · en espera 12 · plazas 44 · edificios 12 · parcelas 10 · stock (20, 11)
+Paso 9000 · habitantes 56 · en espera 12 · plazas 44 · edificios 12 · parcelas 11 · stock (7, 3)
+Paso 9369 · habitantes 56 · en espera 7 · plazas 49 · edificios 13 · parcelas 11 · stock (16, 9)
+Paso 9437 · habitantes 56 · en espera 2 · plazas 54 · edificios 14 · parcelas 11 · stock (14, 8)
+Paso 10800 · habitantes 56 · en espera 2 · plazas 54 · edificios 14 · parcelas 14 · stock (6, 2)
+Paso 10893 · habitantes 56 · en espera 0 · plazas 59 · edificios 15 · parcelas 14 · stock (9, 2)
+OK · Reservas de camas y materiales
+OK · Más de 24 residentes, 3 casas y 9 parcelas
+OK · Barrio ampliado · restauración
+OK · Barrio ampliado · 120 pasos idénticos
+OK · 10.010 animales sin bloqueo por especie ni celda
+OK · Fauna ampliada · restauración
+POBLACIÓN | errores 0

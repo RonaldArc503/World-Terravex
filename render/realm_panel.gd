@@ -12,6 +12,9 @@ var offset:=0
 var military:=false
 var technology:=false
 var culture:=false
+var districts:=false
+var well_index:=-1
+var tower_index:=-1
 var buttons:Dictionary={}
 var pins:Dictionary={}
 
@@ -20,10 +23,13 @@ func select(g,i:int):
 	var keep:=military
 	var tech:=technology
 	var local:=culture
+	var neighborhood:=districts
 	g.select_town(i)
 	military=keep
 	technology=tech
 	culture=local
+	districts=neighborhood
+	if districts: g.get_parent().view_landmark("yard" if g.town.wards.yard!=Town.Site.NONE else "village")
 	if local: g.get_parent().view_landmark("village")
 	g.routes_open=true
 	g.realms_open=true
@@ -40,10 +46,15 @@ func click(g,pos:Vector2):
 	for action in buttons:
 		if not buttons[action].has_point(pos): continue
 		match action:
-			"bridge","fire","statue","dock","village":
+			"districts": game.command(KEY_8)
+			"well","tower","yard","neighborhood","bridge","fire","statue","dock","village":
+				if action=="well": well_index=(well_index+1)%g.town.wards.wells.size()
+				if action=="tower": tower_index=(tower_index+1)%g.town.wards.towers.size()
 				game.view_landmark(action)
+				g.queue_redraw()
 			"military","technology","government","culture":
-				if culture and action!="culture": game._frame_routes()
+				if (culture or districts) and action!="culture": game._frame_routes()
+				districts=false
 				culture=action=="culture"
 				if culture: game.view_landmark("village")
 				military=action=="military"
@@ -86,7 +97,7 @@ func _flag(g,pos:Vector2,id:int):
 
 func map(g):
 	pins.clear()
-	if culture: return
+	if culture or districts: return
 	var r:Realms=g.sim.routes.realms
 	var net=g.sim.routes
 	if net.mode==net.WAR and net.leg!=net.GATHER:
@@ -131,7 +142,7 @@ func draw(g):
 	var o:=Vector2(g.size.x-254,12)
 	var i:int=g.town.number
 	g._panel(Rect2(o,Vector2(242,407)))
-	_button(g,"government",Rect2(o+Vector2(5,6),Vector2(53,22)),"Gobierno",not military and not technology and not culture)
+	_button(g,"government",Rect2(o+Vector2(5,6),Vector2(53,22)),"Gobierno",not military and not technology and not culture and not districts)
 	_button(g,"military",Rect2(o+Vector2(60,6),Vector2(51,22)),"Ejércitos",military)
 	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
 	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
@@ -148,6 +159,9 @@ func draw(g):
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
 	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.PEOPLES[i],g.town.living.size()],g.DIM,11)
+	if districts:
+		_districts(g,o)
+		return
 	if culture:
 		_culture(g,o)
 		return
@@ -197,6 +211,52 @@ func draw(g):
 		while pt>8 and g.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>222: pt-=1
 		g._text(o+Vector2(10,279+18*j),text,g.TEXT if j==0 else g.DIM,pt)
 	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ver fronteras",true)
+	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
+
+func _districts(g,o:Vector2):
+	var t:Town=g.town
+	var w:=t.wards
+	var tech:=t.tech
+	g.draw_line(o+Vector2(10,102),o+Vector2(232,102),g.LINE)
+	g._text(o+Vector2(10,120),"Barrios y defensa",g.GOLD,13)
+	g._text(o+Vector2(157,119),tech.ERAS[tech.era()],g.LEAF,11)
+	_button(g,"neighborhood",Rect2(o+Vector2(10,128),Vector2(222,22)),"%d camas  ·  %d campos  ·  Afueras ›"%[t.family.beds(t),t.fields.size()])
+	if w.wells.is_empty(): g._text(o+Vector2(10,172),"Sin pozo",g.DIM,11)
+	else: _button(g,"well",Rect2(o+Vector2(10,156),Vector2(108,22)),"Pozos  %d  ›"%w.wells.size() if well_index<0 else "Pozo %d/%d   ›"%[well_index+1,w.wells.size()])
+	if w.towers.is_empty(): g._text(o+Vector2(128,172),"Sin torre",g.DIM,11)
+	else: _button(g,"tower",Rect2(o+Vector2(123,156),Vector2(109,22)),"Torres  %d  ›"%w.towers.size() if tower_index<0 else "Torre %d/%d   ›"%[tower_index+1,w.towers.size()])
+	g._text(o+Vector2(10,194),"Del pozo   ·   %d bebidas   ·   %d riegos"%[w.draws,w.irrigated],g.DIM,10)
+	if w.yard!=Town.Site.NONE:
+		_button(g,"yard",Rect2(o+Vector2(10,203),Vector2(222,23)),"Patio de armas   ·   Ir al patio ›",true)
+	else: g._text(o+Vector2(10,219),"Patio pendiente de construcción",g.GOLD,11)
+	g._text(o+Vector2(10,241),"%d prácticas   ·   %d disparos en batalla"%[w.drills,w.volleys],g.DIM,10)
+	g.draw_line(o+Vector2(10,249),o+Vector2(232,249),g.LINE)
+	g._text(o+Vector2(10,265),"Tropa",g.GOLD,11)
+	g._text(o+Vector2(109,265),"En uso",g.GOLD,10)
+	g._text(o+Vector2(157,265),"Arsenal total",g.GOLD,10)
+	for j in 3:
+		var k:int=[2,3,0][j]
+		var p:=o+Vector2(17,281+j*19)
+		if j==0:
+			g.draw_polyline(PackedVector2Array([p+Vector2(-5,-6),p+Vector2(2,-4),p+Vector2(4,0),p+Vector2(2,4),p+Vector2(-5,6)]),g.GOLD,2.)
+			g.draw_line(p+Vector2(-5,-6),p+Vector2(-5,6),g.DIM)
+			g.draw_line(p+Vector2(-5,0),p+Vector2(7,0),g.TEXT)
+		else:
+			g.draw_line(p+Vector2(-5,6),p+Vector2(5,-6),g.TEXT if j==1 else g.GOLD,2.)
+			if j==1: g.draw_line(p+Vector2(-5,-1),p+Vector2(1,5),g.GOLD,2.)
+			else: g.draw_rect(Rect2(p+Vector2(3,-6),Vector2(4,4)),g.TEXT)
+		g._text(p+Vector2(13,4),["Arqueros","Caballeros","Lanceros"][j],g.TEXT,11)
+		g._text(p+Vector2(104,4),str(tech.holders(k).size()),g.LEAF,11)
+		g._text(p+Vector2(140,4),("%d "%tech.total(k)+tech.ITEMS[k].to_lower()+("s" if tech.total(k)!=1 else "")) if tech.unlocked(k) else "Sin estudiar",g.DIM,10)
+	var next:="Herramientas de oficio   +%d %%"%(5*maxi(0,tech.era()-1))
+	if t.depot<0: next="Los pozos necesitan un almacén"
+	elif w.wells.is_empty(): next="Pozo · 3 madera y 3 piedra"
+	elif w.yard==Town.Site.NONE: next="Patio · Casa comunal, sílex y materiales"
+	elif not tech.known(tech.LAMELLAR): next="Ensamblaje desbloquea arcos y torres"
+	elif not tech.known(tech.DRILL): next="Formaciones desbloquea las espadas"
+	g._text(o+Vector2(10,343),next,g.LEAF,10)
+	g._text(o+Vector2(10,359),"Corazas %d   ·   En uso %d"%[tech.total(1),tech.armor.size()],g.DIM,10)
+	_button(g,"military",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ejércitos ›")
 	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
 
 func _culture(g,o:Vector2):
@@ -271,12 +331,11 @@ func _technology(g,o:Vector2):
 		g._text(pos+Vector2(23,33),"En uso  %d"%issued if tech.known(k) else "Sin estudiar",g.DIM,10)
 	var work:="Reservas completas"
 	if t.lodge<0: work="Hace falta la casa comunal"
-	elif tech.order>=0: work=t.people[t.trades.crafter].first_name+" fabrica una "+tech.ITEMS[tech.order].to_lower()
+	elif tech.order>=0: work=t.people[t.trades.crafter].first_name+(" fabrica un " if tech.order==2 else " fabrica una ")+tech.ITEMS[tech.order].to_lower()
 	elif not tech.known(0): work="Pendiente de talla de sílex"
 	elif tech.total(0)<tech.CAP or tech.total(1)<tech.CAP: work="Taller a la espera de recursos o personal"
 	g._text(o+Vector2(10,332),work,g.TEXT,10)
-	g._text(o+Vector2(10,349),"Lanza · 2 madera + 1 piedra",g.DIM,10)
-	g._text(o+Vector2(10,364),"Coraza · 4 madera",g.DIM,10)
+	_button(g,"districts",Rect2(o+Vector2(10,340),Vector2(222,23)),"Arcos %d   ·   Espadas %d   ·   Ver patio ›"%[tech.total(2),tech.total(3)],true)
 	g.draw_line(o+Vector2(10,373),o+Vector2(232,373),g.LINE)
 	var memorial:="Caídos en batalla   %d"%tech.fallen.size()
 	if not tech.fallen.is_empty():
@@ -312,7 +371,7 @@ func _army(g,o:Vector2,i:int):
 		var b:int=net.dest
 		g._text(o+Vector2(10,216),"%s  →  %s"%[Realms.NAMES[a],Realms.NAMES[b]],g.TEXT,12)
 		var force:="%d en marcha   ·   %d defensores"%[net.party.size(),war.defenders.size()]
-		if net.leg==net.GATHER: force="%d convocados en la plaza"%net.party.size()
+		if net.leg==net.GATHER: force="%d convocados en "%net.party.size()+("el patio" if net.towns[a].wards.yard!=Town.Site.NONE else "la plaza")
 		elif net.leg==net.BACK: force="%d regresan a %s"%[net.party.size(),Realms.NAMES[a]]
 		g._text(o+Vector2(10,234),force,g.DIM,11)
 		var progress:=0.
@@ -322,11 +381,12 @@ func _army(g,o:Vector2,i:int):
 				var person:Town.Person=t.people[id]
 				progress+=(person.waypoint-1+person.travel)/maxi(1,person.path.size()-1)/net.party.size()
 		g._bar(o+Vector2(10,243),222,progress,Color("ed965b"))
-		_button(g,"follow",Rect2(o+Vector2(10,256),Vector2(222,23)),"Seguir a "+p.first_name+"   ›",true)
+		_button(g,"follow",Rect2(o+Vector2(10,256),Vector2(108,23)),"Seguir a "+p.first_name,true)
 	else:
 		g._text(o+Vector2(10,219),"Para marchar hacen falta rivales,",g.TEXT,11)
 		g._text(o+Vector2(10,237),"tres adultos y grano de reserva.",g.TEXT,11)
-		g._text(o+Vector2(10,259),"Una tregua impide nuevas guerras.",g.DIM,11)
+		g._text(o+Vector2(10,271),"En espera",g.DIM,11)
+	_button(g,"districts",Rect2(o+Vector2(121,256),Vector2(111,23)),"Barrios y defensa ›")
 	g._text(o+Vector2(10,299),"Balance del valle",g.GOLD,12)
 	g._text(o+Vector2(10,316),"Guerras %d   ·   Conquistas %d"%[war.wars,war.conquests],g.TEXT,11)
 	var dead:=0

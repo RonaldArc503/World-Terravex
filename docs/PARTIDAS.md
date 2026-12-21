@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Barrios y defensa en la fase 14
+
+**Partida → Ejemplo de barrios** guarda el mundo actual y abre una copia en pausa del [entrenamiento de Ámbar](../examples/barrios.sav). Para volver a tu mundo, usa **Partida → Cargar, copiar o crear**.
+
+El bloque opcional `region.districts` versión 1 conserva por aldea las posiciones de los pozos, el patio y las torres, los usos de agua, los ejercicios, la participación de arqueros, los arcos y espadas fabricados y perdidos y las identidades de sus portadores. Las prácticas reservan al mismo vecino y se reanudan con su ruta y tiempo restantes. Las nuevas partidas en marcha pueden incluir el tramo entre el puesto de reunión y el camino regional. La cámara recuerda el panel en `view.districts` y los índices de visita en `well_index` y `tower_index`.
+
+Cuando falta el bloque, las obras y las armas nuevas empiezan a cero. El asentamiento conserva sus construcciones y habitantes. El siguiente ciclo de desarrollo decide cuándo puede pagar las mejoras. Al cargar se comprueban las posiciones, las reservas, el reparto del equipo y el balance de materiales.
+
 ## Navegación y colonias en la fase 13
 
 **Partida → Ejemplo de navegación** abre una copia en pausa de [la Alondra camino de Sauceda](../examples/navegacion.sav). El menú **Río** permite cambiar de puerto. El guardado conserva la aldea elegida, el panel en `view.port` y el seguimiento del barco en `view.tracking`.

@@ -32,6 +32,12 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Barrios y defensa local
+
+Cada asentamiento conserva sus obras y estadísticas en `simulation/districts.gd`. El planificador valora el perímetro según la población y reserva terreno sin aislar celdas transitables. La selección de agua y paseos consulta la ocupación actual y los destinos de los viajeros. El registro de destinos se reconstruye al principio de cada paso. Los caminos regionales, los accesos a los edificios, los puentes y el patio se protegen frente a nuevas obras.
+
+El entrenamiento y la movilización comparten habitantes y arsenal. Tecnología presta unidades del inventario e identifica al portador. La campaña determina la contribución de los defensores, los arqueros y las torres, y devuelve el equipo de los supervivientes. La formación y las flechas se dibujan durante la batalla con independencia de su resolución lógica. [Detalles de la fase 14](BARRIOS.md).
+
 ## Navegación y expansión por el río
 
 Cada aldea tiene un puerto (`simulation/harbor.gd`) que se ocupa de la construcción, la tripulación y el recorrido de su barco. La posición se calcula a partir del cauce, los extremos y los pasos de simulación. La representación en `render/river_boat.gd` interpola esa posición y coloca a los habitantes en sus asientos. La cámara y el nivel de detalle solo afectan al dibujo.
@@ -121,6 +127,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6c · Tecnología y equipo | [Fase 11](TECNOLOGIA.md) con investigación local, cinco avances, fabricación, distribución, bajas y reposición. Probada en cinco semillas. |
 | 6d · Culturas y arquitectura | [Fase 12](CULTURAS.md) con cultos locales, tres estilos, obras de ribera, ampliación de viviendas, cámara con ratón y vista lejana en mapas de 384 m. |
 | 6e · Navegación | [Fase 13](NAVEGACION.md) con barcos construidos en los muelles, pesca compartida, trueque por río, exploración y fundación de una cuarta aldea. |
+| 6f · Barrios y defensa | [Fase 14](BARRIOS.md) con expansión periférica, pozos, patios de armas, torres, arqueros y caballeros según la tecnología de la aldea. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

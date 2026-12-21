@@ -1,0 +1,247 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Mapa 192 m
+31415 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 5, 6, (10, 4)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 6, 5, 10, 7, (4, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 6, 5, 27, 7, (4, 10)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[16, 7, 7, 36, 7, (12, 4)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[21, 8, 8, 19, 7, (8, 4)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 paso 20026 Expedición fluvial de Ámbar hacia Sauceda
+31415 paso 20176 Axel y su grupo fundaron Sauceda
+31415 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 8, 9, 30, 0, (13, 4)], [6, 2, 1, 0, 14, (0, 0)]] trueques 0 colonos 6 mudanzas 0 estado 0/0
+31415 paso 22601 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31415 paso 23226 Ámbar ↔ Sauceda · 4 grano por 2 fruta
+31415 paso 24453 Eva se muda de Ámbar a Sauceda
+31415 paso 24819 Expedición fluvial de Ámbar hacia Olmeda
+31415 paso 25022 Inés y su grupo fundaron Olmeda
+31415 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[15, 8, 9, 24, 0, (12, 8)], [9, 6, 5, 12, 7, (10, 9)], [4, 0, 0, 1, 3, (0, 0)]] trueques 3 colonos 10 mudanzas 1 estado 3/1
+31415 paso 26928 Luna se muda de Ámbar a Olmeda
+31415 paso 28452 Eva se muda de Sauceda a Olmeda
+31415 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[16, 8, 9, 24, 0, (23, 9)], [18, 7, 7, 18, 10, (11, 8)], [6, 4, 2, 5, 6, (0, 4)]] trueques 6 colonos 10 mudanzas 3 estado 3/0
+31415 paso 30820 Alda se muda de Ámbar a Olmeda
+31415 paso 31754 Expedición fluvial de Sauceda hacia Ribera
+31415 paso 32072 Leo y su grupo fundaron Ribera
+31415 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[15, 8, 9, 36, 0, (20, 9)], [15, 8, 8, 37, 7, (25, 7)], [9, 5, 4, 8, 0, (0, 10)], [5, 0, 0, 0, 6, (0, 0)]] trueques 9 colonos 15 mudanzas 4 estado 3/1
+31415 paso 34470 Rosa se muda de Ámbar a Ribera
+31415 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[18, 8, 9, 28, 0, (20, 9)], [19, 8, 8, 25, 12, (25, 12)], [14, 6, 4, 10, 0, (21, 13)], [6, 4, 2, 9, 9, (0, 0)]] trueques 12 colonos 15 mudanzas 5 estado 3/2
+31415 paso 37124 Julia se muda de Sauceda a Ámbar
+31415 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 33, 1, (8, 7)], [23, 8, 9, 30, 4, (21, 8)], [14, 6, 4, 24, 0, (20, 15)], [9, 6, 5, 13, 0, (13, 4)]] trueques 16 colonos 15 mudanzas 6 estado 2/0
+31415 paso 40082 Diego se muda de Ámbar a Ribera
+31415 paso 40130 Ámbar moviliza a 3 vecinos
+31415 paso 40407 113  ·  Ámbar ataca a Olmeda · 3 tropas
+31415 paso 41097 Batalla en Olmeda
+31415 paso 41217 Olmeda resiste a Ámbar · 59/79 · 1 baja
+31415 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[26, 9, 10, 20, 0, (17, 10)], [24, 9, 9, 13, 5, (28, 12)], [13, 6, 4, 30, 0, (24, 14)], [14, 6, 6, 17, 0, (20, 0)]] trueques 17 colonos 15 mudanzas 7 estado 0/0
+31415 paso 46039 Ana se muda de Sauceda a Ribera
+31415 paso 46087 Ámbar moviliza a 3 vecinos
+31415 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[29, 10, 11, 17, 0, (9, 11)], [26, 10, 11, 34, 0, (28, 10)], [14, 6, 4, 29, 0, (22, 16)], [18, 7, 7, 20, 0, (16, 3)]] trueques 18 colonos 15 mudanzas 8 estado 4/0
+31415 paso 46873 131  ·  Ámbar ataca a Sauceda · 3 tropas
+31415 paso 47219 Batalla en Sauceda
+31415 paso 47339 Sauceda resiste a Ámbar · 59/134 · 1 baja
+31415 paso 48409 Juan se muda de Sauceda a Ribera
+31415 año 140 aldeas [pob., edificios, campos, grano, fruta, materiales] [[31, 10, 12, 15, 0, (16, 10)], [27, 10, 11, 8, 0, (28, 10)], [14, 6, 6, 29, 0, (22, 13)], [26, 9, 10, 18, 0, (27, 9)]] trueques 18 colonos 15 mudanzas 9 estado 2/1
+31415 paso 50571 Luis 94 se muda de Ámbar a Ribera
+31415 paso 51159 Sauceda moviliza a 4 vecinos
+31415 paso 51500 144  ·  Sauceda ataca a Ámbar · 4 tropas
+31415 paso 51878 Batalla en Ámbar
+31415 paso 51998 Sauceda conquista Ámbar · 79/48 · 0 bajas
+31415 año 150 aldeas [pob., edificios, campos, grano, fruta, materiales] [[29, 10, 12, 28, 0, (18, 10)], [28, 10, 12, 32, 0, (28, 10)], [14, 6, 6, 36, 0, (23, 16)], [31, 10, 12, 27, 0, (27, 7)]] trueques 19 colonos 15 mudanzas 10 estado 0/0
+31415 paso 55452 Eric se muda de Ribera a Ámbar
+31415 paso 57067 Bruno 127 se muda de Ribera a Sauceda
+31415 paso 57115 Sauceda moviliza a 4 vecinos
+31415 paso 57332 Ámbar moviliza a 3 vecinos
+31415 paso 57485 160  ·  Ámbar ataca a Sauceda · 3 tropas
+31415 año 160 aldeas [pob., edificios, campos, grano, fruta, materiales] [[31, 10, 12, 25, 0, (18, 10)], [30, 10, 12, 10, 0, (28, 10)], [14, 6, 6, 33, 0, (21, 15)], [33, 11, 12, 14, 0, (25, 5)]] trueques 19 colonos 15 mudanzas 12 estado 4/1
+31415 paso 57806 Batalla en Sauceda
+31415 paso 57926 Sauceda resiste a Ámbar · 62/118 · 0 bajas
+31415 paso 58886 Bruno se muda de Ribera a Ámbar
+31415 paso 60919 Luis 147 se muda de Ribera a Olmeda
+31415 año 170 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 10, 12, 26, 0, (18, 10)], [26, 10, 12, 19, 0, (28, 10)], [19, 7, 8, 31, 0, (21, 15)], [36, 11, 14, 35, 0, (27, 10)]] trueques 19 colonos 15 mudanzas 14 estado 0/0
+31415 paso 62477 Elsa se muda de Ribera a Ámbar
+31415 paso 62645 Ámbar moviliza a 6 vecinos
+31415 paso 63302 176  ·  Ámbar ataca a Sauceda · 6 tropas
+31415 paso 63667 Batalla en Sauceda
+31415 paso 63787 Ámbar conquista Sauceda · 118/48 · 0 bajas
+31415 año 180 aldeas [pob., edificios, campos, grano, fruta, materiales] [[33, 11, 12, 36, 0, (16, 11)], [28, 10, 12, 18, 0, (28, 10)], [19, 8, 8, 25, 0, (20, 15)], [40, 12, 15, 40, 0, (27, 10)]] trueques 19 colonos 15 mudanzas 15 estado 2/1
+31415 paso 64924 2 se mudan de Ribera a Olmeda
+31415 paso 66717 Julia se muda de Ribera a Sauceda
+31415 paso 67680 189  ·  Sauceda se independiza de Ámbar
+31415 año 190 aldeas [pob., edificios, campos, grano, fruta, materiales] [[31, 11, 13, 30, 0, (18, 11)], [28, 10, 12, 0, 0, (28, 10)], [26, 9, 10, 14, 0, (25, 16)], [35, 12, 15, 41, 0, (30, 10)]] trueques 20 colonos 15 mudanzas 18 estado 2/1
+31415 paso 68813 Lía se muda de Ribera a Olmeda
+31415 paso 68861 Ámbar moviliza a 6 vecinos
+31415 paso 69501 194  ·  Ámbar ataca a Sauceda · 6 tropas
+31415 paso 69892 Batalla en Sauceda
+31415 paso 70012 Sauceda resiste a Ámbar · 118/138 · 2 bajas
+31415 paso 70761 Nil se muda de Ribera a Ámbar
+31415 año 200 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 11, 13, 15, 0, (20, 10)], [28, 10, 12, 20, 0, (26, 12)], [23, 9, 10, 25, 0, (25, 16)], [36, 12, 15, 39, 0, (30, 10)]] trueques 21 colonos 15 mudanzas 20 estado 2/0
+31415 paso 72757 Vega 204 se muda de Ribera a Olmeda
+31415 paso 73645 Olmeda moviliza a 5 vecinos
+31415 paso 73998 206  ·  Olmeda ataca a Sauceda · 5 tropas
+31415 paso 74440 Batalla en Sauceda
+31415 paso 74560 Olmeda conquista Sauceda · 100/71 · 1 baja
+31415 paso 75476 Ema se muda de Ribera a Sauceda
+31415 año 210 aldeas [pob., edificios, campos, grano, fruta, materiales] [[31, 11, 13, 19, 0, (20, 10)], [29, 10, 12, 3, 0, (26, 12)], [28, 9, 11, 13, 0, (12, 13)], [37, 12, 15, 35, 0, (30, 10)]] trueques 21 colonos 15 mudanzas 22 estado 0/0
+31415 paso 77229 Rui se muda de Ribera a Sauceda
+31415 paso 77277 Ámbar moviliza a 5 vecinos
+31415 paso 77926 217  ·  Ámbar ataca a Ribera · 5 tropas
+31415 paso 78395 Batalla en Ribera
+31415 paso 78515 Ámbar conquista Ribera · 100/94 · 1 baja
+31415 año 220 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 11, 13, 35, 0, (14, 7)], [26, 10, 12, 33, 0, (26, 12)], [29, 10, 11, 31, 0, (20, 17)], [38, 12, 15, 46, 0, (30, 10)]] trueques 21 colonos 15 mudanzas 23 estado 2/1
+31415 paso 79379 Ada se muda de Ribera a Sauceda
+31415 paso 79967 Sauceda moviliza a 6 vecinos
+31415 paso 80392 Olmeda moviliza a 3 vecinos
+31415 paso 81641 Sauceda moviliza a 6 vecinos
+31415 paso 81976 228  ·  Sauceda ataca a Olmeda · 6 tropas
+31415 paso 82391 Batalla en Olmeda
+31415 paso 82511 Sauceda conquista Olmeda · 118/116 · 0 bajas
+31415 año 230 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 11, 13, 23, 0, (18, 10)], [30, 10, 12, 16, 0, (26, 12)], [33, 11, 12, 23, 0, (23, 15)], [39, 12, 15, 45, 0, (30, 10)]] trueques 21 colonos 15 mudanzas 24 estado 2/0
+31415 paso 83160 232  ·  Ribera se independiza de Ámbar
+31415 paso 83587 Luna se muda de Ribera a Olmeda
+31415 paso 84295 Ámbar moviliza a 6 vecinos
+31415 paso 84690 236  ·  Ámbar ataca a Ribera · 6 tropas
+31415 paso 85195 Batalla en Ribera
+31415 paso 85315 Ribera resiste a Ámbar · 118/120 · 0 bajas
+31415 paso 86400 241  ·  Olmeda se independiza de Sauceda
+31415 año 240 aldeas [pob., edificios, campos, grano, fruta, materiales] [[35, 11, 13, 37, 0, (18, 10)], [27, 10, 12, 15, 0, (26, 12)], [30, 11, 13, 32, 0, (23, 15)], [39, 12, 15, 37, 0, (27, 10)]] trueques 21 colonos 15 mudanzas 25 estado 2/1
+31415 paso 86529 Ángel se muda de Ribera a Olmeda
+31415 paso 87537 Olmeda moviliza a 4 vecinos
+31415 paso 88844 Eric 276 se muda de Ribera a Olmeda
+31415 paso 88892 Olmeda moviliza a 5 vecinos
+31415 paso 89489 249  ·  Olmeda ataca a Sauceda · 5 tropas
+31415 paso 89892 Batalla en Sauceda
+31415 año 250 aldeas [pob., edificios, campos, grano, fruta, materiales] [[32, 11, 13, 37, 0, (18, 10)], [26, 10, 12, 17, 0, (26, 12)], [34, 11, 13, 36, 0, (23, 15)], [39, 12, 15, 33, 0, (27, 10)]] trueques 21 colonos 15 mudanzas 27 estado 4/1
+31415 paso 90012 Sauceda resiste a Olmeda · 100/109 · 1 baja
+31415 paso 90958 2 se mudan de Ribera a Ámbar
+31415 paso 92633 Ciro 297 se muda de Ribera a Sauceda
+31415 paso 92981 Ribera moviliza a 3 vecinos
+31415 paso 93271 260  ·  Ribera ataca a Ámbar · 3 tropas
+31415 año 260 aldeas [pob., edificios, campos, grano, fruta, materiales] [[36, 11, 14, 24, 0, (18, 10)], [27, 10, 12, 7, 0, (26, 12)], [32, 11, 13, 29, 0, (27, 15)], [39, 12, 15, 32, 0, (27, 10)]] trueques 21 colonos 15 mudanzas 30 estado 4/1
+31415 paso 93750 Batalla en Ámbar
+31415 paso 93870 Ámbar resiste a Ribera · 59/110 · 3 bajas
+31415 paso 95095 2 se mudan de Ribera a Olmeda
+31415 paso 95143 Sauceda moviliza a 4 vecinos
+31415 paso 95389 265  ·  Sauceda ataca a Olmeda · 4 tropas
+31415 paso 95787 Batalla en Olmeda
+31415 paso 95907 Olmeda resiste a Sauceda · 80/112 · 2 bajas
+31415 paso 96705 Ada 317 se muda de Ribera a Ámbar
+31415 año 270 aldeas [pob., edificios, campos, grano, fruta, materiales] [[35, 11, 14, 36, 0, (16, 9)], [22, 10, 12, 19, 0, (22, 10)], [35, 11, 13, 37, 0, (27, 15)], [39, 12, 15, 37, 0, (28, 13)]] trueques 21 colonos 15 mudanzas 33 estado 0/0
+31415 paso 98451 Maia se muda de Ribera a Sauceda
+31415 paso 98499 Ámbar moviliza a 6 vecinos
+31415 paso 99259 276  ·  Ámbar ataca a Ribera · 6 tropas
+31415 paso 99765 Batalla en Ribera
+31415 paso 99885 Ámbar conquista Ribera · 118/95 · 2 bajas
+31415 año 280 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 11, 14, 31, 0, (10, 12)], [25, 10, 12, 37, 0, (22, 10)], [35, 11, 13, 19, 0, (27, 15)], [37, 12, 15, 35, 0, (28, 12)]] trueques 21 colonos 15 mudanzas 34 estado 2/1
+31415 paso 101176 Noa 336 se muda de Ribera a Sauceda
+31415 paso 101224 Sauceda moviliza a 3 vecinos
+31415 paso 101471 282  ·  Sauceda ataca a Olmeda · 3 tropas
+31415 paso 101901 Batalla en Olmeda
+31415 paso 102021 Olmeda resiste a Sauceda · 60/67 · 2 bajas
+31415 paso 103141 Noel 352 se muda de Ribera a Olmeda
+31415 año 290 aldeas [pob., edificios, campos, grano, fruta, materiales] [[33, 11, 14, 26, 0, (17, 12)], [31, 10, 12, 26, 0, (22, 12)], [35, 11, 13, 48, 0, (27, 15)], [37, 12, 15, 37, 0, (28, 12)]] trueques 21 colonos 15 mudanzas 36 estado 2/1
+31415 paso 104665 Jorge se muda de Olmeda a Sauceda
+31415 paso 104773 Ribera moviliza a 6 vecinos
+31415 paso 105099 292  ·  Ribera ataca a Ámbar · 6 tropas
+31415 paso 105581 Batalla en Ámbar
+31415 paso 105701 Ámbar resiste a Ribera · 118/140 · 0 bajas
+31415 paso 106484 Noel 373 se muda de Ribera a Ámbar
+31415 año 300 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 11, 14, 27, 0, (17, 12)], [31, 10, 12, 3, 0, (22, 12)], [32, 11, 13, 30, 0, (27, 15)], [40, 12, 15, 47, 0, (28, 12)]] trueques 21 colonos 15 mudanzas 38 estado 2/1
+31415 barrio 0 camas 39 pozos 2 patio (-14, 10) torres 1 armas (4, 4) pérdidas (1, 1) salvas 18 prácticas 233
+31415 puerto 0 barco 120 exploración (-40, 86) capturas 438 consumo 438 trueques fluviales 2 colonias 2 origen -1
+31415 aldea 0 cultura Espigas de oro · Sol de la siega · 294 ritos · Torres y tejas · fogata (-4, 9) · muelle (-1, 14) · estatua (-3, 7) · puente (0, 12)
+31415 aldea 0 avances [100, 100, 100, 100, 100] fabricación (9, 11) pérdidas (3, 5) bajas 5
+31415 barrio 1 camas 34 pozos 2 patio (-28, 46) torres 1 armas (6, 3) pérdidas (3, 0) salvas 17 prácticas 213
+31415 puerto 1 barco 120 exploración (-40, 86) capturas 363 consumo 363 trueques fluviales 7 colonias 1 origen 0
+31415 aldea 1 cultura Pueblo del junco · Espíritu del río · 195 ritos · Torres y tejas · fogata (-23, 40) · muelle (-20, 45) · estatua (-20, 40) · puente (-15, -1)
+31415 aldea 1 avances [100, 100, 100, 100, 100] fabricación (8, 11) pérdidas (2, 5) bajas 5
+31415 barrio 2 camas 39 pozos 2 patio (-10, 66) torres 1 armas (3, 5) pérdidas (0, 2) salvas 9 prácticas 137
+31415 puerto 2 barco 120 exploración (-40, 86) capturas 339 consumo 335 trueques fluviales 0 colonias 0 origen 0
+31415 aldea 2 cultura Gente del aliso · Árbol de la vida · 217 ritos · Torres y tejas · fogata (-9, 75) · muelle (-6, 70) · estatua (-10, 78) · puente (-6, 7)
+31415 aldea 2 avances [100, 100, 100, 100, 100] fabricación (7, 9) pérdidas (1, 3) bajas 3
+31415 barrio 3 camas 44 pozos 3 patio (-27, -45) torres 2 armas (4, 3) pérdidas (1, 0) salvas 7 prácticas 249
+31415 puerto 3 barco 120 exploración (-40, 86) capturas 327 consumo 327 trueques fluviales 0 colonias 0 origen 1
+31415 aldea 3 cultura Manos de roca · Ancestros de piedra · 192 ritos · Torres y tejas · fogata (-20, -36) · muelle (-9, -34) · estatua (-20, -39) · puente (-7, 5)
+31415 aldea 3 avances [100, 100, 100, 100, 100] fabricación (8, 9) pérdidas (2, 3) bajas 3
+31415 guerras 16 conquistas 6 independencias 7
+31415 gobiernos [{ "capital": 0, "leader": 294, "since": 106796 }, { "capital": 1, "leader": 273, "since": 107374 }, { "capital": 2, "leader": 280, "since": 105679 }, { "capital": 3, "leader": 272, "since": 106770 }] relaciones { (0, 1): { "score": -1, "trades": 16, "allied": -1, "contact": 71248 }, (0, 2): { "score": 0, "trades": 0, "allied": -1, "contact": 41217 }, (1, 2): { "score": -26, "trades": 1, "allied": -1, "contact": 104665 }, (0, 3): { "score": -4, "trades": 3, "allied": -1, "contact": 106484 }, (1, 3): { "score": 0, "trades": 1, "allied": -1, "contact": 101176 }, (2, 3): { "score": 0, "trades": 0, "allied": -1, "contact": 103141 } }
+241  ·  Ribera · Ada 192 (fallecimiento)
+242  ·  Olmeda · Hugo 174 (fallecimiento)
+244  ·  Sauceda · Marcos (fallecimiento)
+247  ·  Ámbar · Ema 193 (fallecimiento)
+249  ·  Ribera · Joel (fallecimiento)
+249  ·  Olmeda ataca a Sauceda · 5 tropas
+250  ·  Olmeda · Hugo 174 (reelección)
+250  ·  Olmeda · Vega 204 (fallecimiento)
+250  ·  Ámbar · Luis 184 (fallecimiento)
+251  ·  Olmeda · Omar cayó en batalla
+251  ·  Sauceda y Olmeda · Neutral (batalla)
+251  ·  Sauceda resiste a Olmeda · 100/109 · 1 baja
+251  ·  Sauceda · Luca (fallecimiento)
+252  ·  Ámbar · Nil (fallecimiento)
+253  ·  Ribera · Sol 195 (fallecimiento)
+253  ·  Ámbar · Diego (fallecimiento)
+254  ·  Ámbar · Aina (fallecimiento)
+255  ·  Sauceda y Olmeda · Rivalidad (escasez)
+255  ·  Ribera · Inés (fallecimiento)
+255  ·  Sauceda · Ema 200 (fallecimiento)
+258  ·  Sauceda y Olmeda · Neutral (tregua)
+258  ·  Olmeda · Vega 204 (reelección)
+259  ·  Ámbar y Ribera · Rivalidad (frontera)
+259  ·  Olmeda · Dani (fallecimiento)
+260  ·  Ribera ataca a Ámbar · 3 tropas
+261  ·  Sauceda · Rui (fallecimiento)
+261  ·  Ribera · Clara cayó en batalla
+261  ·  Ribera · Fran cayó en batalla
+261  ·  Ámbar · Vera 292 cayó en batalla
+261  ·  Ámbar y Ribera · Neutral (batalla)
+261  ·  Ámbar resiste a Ribera · 59/110 · 3 bajas
+262  ·  Ámbar · Zoe (fin de mandato)
+262  ·  Ribera · Alda 213 (fallecimiento)
+263  ·  Sauceda y Olmeda · Rivalidad (frontera)
+264  ·  Olmeda · Jairo (fallecimiento)
+265  ·  Sauceda ataca a Olmeda · 4 tropas
+267  ·  Ámbar · Aina (fallecimiento)
+267  ·  Sauceda · Abril cayó en batalla
+267  ·  Sauceda · Roque 248 cayó en batalla
+267  ·  Sauceda y Olmeda · Neutral (batalla)
+267  ·  Olmeda resiste a Sauceda · 80/112 · 2 bajas
+269  ·  Ribera · Raúl (fallecimiento)
+269  ·  Sauceda · Rui (reelección)
+272  ·  Olmeda · Jairo (reelección)
+273  ·  Sauceda · Vega 247 (fallecimiento)
+274  ·  Ámbar y Ribera · Rivalidad (frontera)
+274  ·  Ámbar · Iria 242 (fallecimiento)
+276  ·  Ámbar ataca a Ribera · 6 tropas
+277  ·  Ribera · Raúl (reelección)
+278  ·  Ámbar · Julia cayó en batalla
+278  ·  Ribera · Vega 315 cayó en batalla
+278  ·  Ámbar conquista Ribera · 118/95 · 2 bajas
+280  ·  Olmeda · Ciro (fallecimiento)
+281  ·  Sauceda · Vega 247 (reelección)
+282  ·  Sauceda y Olmeda · Rivalidad (frontera)
+282  ·  Sauceda ataca a Olmeda · 3 tropas
+283  ·  Ámbar · Nora 256 (fallecimiento)
+284  ·  Sauceda · Maia cayó en batalla
+284  ·  Sauceda · Teo cayó en batalla
+284  ·  Sauceda y Olmeda · Neutral (batalla)
+284  ·  Olmeda resiste a Sauceda · 60/67 · 2 bajas
+284  ·  Ribera · Alda (fallecimiento)
+285  ·  Olmeda · Alma (fallecimiento)
+286  ·  Olmeda · Bruno 280 (fallecimiento)
+288  ·  Ribera · Alma 265 (fallecimiento)
+289  ·  Ribera se independiza de Ámbar
+289  ·  Sauceda · Vega 247 (reelección)
+289  ·  Ribera · Iván 252 (fallecimiento)
+289  ·  Ribera · Teo 272 (fallecimiento)
+290  ·  Ámbar · Clara 257 (fallecimiento)
+291  ·  Sauceda · Hugo 273 (fallecimiento)
+292  ·  Ribera ataca a Ámbar · 6 tropas
+294  ·  Olmeda · Bruno 280 (reelección)
+294  ·  Ámbar y Ribera · Neutral (batalla)
+294  ·  Ámbar resiste a Ribera · 118/140 · 0 bajas
+295  ·  Ámbar · Hugo 281 (fallecimiento)
+297  ·  Ribera · Teo 272 (reelección)
+297  ·  Ámbar · Noel 294 (fallecimiento)
+299  ·  Sauceda · Hugo 273 (reelección)
+300  ·  Sauceda y Olmeda · Rivalidad (escasez)
+31415 pico (µs) 95259 en 60909 intercambios 21 entregas [0, 60, 14, 3, 70] visitas [58, 8, 44, 66, 12, 11]
+COMUNIDADES | errores 0

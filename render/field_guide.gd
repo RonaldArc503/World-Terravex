@@ -99,6 +99,9 @@ func clear():
 	realm_panel.military=false
 	realm_panel.technology=false
 	realm_panel.culture=false
+	realm_panel.districts=false
+	realm_panel.well_index=-1
+	realm_panel.tower_index=-1
 	routes_open=false
 	selected=null
 	stone=NONE
@@ -394,6 +397,9 @@ func _draw_group():
 		draw_texture_rect_region(camp.art.portrait(p),Rect2(at+Vector2(14,1),Vector2(18,18)),Rect2(6,0,18,18))
 		_text(at+Vector2(36,14),p.first_name,TEXT,11)
 		var label:=p.activity()
+		if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: label="Va al patio" if p.walking() else "En el patio"
+		if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: label="Va al pozo"
+		if p.task==Town.TRAIN and p.gear!=0: label=town.tech.role(p.gear)
 		if p.task==Town.CRAFT and town.tech.order>=0: label="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
 		if p.cargo!=Town.EMPTY and p.task<Town.MIGRATE: label="%d de %s"%[p.load_count,Town.GOODS[p.cargo]]
 		if family_open:
@@ -490,6 +496,7 @@ func _draw_trades(o:Vector2):
 	draw_line(o+Vector2(10,298),o+Vector2(179,298),LINE)
 	var gear:=book.possessions(p)
 	var items:="Sin herramientas" if gear.is_empty() else ", ".join(gear)
+	if gear.size()==1 and town.tech.era()>=2: items+=(" · Reforzada" if town.tech.era()==2 else " · Forjada")
 	if gear.size()>2: items="%d útiles   ·   Cantidad en dorado"%gear.size()
 	_text(o+Vector2(10,314),items,TEXT,10)
 	var titles:=book.titles(town,p.id)
@@ -636,7 +643,7 @@ func _draw_details(o:Vector2):
 			info=person.first_name+" · "+person.activity()
 		elif f.stage==Town.Field.GROWING: info="Madurará en %d s"%ceili((f.duration-f.elapsed)*.1)
 		elif f.stage==Town.Field.RIPE and town.granary<0: info="Falta el granero"
-		elif f.stage==Town.Field.RIPE and town.grain+f.output-1>Town.GRANARY_LIMIT: info="Granero lleno"
+		elif f.stage==Town.Field.RIPE and town.grain+f.output-1>town.grain_capacity(): info="Granero lleno"
 		_text(o+Vector2(12,59),info,GOLD,11)
 		_bar(o+Vector2(195,53),121,f.progress(),LEAF)
 		return
@@ -645,7 +652,7 @@ func _draw_details(o:Vector2):
 		_text(o+Vector2(12,19),h.title(hut_id)+"   ·   "+Town.STAGES[h.stage],LEAF,13)
 		_text(o+Vector2(12,38),"Recibido   %d madera   ·   %d piedra   ·   %d viajes"%[h.delivered.x,h.delivered.y,h.deliveries],TEXT,11)
 		var status:="Capacidad de tres personas"
-		if h.kind==Town.GRANARY: status="%d/%d grano  ·  %d semillas"%[town.grain,Town.GRANARY_LIMIT,town.seeds]
+		if h.kind==Town.GRANARY: status="%d/%d grano  ·  %d semillas"%[town.grain,town.grain_capacity(),town.seeds]
 		if h.kind==Town.DEPOT: status="%d/32 madera  ·  %d/18 piedra"%[town.stock.x,town.stock.y]
 		if h.beds()>0:
 			var occupied:=0
@@ -662,10 +669,13 @@ func _draw_details(o:Vector2):
 		else: _bar(o+Vector2(194,53),122,h.progress(),LEAF)
 		return
 	var p:=town.people[followed-sim.animals.size()]
-	_icon(camp.art.portrait(p),o)
+	var armed:=p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN] or p.id in sim.routes.campaign.defenders
+	_icon(camp.art.sprite(p,town.tick,true) if armed else camp.art.portrait(p),o)
 	var age:="%d años"%p.age if p.age!=1 else "1 año"
 	if p.age<1: age="Menos de 1 año"
 	var activity:=p.activity()
+	if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: activity="Va al pozo"
+	if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: activity="Va al patio" if p.walking() else "En el patio"
 	if p.task==Town.CRAFT and town.tech.order>=0: activity="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
 	_text(o+Vector2(66,19),"%s  ·  %s  ·  %s"%[p.first_name,age,activity],LEAF,12)
 	var info:=Town.Family.stage(p.age)+"   ·   Generación "+str(p.generation) if sim.map.version>1 else "Viajes completados  %d"%p.trips
@@ -678,8 +688,16 @@ func _draw_details(o:Vector2):
 		if p.task>=Town.MIGRATE: destination=Network.NAMES[sim.routes.origin if p.task==Town.RETURNING or (p.task==Town.SAIL and sim.routes.leg==Network.BACK) else sim.routes.dest]
 		info="%d de %s  →  "%[p.load_count,Town.GOODS[p.cargo]]+destination
 	elif p.task==Town.BUILD: info=town.huts[p.hut].title(p.hut)+" · "+Town.STAGES[town.huts[p.hut].stage+1]
-	if p.task in [Town.MARCH,Town.WITHDRAW] or p.id in sim.routes.campaign.defenders:
-		info=["Sin equipo","Lanza","Coraza","Lanza y coraza"][p.gear]
+	var kind:=town.trades.specialty(town,p.task)
+	if p.cargo==Town.EMPTY and kind>=0 and town.trades.knows(p,kind) and p.task!=Town.BUILD:
+		var tool:String=Town.Trades.TOOLS[kind]
+		var quality:=["básica","con filo de sílex","reforzada","de precisión"] if kind in [Town.Trades.FARM,Town.Trades.WOOD] else ["básico","de sílex","reforzado","de precisión"]
+		if kind==Town.Trades.HAUL: quality=["básica","con cinchas","reforzada","ligera"]
+		elif kind==Town.Trades.FRUIT: quality=["básico","con cinchas","reforzado","ligero"]
+		info=tool+" "+quality[town.tech.era()]+"   ·   "+Town.Trades.rank_name(p)
+	if armed:
+		var weapon:="Espada" if p.gear&8 else ("Arco" if p.gear&4 else ("Lanza" if p.gear&1 else "Sin arma"))
+		info=town.tech.role(p.gear)+" · "+weapon+(" y coraza" if p.gear&2 else "")
 		if p.task==Town.MARCH: info+="    ·    1 grano  →  "+Network.NAMES[sim.routes.dest]
 	_text(o+Vector2(66,35),info,GOLD,11)
 	for i in 3:

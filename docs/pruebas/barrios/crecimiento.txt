@@ -1,0 +1,38 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 13 · identidades, caminos y recursos
+94304 · población 24 camas 24 casas 4 campos 9 centro y pico (11, 1) pozos 0 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (0, 0)
+94304 · población 88 camas 24 casas 4 campos 9 centro y pico (75, 64) pozos 0 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (0, 0)
+95204 · población 87 camas 24 casas 5 campos 9 centro y pico (9, 5) pozos 0 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (5, 6)
+96104 · población 87 camas 34 casas 7 campos 9 centro y pico (12, 4) pozos 0 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (1, 2)
+Muestra pozo · paso 96480 · aldea 0
+OK · Restauración exacta de pozo
+OK · pozo · 160 pasos idénticos
+97004 · población 84 camas 44 casas 9 campos 11 centro y pico (1, 2) pozos 1 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (3, 0)
+97904 · población 84 camas 44 casas 9 campos 11 centro y pico (6, 2) pozos 1 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (15, 2)
+98804 · población 84 camas 54 casas 10 campos 14 centro y pico (4, 2) pozos 1 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (20, 0)
+99704 · población 84 camas 54 casas 11 campos 14 centro y pico (6, 2) pozos 1 patio (999, 999) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (11, 3)
+100604 · población 83 camas 64 casas 13 campos 16 centro y pico (11, 3) pozos 1 patio (-12, 14) torres 0 arcos/espadas (0, 0) prácticas 0 almacén (0, 4)
+101504 · población 82 camas 69 casas 14 campos 18 centro y pico (16, 2) pozos 2 patio (-12, 14) torres 0 arcos/espadas (1, 0) prácticas 0 almacén (4, 5)
+102404 · población 81 camas 74 casas 14 campos 19 centro y pico (7, 2) pozos 3 patio (-12, 14) torres 0 arcos/espadas (2, 0) prácticas 4 almacén (12, 4)
+103304 · población 81 camas 74 casas 15 campos 19 centro y pico (9, 2) pozos 3 patio (-12, 14) torres 0 arcos/espadas (3, 1) prácticas 9 almacén (9, 5)
+Muestra patio · paso 103452 · aldea 0
+OK · Restauración exacta de patio
+OK · patio · 160 pasos idénticos
+Muestra torre · paso 103860 · aldea 0
+OK · Restauración exacta de torre
+OK · torre · 160 pasos idénticos
+104204 · población 79 camas 84 casas 15 campos 23 centro y pico (5, 3) pozos 5 patio (-12, 14) torres 1 arcos/espadas (3, 1) prácticas 12 almacén (6, 1)
+105104 · población 79 camas 84 casas 15 campos 25 centro y pico (7, 2) pozos 5 patio (-12, 14) torres 2 arcos/espadas (3, 3) prácticas 13 almacén (2, 3)
+Muestra barrios · paso 105374 · aldea 0
+OK · Restauración exacta de barrios
+OK · barrios · 160 pasos idénticos
+105534 · población 77 camas 84 casas 15 campos 27 centro y pico (11, 3) pozos 5 patio (-12, 14) torres 2 arcos/espadas (3, 3) prácticas 13 almacén (2, 9)
+Media en radio de 6 m 8.72835820895522 · media del máximo por casilla 2.80298507462687
+Agua · bebidas 854 cubos 69
+OK · Distribución alrededor del núcleo
+OK · Vivienda y campos suficientes
+OK · Agua de varios pozos
+OK · Entrenamiento y producción de armas
+OK · Balance final
+DISTRITOS | errores 0

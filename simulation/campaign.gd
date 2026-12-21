@@ -85,7 +85,8 @@ func _strength(p:Town.Person) -> int:
 	return 10+roundi(p.energy*6.)+mini(4,p.trips/30)+mini(4,(p.skill[2]+p.skill[3]+p.skill[1])/55)
 
 func _combat(t:Town,p:Town.Person) -> int:
-	return _strength(p)+(4 if p.gear&1 else 0)+(2 if p.gear&2 else 0)+(2 if t.tech.known(t.tech.DRILL) else 0)
+	var weapon:=7 if p.gear&8 else (3 if p.gear&4 else (4 if p.gear&1 else 0))
+	return _strength(p)+weapon+(2 if p.gear&2 else 0)+(2 if t.tech.known(t.tech.DRILL) else 0)
 
 func muster(net) -> bool:
 	var r:Politics=net.realms
@@ -172,6 +173,18 @@ func clash(net):
 			p.travel=0.
 			p.current=b.point(p.cell)
 		b._release(p)
+	# Archers can fire from a distance. A staffed tower improves warning and coverage.
+	var volley_a:=0
+	var volley_b:=0
+	for id in net.party:
+		if a.people[id].gear&4: volley_a+=1
+	for id in guards:
+		if b.people[id].gear&4: volley_b+=1
+	var posts:=mini(guards.size(),b.wards.towers.size())
+	a.wards.volleys+=volley_a
+	b.wards.volleys+=volley_b
+	attack+=volley_a*3
+	defense+=volley_b*3+posts*4+mini(posts,volley_b)*2
 	var won:=attack>defense
 	for id in net.party:
 		var p:=a.people[id]
@@ -180,10 +193,10 @@ func clash(net):
 	var clock:=a.family.clock
 	var guards_armed:=false
 	for id in guards:
-		if b.people[id].gear&1: guards_armed=true
+		if b.people[id].gear&13: guards_armed=true
 	var armed:=false
 	for id in net.party:
-		if a.people[id].gear&1: armed=true
+		if a.people[id].gear&13: armed=true
 	var losses:=0
 	if not guards.is_empty():
 		losses+=_casualties(a,net.party.duplicate(),won,guards_armed,net)
@@ -212,6 +225,7 @@ func _casualties(t:Town,group:Array[int],victory:bool,enemy_armed:bool,net) -> i
 		if p.partner>=0 and t.people[p.partner].due>0: continue
 		var risk:=(12 if victory else 36)+(8 if enemy_armed else 0)
 		if p.gear&2: risk=roundi(risk*.5)
+		if p.gear&4: risk-=3
 		if t.tech.known(t.tech.DRILL): risk-=4
 		if hash(Vector3i(t.eco.map.world_seed,battle_at,id))%100>=risk: continue
 		t.tech.release(t,id,true)

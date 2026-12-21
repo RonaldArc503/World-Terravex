@@ -1,0 +1,32 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 11 · identidad, campaña, edificios y reservas
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (18, 0)
+1 · Pueblo del junco · Espíritu del río · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (18, 7)
+2 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (28, 0)
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (6, 0)
+1 · Pueblo del junco · Espíritu del río · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (8, 3)
+2 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (-11, 2) · (2, 1)
+OK · Ruta sobre el puente
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (6, 3)
+1 · Pueblo del junco · Espíritu del río · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (10, 1)
+2 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (-11, 2) · (9, 0)
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (5, 0)
+1 · Pueblo del junco · Espíritu del río · 1 ritos, estilo 0 · (-26, 61) / (999, 999) / (999, 999) puente (0, 0) · (6, 1)
+2 · Espigas de oro · Sol de la siega · 1 ritos, estilo 0 · (-22, -39) / (999, 999) / (999, 999) puente (-11, 2) · (26, 1)
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (5, 0)
+1 · Pueblo del junco · Espíritu del río · 2 ritos, estilo 1 · (-26, 61) / (-22, 54) / (999, 999) puente (0, 0) · (15, 1)
+2 · Espigas de oro · Sol de la siega · 2 ritos, estilo 1 · (-22, -39) / (-10, -48) / (999, 999) puente (-11, 2) · (8, 3)
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (5, 0)
+1 · Pueblo del junco · Espíritu del río · 3 ritos, estilo 1 · (-26, 61) / (-22, 54) / (999, 999) puente (0, 0) · (10, 8)
+2 · Espigas de oro · Sol de la siega · 3 ritos, estilo 1 · (-22, -39) / (-10, -48) / (999, 999) puente (-11, 2) · (6, 0)
+0 · Espigas de oro · Sol de la siega · 0 ritos, estilo 0 · (999, 999) / (999, 999) / (999, 999) puente (0, 0) · (5, 7)
+1 · Pueblo del junco · Espíritu del río · 7 ritos, estilo 1 · (-26, 61) / (-22, 54) / (999, 999) puente (-6, 7) · (17, 9)
+2 · Espigas de oro · Sol de la siega · 8 ritos, estilo 1 · (-22, -39) / (-10, -48) / (999, 999) puente (-11, 2) · (24, 1)
+OK · Cultura y religión propias
+OK · Fogata, muelle, estatua, puente y arquitectura sin duplicación
+OK · Restauración de cultura y pasos fluviales
+OK · 1000 pasos idénticos y balance
+OK · Creencia inválida rechazada
+OK · Puente inválido rechazado
+CULTURAS | errores 0

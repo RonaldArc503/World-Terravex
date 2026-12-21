@@ -11,6 +11,7 @@ func _initialize():
 	var base:=State.capture(sim)
 	base.region.erase("culture")
 	base.region.erase("river")
+	base.region.erase("districts")
 	check(var_to_bytes(base)==var_to_bytes(item.snapshot.world),"Fase 11 · identidad, campaña, edificios y reservas")
 	var ready:=false
 	var bridge:=false

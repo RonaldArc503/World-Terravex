@@ -2,6 +2,18 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 14 · Barrios y defensa
+
+![Entrenamiento en el patio de armas de Ámbar](docs/pruebas/barrios/patio.png)
+
+Abre **Partida → Ejemplo de barrios** para ver a un arquero y un caballero en el patio de armas. Pulsa **▶** para que avance la aldea. A velocidad ×4 se pueden ver las dos torres de vigía al cabo de unos 30 segundos de simulación continua.
+
+- En **Aldea → Barrios y defensa**, pulsa **Afueras** para ver las casas nuevas y los campos, o recorre los pozos y las torres con sucesivos clics. Elige otra aldea en la misma ficha para comparar su tecnología y su arsenal.
+- Si llegan muchos vecinos, la aldea busca solares más alejados y puede construir dos viviendas a la vez. Las familias comen cerca de sus casas y eligen entre el río y los pozos para beber y regar.
+- En **Ejércitos**, sigue una campaña. Los vecinos movilizados usan las armas disponibles, se reúnen en el patio y vuelven a sus oficios al terminar. Los caballeros luchan a pie con espada y coraza.
+
+[Reglas y pruebas de la fase 14](docs/BARRIOS.md) · [Distribución de habitantes](docs/pruebas/barrios/reparto.png) · [Torre y pozo](docs/pruebas/barrios/torre.png) · [Combate](docs/pruebas/barrios/batalla.png)
+
 ## Fase 13 · Navegación y colonias fluviales
 
 ![La Alondra recoge la red cerca del puente de Ámbar](docs/pruebas/fluvial/pesca.png)
@@ -147,6 +159,7 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | K | Consultar reinos, gobernantes, diplomacia y crónica |
 | F7 | Guardar y crear una copia independiente del ejemplo de reinos |
 | M | Consultar las nueve capas del atlas en mundos regionales |
+| 8 / 7 | Abrir Barrios y defensa / crear una copia del ejemplo de barrios |
 | 0 / 9 | Abrir Río / crear una copia independiente del ejemplo de navegación |
 | V | Abrir Aldeas y rutas. En esta vista, usar 1–4 para visitar una aldea |
 | Y | Seguir a la persona que encabeza un viaje entre aldeas |

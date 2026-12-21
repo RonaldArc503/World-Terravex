@@ -130,6 +130,8 @@ static func capture(sim:Sim) -> Dictionary:
 				area.culture.villages.append([_row(t.culture,t.culture.FIELDS),_row(t.crossing,t.crossing.FIELDS)])
 			area.river={"version":1,"ports":[],"fishery":_row(r.fishery,r.fishery.FIELDS)}
 			for t in r.towns: area.river.ports.append(_row(t.port,t.port.FIELDS))
+			area.districts={"version":1,"villages":[]}
+			for t in r.towns: area.districts.villages.append([_row(t.wards,t.wards.FIELDS),_row(t.tech,t.tech.EXTRA)])
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -153,6 +155,9 @@ static func capture_view(game:Node) -> Dictionary:
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
 		"port":game.guide.port_open,"tracking":game.guide.port_open and game.guide.harbor.tracking,
+		"districts":game.guide.realms_open and game.guide.realm_panel.districts,
+		"well_index":game.guide.realm_panel.well_index if game.guide.realm_panel.districts else -1,
+		"tower_index":game.guide.realm_panel.tower_index if game.guide.realm_panel.districts else -1,
 		"culture":game.guide.realms_open and game.guide.realm_panel.culture,
 		"technology":game.guide.realms_open and game.guide.realm_panel.technology,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
@@ -168,6 +173,9 @@ static func apply_view(game:Node,data:Dictionary):
 	game.guide.port_open=data.get("port",false)
 	game.guide.harbor.tracking=data.get("tracking",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.districts=data.get("districts",false)
+	game.guide.realm_panel.well_index=data.get("well_index",-1)
+	game.guide.realm_panel.tower_index=data.get("tower_index",-1)
 	game.guide.realm_panel.culture=data.get("culture",false)
 	game.guide.realm_panel.technology=data.get("technology",false)
 	game.guide.realm_panel.military=data.get("military",false)
@@ -205,6 +213,14 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("port",false) is bool or not data.get("tracking",false) is bool: return false
 	if data.get("port",false) and (not data.get("routes",false) or data.get("realms",false)): return false
 	if data.get("tracking",false) and (not data.get("port",false) or sim.routes.towns[id].port.built==0): return false
+	if not data.get("districts",false) is bool: return false
+	if data.get("districts",false):
+		if not data.get("realms",false) or data.get("military",false) or data.get("technology",false) or data.get("culture",false) or sim.routes.towns.is_empty(): return false
+		var wards=sim.routes.towns[id].wards
+		for key in ["well_index","tower_index"]:
+			var idx=data.get(key,-1)
+			var count:int=wards.wells.size() if key=="well_index" else wards.towers.size()
+			if not idx is int or idx< -1 or idx>=count: return false
 	if not data.get("culture",false) is bool: return false
 	if data.get("culture",false) and (not data.get("realms",false) or data.get("military",false) or data.get("technology",false)): return false
 	var offset=data.get("chronicle",0)
@@ -428,6 +444,21 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not r.realms.restore(area.realms,r): return false
 		else: r.realms.sync(r.towns)
 		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
+	if area.has("districts"):
+		var works=area.districts
+		if not area.has("river") or not works is Dictionary or works.get("version")!=1: return false
+		if not works.get("villages") is Array or works.villages.size()!=r.towns.size(): return false
+		for t in r.towns:
+			var entry=works.villages[t.number]
+			if not entry is Array or entry.size()!=2 or not entry[0] is Array or not entry[1] is Array: return false
+			if entry[0].size()!=t.wards.FIELDS.size() or entry[1].size()!=t.tech.EXTRA.size(): return false
+			for i in [0,2]:
+				if not entry[0][i] is Array: return false
+				for cell in entry[0][i]:
+					if not cell is Vector2i: return false
+			if not _assign(t.wards,t.wards.FIELDS,entry[0]) or not _assign(t.tech,t.tech.EXTRA,entry[1]): return false
+			for p in t.living:
+				if p.task==Town.TRAIN: p.booked=true
 	if area.has("technology"):
 		var tech=area.technology
 		if not d.has("family") or not tech is Dictionary or tech.get("version")!=1: return false
@@ -462,6 +493,19 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		for t in r.towns:
 			for id in t.port.crew: t.people[id].booked=true
 	elif r.towns.size()>3: return false
+	if area.has("districts"):
+		var used:={}
+		for t in r.towns:
+			used[t.culture.fire]=true
+			used[t.culture.statue]=true
+			for h in t.huts:
+				for y in Town.Plan.SIZES[h.kind].y:
+					for x in Town.Plan.SIZES[h.kind].x: used[h.origin+Vector2i(x,y)]=true
+			for f in t.fields:
+				for y in Town.Plan.SIZES[Town.Plan.FIELD].y:
+					for x in Town.Plan.SIZES[Town.Plan.FIELD].x: used[f.origin+Vector2i(x,y)]=true
+		for t in r.towns:
+			if not t.wards.valid(t,r,used): return false
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0
@@ -575,7 +619,7 @@ static func _restore_farms(s:Town,d:Dictionary,count:int) -> bool:
 	if count<s.huts.size() or d.buildings.size()!=count or d.workers.size()!=(s.people.size() if s.number==0 else 0): return false
 	if count+d.fields.size()>s.nav.area.get_area() or s.extra_seed>maxi(0,d.fields.size()-Town.SEED_BAGS): return false
 	if not _assign(s,AGRICULTURE,d.ledger) or not _assign(s.plan,SURVEY,d.survey): return false
-	if s.grain<s.held_grain or s.held_grain<0 or s.grain>Town.GRANARY_LIMIT or s.seeds<0: return false
+	if s.grain<s.held_grain or s.held_grain<0 or s.grain>s.grain_capacity() or s.seeds<0: return false
 	if s.stock.x<0 or s.stock.y<0 or s.stock.x>Town.DEPOT_LIMIT.x or s.stock.y>Town.DEPOT_LIMIT.y: return false
 	if s.plan.project< -1 or s.plan.project>Town.HOUSE or s.plan.radius<1 or s.plan.radius>s.nav.area.size.x: return false
 	for i in count:
@@ -645,7 +689,7 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		if trading:
 			if t.number==r.origin: reserved[r.take.x]=r.take.y
 			if t.number==r.dest and r.leg==r.OUT: reserved[r.give.x]=r.give.y
-		if t.imports!=reserved or t.grain+reserved[Town.GRAIN]>Town.GRANARY_LIMIT: return false
+		if t.imports!=reserved or t.grain+reserved[Town.GRAIN]>t.grain_capacity(): return false
 		if t.stock.x+reserved[Town.WOOD]>32 or t.stock.y+reserved[Town.STONE]>18: return false
 		for p in t.living:
 			if p.task>=Town.MEET and not p.booked: return false
@@ -667,7 +711,15 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 			if edge<0: return false
 			var expected:=r.roads[edge].duplicate()
 			if start>goal: expected.reverse()
-			if p.path!=expected or p.cell!=Vector2i(expected[p.waypoint-1]): return false
+			if p.path!=expected:
+				if r.mode!=r.WAR or r.leg!=r.OUT or p.path.size()<=expected.size(): return false
+				var offset:=p.path.size()-expected.size()
+				if p.path.slice(offset)!=expected: return false
+				var yard:=r.towns[start].wards.yard
+				if yard==Town.Site.NONE or Vector2i(p.path[0]).distance_squared_to(yard)>5: return false
+				for j in offset:
+					if not first.nav.edge_clear(Vector2i(p.path[j]),Vector2i(p.path[j+1])): return false
+			if p.cell!=Vector2i(p.path[p.waypoint-1]): return false
 		var load:=Vector2i.ZERO
 		if trading:
 			if not r.by_river() and p.task!=(Town.EXPORT if r.leg==r.OUT else Town.RETURNING): return false

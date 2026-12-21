@@ -20,20 +20,22 @@ func _stroke(x:int,y:int,dx:int,dy:int,c:Color,w:=2):
 func portrait(p:Town.Person) -> Texture2D:
 	return _frame(p,Town.IDLE,0,0)
 
-func sprite(p:Town.Person,tick:int,guard:=false) -> Texture2D:
+func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var pose:=Town.ROAM if p.walking() else p.task
 	if pose==Town.SHIPWRIGHT: pose=Town.BUILD
 	var frame:=((tick+2*p.id)/2)%4
 	if pose==Town.IDLE or pose==Town.REST: frame=0
-	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,guard or p.task in [Town.MARCH,Town.WITHDRAW])
+	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
 
-func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Texture2D:
+func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) -> Texture2D:
 	var id:=p.style
 	var phase:=0 if p.age<3 else (1 if p.age<13 else (2 if p.age<18 else (4 if p.age>=60 else 3)))
 	var tunic:=p.id%6
 	var job:=p.trade if phase>=3 else -1
 	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1400+pose*40+cargo*4+frame
-	if military: key+=10000000+p.village*1000000+p.gear*4000000
+	key+=tier<<22
+	if military: key+=((1+p.village+p.gear*4)<<25)
+	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
 	if cache.has(key): return cache[key]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
 	var cloth:=Color(COATS[tunic])
@@ -139,8 +141,11 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Textu
 		var dy:int=[-5,1,7,7][frame]
 		_stroke(hand_x-3,hand_y-3,dx+3,dy+3,INK,2)
 		_stroke(hand_x-3,hand_y-3,dx+3,dy+3,ROPE,1)
-		_box(hand_x+dx-2,hand_y+dy,5,3,Color("c4ccd3"))
-		if pose==Town.REAP: _box(hand_x+dx+1,hand_y+dy-3,2,4,Color("e8e9df"))
+		_box(hand_x+dx-2,hand_y+dy,5,3,edge)
+		if pose==Town.REAP:
+			_box(hand_x+dx+1,hand_y+dy-3,2,4,edge)
+			if tier>=2: _box(hand_x+dx-1,hand_y+dy-4,4,2,edge.lightened(.25))
+		elif tier>=2: _box(hand_x+dx-2,hand_y+dy+2,5,1,ROPE)
 	elif pose==Town.SOW:
 		hand_x=20+frame*2
 		hand_y=17+y
@@ -191,8 +196,17 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Textu
 		_stroke(hand_x,hand_y,dx,dy,Color("774021"),3)
 		_stroke(hand_x,hand_y,dx,dy,ROPE,1)
 		_box(hand_x+dx-2,hand_y+dy-1,5,4,INK)
-		_box(hand_x+dx-1,hand_y+dy,4,2,Color("b4bcc1"))
-		if pose==Town.MINE: _box(hand_x+dx,hand_y+dy-2,1,7,Color("9396a0"))
+		_box(hand_x+dx-1,hand_y+dy,4,2,edge)
+		if pose==Town.MINE:
+			_box(hand_x+dx,hand_y+dy-2,1,7,edge)
+			if tier>=2:
+				_box(hand_x+dx-1,hand_y+dy-3,2,2,edge)
+				_box(hand_x+dx-1,hand_y+dy+4,2,2,edge)
+		elif tier>=2 and pose==Town.CHOP:
+			_box(hand_x+dx,hand_y+dy-2,3,6,edge)
+			_box(hand_x+dx+2,hand_y+dy-2,1,6,Color("fff7e9"))
+		elif tier>=2: _box(hand_x+dx-2,hand_y+dy-2,5,2,edge)
+		if tier==3: _box(hand_x+dx-1,hand_y+dy,2,2,ROPE)
 	elif pose in [Town.PICK,Town.DRINK,Town.EAT,Town.EAT_GRAIN]:
 		hand_x=21+frame
 		hand_y=13+y+frame
@@ -204,6 +218,26 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Textu
 		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.village]
 		_box(9,7+y,14,2,heraldry)
 		_box(9,15+y,12,2,heraldry)
+		if p.gear&4:
+			# Hood, leather quiver, curved bow, string and nocked arrow.
+			_box(8,3+y,15,5,Color("24392c"))
+			_box(10,2+y,10,4,Color("658655"))
+			_box(9,6+y,14,2,Color("86aa60"))
+			_box(5,14+y,4,11,Color("75432f"))
+			for i in 2:
+				_box(4+3*i,9+y,1,9,ROPE)
+				_box(4+3*i,9+y,2,3,Color("f8f3d8"))
+			var pull:=17 if frame<3 else 23
+			_stroke(23,6+y,pull-23,11,Color("fae9be"),1)
+			_stroke(pull,17+y,23-pull,11,Color("fae9be"),1)
+			for sign_y in [-1,1]:
+				_stroke(28,17+y,-1,7*sign_y,INK,3)
+				_stroke(27,17+y+7*sign_y,-4,4*sign_y,INK,3)
+				_stroke(29,17+y,-1,7*sign_y,ROPE,1)
+				_stroke(28,17+y+7*sign_y,-4,4*sign_y,ROPE,1)
+			if frame<3:
+				_box(pull,17+y,32-pull,1,Color("ffe8ba"))
+				_box(29,16+y,2,3,Color("e1f5ff"))
 		if p.gear&1:
 			if pose in [Town.MEET,Town.MARCH]:
 				var lift:int=[3,6,10,6][frame]
@@ -225,6 +259,26 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false) -> Textu
 				_box(11,17+y+3*band,10,2,Color("c68248"))
 				_box(12,17+y+3*band,2,2,Color("ffd59b"))
 			_box(16,16+y,3,10,heraldry)
+		if p.gear&8:
+			_box(8,4+y,16,6,INK)
+			_box(9,3+y,14,5,Color("97b6c5"))
+			_box(12,2+y,9,3,Color("f4ffff"))
+			_box(9,8+y,15,2,Color("455e72"))
+			_box(15,7+y,3,6,Color("cae0e5"))
+			_box(15,y,5,3,heraldry)
+			_box(9,16+y,12,9,Color("718fa1"))
+			_box(10,17+y,10,2,Color("d9eef1"))
+			_box(14,16+y,3,10,heraldry)
+			_box(4,15+y,10,10,INK)
+			_box(5,16+y,8,8,heraldry)
+			_box(8,16+y,2,9,ROPE)
+			_box(5,19+y,8,2,ROPE)
+			var dx:int=[-1,2,5,2][frame]
+			_stroke(23,21+y,dx,-14,INK,4)
+			_stroke(24,20+y,dx,-14,Color("a3c8d8"),2)
+			_stroke(24,20+y,dx,-14,Color("f1fdff"),1)
+			_box(21,19+y,9,2,ROPE)
+			_box(24,21+y,2,4,Color("523329"))
 	if phase==0:
 		# Wrapped infant resting in a woven cradle.
 		img.fill_rect(Rect2i(0,16,32,16),Color.TRANSPARENT)

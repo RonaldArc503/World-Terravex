@@ -41,6 +41,8 @@ func run(n:int,years:int):
 			print(n," paso ",sim.tick," ",r.notices[-1])
 		if sim.tick%20==0:
 			verify(r.campaign.valid(r),"Campaña "+str(sim.tick))
+			var occupied:={}
+			for village in r.towns: verify(village.wards.valid(village,r,occupied),"Barrios "+str(sim.tick))
 			verify(r.fishery.valid(r),"Navegación "+str(sim.tick))
 			for i in r.realms.seats.size():
 				verify(r.towns[i].culture.valid(r.towns[i],r),"Cultura "+str(sim.tick))
@@ -56,8 +58,8 @@ func run(n:int,years:int):
 				var size:=6 if t.number==0 else 0
 				size+=t.family.births-t.family.deaths+t.family.arrivals+t.immigrants-t.emigrants
 				verify(size==t.living.size(),"Población local")
-				verify(t.grain>=t.held_grain and t.grain+t.imports[Town.GRAIN]<=42 and t.pantry>=t.held_meals,"Comida")
-				verify(t.stock.x>=0 and t.stock.y>=0 and t.stock.x+t.imports[Town.WOOD]<=32 and t.stock.y+t.imports[Town.STONE]<=18,"Materiales")
+				verify(t.grain>=t.held_grain and t.grain+t.imports[Town.GRAIN]<=t.grain_capacity() and t.pantry>=t.held_meals,"Comida")
+				verify(t.stock.x>=0 and t.stock.y>=0 and t.stock.x+t.imports[Town.WOOD]<=32 and t.stock.y+t.imports[Town.STONE]<=18,"Materiales en %d · aldea %d · stock %s · importación %s"%[sim.tick,t.number,t.stock,t.imports])
 				if t.completed>=2: verify(t.family.expected(t)<=t.family.beds(t),"Vivienda")
 				for p in t.living:
 					heads+=1
@@ -85,6 +87,7 @@ func run(n:int,years:int):
 		for i in range(1,path.size()):
 			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
 	for t in r.towns:
+		print(n," barrio ",t.number," camas ",t.family.beds(t)," pozos ",t.wards.wells.size()," patio ",t.wards.yard," torres ",t.wards.towers.size()," armas ",t.tech.forged," pérdidas ",t.tech.broken," salvas ",t.wards.volleys," prácticas ",t.wards.drills)
 		print(n," puerto ",t.number," barco ",t.port.built," exploración ",t.port.reach," capturas ",t.port.caught," consumo ",t.port.eaten," trueques fluviales ",t.port.sales," colonias ",t.port.colonies," origen ",t.port.parent)
 		print(n," aldea ",t.number," cultura ",t.culture.nombre()," · ",t.culture.creencia()," · ",t.culture.rites," ritos · ",t.culture.STYLES[t.culture.style]," · fogata ",t.culture.fire," · muelle ",t.culture.dock," · estatua ",t.culture.statue," · puente ",t.crossing.span)
 		print(n," aldea ",t.number," avances ",t.tech.progress," fabricación ",t.tech.made," pérdidas ",t.tech.lost," bajas ",t.tech.fallen.size())

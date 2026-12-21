@@ -62,9 +62,9 @@ func _choose(t,net,spiritual:bool) -> int:
 		if weights[k]>weights[best]: best=k
 	return best
 
-func _site(t,net) -> Vector2i:
+func _site(t,net,anchor:=NONE,spaced:Array=[]) -> Vector2i:
 	var nav=t.nav
-	var center:Vector2i=t.site.store
+	var center:Vector2i=t.site.store if anchor==NONE else anchor
 	var region:int=nav.regions[nav.index(center)]
 	# Historical footfall marks nearly every cell in a mature village. Protect
 	# streets, swept diagonal corners and entrances; reuse other plaza tiles.
@@ -90,10 +90,14 @@ func _site(t,net) -> Vector2i:
 			for y in range(radius,-radius-1,-1):
 				if absi(x)!=radius and absi(y)!=radius: continue
 				var c:=center+Vector2i(x,y)
-				if not nav.walkable(c) or protected.has(c) or nav.regions[nav.index(c)]!=region: continue
+				if not nav.walkable(c) or nav.streets.has(c) or protected.has(c) or nav.regions[nav.index(c)]!=region: continue
 				if nav.occupied[nav.index(c)]!=0: continue
 				if nav.grade_at[nav.index(c)]>.32 or t.eco.map.distance_to_bank(c.x,c.y)<3.: continue
 				if fire!=NONE and c.distance_squared_to(fire)<5: continue
+				var near:=false
+				for existing:Vector2i in spaced:
+					if c.distance_squared_to(existing)<64: near=true
+				if near: continue
 				# Keep an eight-cell ring clear during siting. A new single-cell
 				# obstruction cannot then cut a road or separate the population.
 				var clear:=true

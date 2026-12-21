@@ -117,6 +117,8 @@ func bonus(p,kind:int) -> int:
 func work_units(town,p) -> int:
 	var kind:=specialty(town,p.task)
 	var rate:int=bonus(p,kind)+town.tech.bonus(kind)
+	# Refined edges and reinforced handles only benefit an owned tool.
+	if kind>=0 and town.tech.era()>=2 and knows(p,kind): rate+=5*(town.tech.era()-1)
 	# One extra unit whenever this tick crosses another 100% boundary.
 	return 2 if rate>0 and p.remaining>1 and (town.tick*rate)%100<rate else 1
 

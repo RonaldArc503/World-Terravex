@@ -64,6 +64,30 @@ func note(text:String):
 func road(a:int,b:int) -> int:
 	return links.find(Vector2i(mini(a,b),maxi(a,b)))
 
+func protect_roads():
+	var nav:=towns[0].nav
+	var streets:=nav.streets
+	streets.clear()
+	for t in towns: t.wards.protect(t)
+	var paths:=roads.duplicate()
+	# From the yard to the regional road, keep the whole marching column
+	# clear of new houses and trees. Recover the same lanes after loading.
+	if mode==WAR and leg==OUT:
+		var edge:=road(origin,dest)
+		if edge>=0:
+			for id in party:
+				var path:=towns[0].people[id].path
+				var prefix:=path.size()-roads[edge].size()
+				if prefix>0: paths.append(path.slice(0,prefix+1))
+	for road_path in paths:
+		var previous:=Vector2i(road_path[0])
+		for point in road_path:
+			var c:=Vector2i(point)
+			streets[c]=true
+			streets[Vector2i(c.x,previous.y)]=true
+			streets[Vector2i(previous.x,c.y)]=true
+			previous=c
+
 func _connect(a:int,b:int):
 	var nav:=towns[a].nav
 	var from:=towns[a].site.store
@@ -196,10 +220,16 @@ func _dispatch():
 	for id in party:
 		var p:=towns[0].people[id]
 		p.path=path
+		if mode==WAR and p.cell!=towns[a].site.store:
+			var approach:=towns[a].nav.expedition(p.cell,towns[a].site.store)
+			approach.append_array(path.slice(1))
+			p.path=approach
 		p.waypoint=1
 		p.objective=towns[b].site.store
 		if mode==WAR: p.task=Town.WITHDRAW if back else Town.MARCH
 		else: p.task=Town.MIGRATE if mode!=TRADE else (Town.RETURNING if back else Town.EXPORT)
+
+	if mode==WAR: protect_roads()
 
 func _settle():
 	var a:=towns[origin]
@@ -270,6 +300,7 @@ func _launch(site:Town.Site):
 			if c.distance_squared_to(site.store)<225: ore+=t.eco.stone_yield(c)
 		b.specialty=Town.STONE if ore>=32 else Town.WOOD
 	for older in dest: _connect(older,dest)
+	protect_roads()
 	for i in KIT.size():
 		var p:=t.people[party[i]]
 		p.cargo=KIT[i].x
@@ -357,7 +388,7 @@ func _space(t:Town,good:int) -> int:
 	if good==Town.FRUIT: return 12-t.pantry-t.incoming(good,-1)
 	if good==Town.GRAIN:
 		if t.granary<0: return 0
-		var space:=Town.GRANARY_LIMIT-t.grain
+		var space:=t.grain_capacity()-t.grain
 		for p in t.living:
 			if p.task==Town.REAP: space-=t.fields[p.plot].output-1
 			elif p.cargo==Town.GRAIN and p.task<Town.MEET: space-=p.load_count-1
@@ -523,7 +554,7 @@ func balanced() -> bool:
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals-t.port.eaten
 		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
@@ -533,12 +564,16 @@ func balanced() -> bool:
 	return delta==[0,0,0,0,0] and fishery.balanced(towns)
 
 func advance():
+	if towns[0].nav.streets.is_empty() and towns[0].eco.map.version>1: protect_roads()
 	for t in towns:
+		if t.eco.map.version>1: t.wards.prepare(t,self)
 		if t.living.is_empty() and not t.people.is_empty() and t.eco.map.version>1: t.family.clock+=1
 		t.advance()
 	var t:=towns[0]
 	if t.eco.map.version==1 or t.people.is_empty(): return
-	for village in towns: village.port.advance(village,self)
+	for village in towns:
+		village.port.advance(village,self)
+		village.wards.develop(village,self)
 	_decide(t)
 	if mode==WAR: realms.sync(towns)
 	else: realms.advance(towns,campaign.truce)
@@ -550,6 +585,7 @@ func advance():
 			village.tech.research(village,realms)
 			village.culture.advance(village,self)
 			village.crossing.advance(village,self)
+			village.wards.protect(village)
 
 func _decide(t:Town):
 	if mode!=IDLE:

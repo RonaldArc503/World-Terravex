@@ -9,6 +9,11 @@ const Bridge=preload("res://render/bridge.gd")
 const Flame=preload("res://render/hearth.gdshader")
 var village:=VillageArt.new()
 var civic:=CivicArt.new()
+var works:=preload("res://render/watch_art.gd").new()
+var wells:Array[MeshInstance3D]=[]
+var towers:Array[MeshInstance3D]=[]
+var yard:MeshInstance3D
+var arrows:Dictionary[int,MeshInstance3D]={}
 var bridge:MeshInstance3D
 var dock:MeshInstance3D
 const Boat=preload("res://render/river_boat.gd")
@@ -102,8 +107,30 @@ func set_far(value:bool):
 	if basket: basket.visible=not far
 	if hearth: hearth.visible=not far
 	if vessel: vessel.visible=not far
+	if yard: yard.visible=not far
+	for well in wells: well.visible=not far
 
 func _landmarks():
+	var d:=town.wards
+	while wells.size()<d.wells.size():
+		var c:=d.wells[wells.size()]
+		var well:=_object(town.point(c))
+		well.mesh=works.well()
+		well.visible=not far
+		wells.append(well)
+		_clear_brush(c)
+	while towers.size()<d.towers.size():
+		var c:=d.towers[towers.size()]
+		var tower:=_object(town.point(c))
+		tower.mesh=works.tower(town)
+		towers.append(tower)
+		_clear_brush(c)
+	if not yard and d.yard!=Town.Site.NONE:
+		yard=_object(town.point(d.yard))
+		yard.mesh=works.yard(town)
+		yard.visible=not far
+		for x in range(-2,3):
+			for z in range(-1,2): _clear_brush(d.yard+Vector2i(x,z))
 	var culture:=town.culture
 	if not bridge and town.crossing.span!=Vector2i.ZERO:
 		bridge=_object(Vector3.ZERO)
@@ -148,7 +175,19 @@ func _clear_brush(c:Vector2i):
 	paths.set_pixelv(at,Color(paths.get_pixelv(at).r,1.,0.))
 	painted=true
 
+func shot(id:int,source:Vector3,target:Vector3,u:float):
+	if not arrows.has(id):
+		var node:=_object(source)
+		node.mesh=works.arrow()
+		arrows[id]=node
+	var arrow:=arrows[id]
+	arrow.visible=true
+	var lift:=Vector3.UP*.85
+	arrow.position=source.lerp(target,u)+lift*4.*u*(1.-u)
+	arrow.basis=Basis.looking_at(target-source+lift*4.*(1.-2.*u),Vector3.UP)
+
 func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
+	for arrow in arrows.values(): arrow.visible=false
 	if not town or town.people.is_empty(): return
 	if town.number==0:
 		var population:=Vector2i(town.people.size(),0)
@@ -163,10 +202,18 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				add_child(vessel)
 				vessel.build(town,material)
 			vessel.update(town,blend,settlements)
+		var standing:={}
 		for p in town.living:
 			var figure:=figures[p.id]
 			figure.visible=not p.sheltered
 			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else p.previous.lerp(p.current,blend)
+			if not p.sheltered and p.task!=Town.SAIL and not p.walking():
+				var seat:int=standing.get(p.cell,0)
+				standing[p.cell]=seat+1
+				if seat>0:
+					var angle:=seat*2.39996
+					var radius:=minf(1.28,.45+.16*sqrt(seat))
+					figure.position+=Vector3(cos(angle),0,sin(angle))*radius
 			var mat:=figure.material_override as ShaderMaterial
 			mat.set_shader_parameter("reverse",p.direction.dot(Vector2(right.x,right.z))<0.)
 			if last_tick!=town.tick or figure.scale==Vector3.ONE:
@@ -176,13 +223,15 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				elif p.age>=60: height-=.11
 				if p.task==Town.SAIL: height*=.72
 				figure.scale=Vector3.ONE*height
-				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense))
+				var tool:=town.trades.specialty(town,p.task)
+				var tier:=town.tech.era() if tool>=0 and town.trades.knows(p,tool) else 0
+				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier))
 	if last_tick==town.tick: return
 	last_tick=town.tick
 	_landmarks()
 	var drawing_water:=false
 	for person in town.living:
-		if person.task in [Town.DRINK,Town.FILL] and not person.walking(): drawing_water=true
+		if person.task in [Town.DRINK,Town.FILL] and person.cell==town.site.water and not person.walking(): drawing_water=true
 	if drawing_water or town.number==0: river.set_shader_parameter("drinking_spot",pool if drawing_water else Vector2(-500,-500))
 	for i in town.huts.size():
 		var hut:=town.huts[i]

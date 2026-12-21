@@ -12,6 +12,8 @@ var costs:=PackedFloat32Array()
 var grade_at:=PackedFloat32Array()
 var bank:=PackedByteArray()
 var occupied:=PackedInt32Array()
+# Rebuilt from roads, bridge decks, civic spaces and entrances after load.
+var streets:Dictionary[Vector2i,bool]={}
 var regions:=PackedInt32Array()
 var sizes:=PackedInt32Array([0])
 var unused:Array[int]=[]
@@ -66,7 +68,7 @@ func walkable(c:Vector2i) -> bool:
 	return area.has_point(c) and costs[index(c)]>0. and not obstacles.has(c)
 
 func site(c:Vector2i) -> bool:
-	return walkable(c) and occupied[index(c)]==0 and not clearings.has(c)
+	return walkable(c) and occupied[index(c)]==0 and not clearings.has(c) and not streets.has(c)
 
 func block(c:Vector2i,solid:bool):
 	if solid:

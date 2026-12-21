@@ -39,7 +39,10 @@ func _rating(town,origin:Vector2i) -> float:
 	for dy in size.y:
 		for dx in size.x:
 			var c:=origin+Vector2i(dx,dy)
-			if not nav.site(c): return -INF
+			if nav.streets.has(c): return -INF
+			if town.living.size()>=24:
+				if not nav.walkable(c) or nav.occupied[nav.index(c)]!=0: return -INF
+			elif not nav.site(c): return -INF
 			var index:=nav.index(c)
 			var j:=eco.map.index(c.x,c.y)
 			if eco.map.margin[j]<2.9 or nav.grade_at[index]>.34: return -INF
@@ -50,10 +53,17 @@ func _rating(town,origin:Vector2i) -> float:
 			distance+=eco.map.margin[j]
 	soil/=rect.get_area()
 	distance/=rect.get_area()
-	var quality:=-gate.distance_to(store)-34.*(hi-lo)
+	var distance_to_center:=gate.distance_to(store)
+	var quality:=-distance_to_center-34.*(hi-lo)
+	if town.living.size()>=24:
+		# Prefer new neighbourhoods on the outskirts, without excluding small lots.
+		var belt:=minf(42.,sqrt(float(town.living.size()))*2.65)
+		quality-=maxf(0.,belt-distance_to_center)*2.8
 	if project==FIELD:
 		if soil<.37*minf(1.,eco.map.settings.fertility*.01): return -INF
-		quality+=soil*34.-gate.distance_to(town.site.water)*.48-distance*.18
+		var water:=gate.distance_to(town.site.water)
+		for well in town.wards.wells: water=minf(water,gate.distance_to(well))
+		quality+=soil*34.-water*.48-distance*.18
 	else:
 		quality-=soil*3.
 	return quality
@@ -73,6 +83,8 @@ func _reserve(town,origin:Vector2i) -> bool:
 		for y in size.y:
 			for x in size.x: nav.block(origin+Vector2i(x,y),false)
 		return false
+	for y in size.y:
+		for x in size.x: nav.clearings.erase(origin+Vector2i(x,y))
 	var last:=store
 	for p in route:
 		var next:=Vector2i(p)
@@ -86,7 +98,7 @@ func advance(town,kind:int) -> Vector2i:
 	if town.tick<retry or kind<0: return NONE
 	if kind!=project:
 		project=kind
-		radius=13
+		radius=13 if town.living.size()<24 else mini(48,ceili(sqrt(float(town.living.size()))*2.8)+4)
 		cursor=0
 		best=NONE
 		score=-INF
@@ -94,7 +106,7 @@ func advance(town,kind:int) -> Vector2i:
 	# The most attractive site can seal a small pocket, including its own
 	# door. During a housing shortage, retry from the centre outwards and
 	# advance past rejected sites instead of selecting that same site forever.
-	var urgent:bool=radius>13 and town.living.size()>town.family.beds(town)
+	var urgent:bool=radius>(13 if town.living.size()<24 else mini(48,ceili(sqrt(float(town.living.size()))*2.8)+4)) and town.living.size()>town.family.beds(town)
 	for n in 38:
 		var offset:=Vector2i(cursor%side,cursor/side)
 		if urgent:
