@@ -3,7 +3,9 @@ extends RefCounted
 const Town=preload("res://simulation/settlement.gd")
 const Charter=preload("res://world/charter.gd")
 const LIMIT:=3
-const NAMES:=["Ámbar","Sauceda","Olmeda"]
+const Realms=preload("res://simulation/realms.gd")
+const NAMES:=Realms.NAMES
+var realms:=Realms.new()
 const YEAR:=Town.Family.YEAR
 const KIT:=[Vector2i(Town.GRAIN,8),Vector2i(Town.WOOD,6),Vector2i(Town.STONE,3)]
 enum {IDLE, FOUND, MOVE, TRADE}
@@ -182,6 +184,7 @@ func _settle():
 		next_found=a.tick+12*YEAR
 		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,NAMES[dest]])
 	else:
+		realms.contact(origin,dest,a.family.clock,false)
 		migrants+=party.size()
 		var who:=a.people[party[0]].first_name+" se muda" if party.size()==1 else "%d se mudan"%party.size()
 		note("%s de %s a %s"%[who,NAMES[origin],NAMES[dest]])
@@ -349,6 +352,10 @@ func _merchant(t:Town) -> int:
 	return chosen
 
 func _barter() -> bool:
+	# Alternate preferential rounds and open rounds to keep new markets accessible.
+	var selected:=Vector2i(-1,-1)
+	var trader:=-1
+	var best:=-2
 	for i in links.size():
 		var pair:=links[(swaps+i)%links.size()]
 		var a:=towns[pair.x]
@@ -359,9 +366,14 @@ func _barter() -> bool:
 		if goods.y==0 or _offer(b,a,goods.x).y==0: continue
 		var id:=_merchant(a)
 		if id<0: continue
-		_plan(TRADE,a.number,b.number,[id])
-		return true
-	return false
+		var rank:=realms.priority(pair) if swaps%2==0 else 0
+		if rank>best:
+			best=rank
+			selected=pair
+			trader=id
+	if trader<0: return false
+	_plan(TRADE,selected.x,selected.y,[trader])
+	return true
 
 func _load():
 	var a:=towns[origin]
@@ -400,6 +412,7 @@ func _exchange():
 	p.trips+=1
 	a.trades.learn(a,p,Town.Trades.HAUL,6)
 	swaps+=1
+	realms.contact(origin,dest,a.family.clock,true)
 	note("%s ↔ %s · %d %s por %d %s"%[NAMES[origin],NAMES[dest],give.y,Town.GOODS[give.x],take.y,Town.GOODS[take.x]])
 	_finish()
 
@@ -449,6 +462,10 @@ func advance():
 		t.advance()
 	var t:=towns[0]
 	if t.eco.map.version==1 or t.people.is_empty(): return
+	_decide(t)
+	realms.advance(towns)
+
+func _decide(t:Town):
 	if mode!=IDLE:
 		_progress()
 		return

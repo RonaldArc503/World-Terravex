@@ -1,0 +1,74 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+31416 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 5, 4, 11, 11, (25, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[13, 6, 6, 16, 11, (13, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 7, 6, 39, 11, (18, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 paso 14193 Expedición de Ámbar hacia Sauceda
+31416 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[18, 8, 8, 23, 10, (16, 9)], [0, 0, 0, 0, 0, (0, 0)]] trueques 0 colonos 0 mudanzas 0 estado 1/1
+31416 paso 14791 Lía y su grupo fundaron Sauceda
+31416 paso 17656 Iria se muda de Ámbar a Sauceda
+31416 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[11, 8, 8, 31, 0, (27, 12)], [5, 3, 1, 9, 9, (0, 0)]] trueques 0 colonos 4 mudanzas 1 estado 3/0
+31416 paso 19035 Ámbar ↔ Sauceda · 4 madera por 4 fruta
+31416 paso 19555 Dani se muda de Ámbar a Sauceda
+31416 paso 20904 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31416 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 8, 8, 32, 4, (28, 10)], [6, 5, 2, 17, 14, (25, 4)]] trueques 2 colonos 4 mudanzas 2 estado 3/2
+31416 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[20, 8, 9, 28, 0, (22, 11)], [14, 7, 6, 23, 7, (20, 10)]] trueques 5 colonos 4 mudanzas 2 estado 3/1
+31416 paso 28309 Axel se muda de Ámbar a Sauceda
+31416 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 35, 0, (22, 11)], [18, 7, 7, 5, 10, (23, 9)]] trueques 7 colonos 4 mudanzas 3 estado 3/0
+31416 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 33, 0, (23, 11)], [21, 8, 8, 21, 8, (18, 9)]] trueques 10 colonos 4 mudanzas 3 estado 1/0
+31416 paso 33111 Sol se muda de Ámbar a Sauceda
+31416 paso 35964 Julia se muda de Ámbar a Sauceda
+31416 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 21, 0, (23, 11)], [24, 8, 9, 23, 8, (20, 10)]] trueques 11 colonos 4 mudanzas 5 estado 0/0
+31416 paso 36282 Expedición de Sauceda hacia Olmeda
+31416 paso 36711 Pablo y su grupo fundaron Olmeda
+31416 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 21, 4, (23, 11)], [23, 8, 9, 14, 9, (21, 10)], [6, 3, 1, 9, 10, (0, 0)]] trueques 13 colonos 10 mudanzas 5 estado 3/0
+31416 paso 43200 Nina se muda de Ámbar a Olmeda
+31416 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[21, 8, 9, 24, 0, (23, 11)], [22, 8, 9, 2, 8, (23, 13)], [9, 5, 2, 10, 0, (19, 16)]] trueques 15 colonos 10 mudanzas 6 estado 0/0
+31416 paso 44942 Joel se muda de Sauceda a Ámbar
+31416 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 26, 0, (23, 11)], [24, 8, 9, 0, 1, (23, 11)], [9, 5, 4, 22, 0, (23, 15)]] trueques 17 colonos 10 mudanzas 7 estado 3/1
+31416 año 140 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 24, 0, (23, 11)], [21, 8, 9, 3, 9, (23, 11)], [9, 5, 4, 24, 0, (19, 13)]] trueques 20 colonos 10 mudanzas 7 estado 3/1
+31416 paso 51438 Aina se muda de Sauceda a Ámbar
+31416 año 150 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 25, 1, (23, 11)], [22, 8, 9, 27, 5, (23, 11)], [9, 5, 4, 30, 0, (13, 13)]] trueques 23 colonos 10 mudanzas 8 estado 3/0
+31416 gobiernos [{ "capital": 0, "leader": 49, "since": 52273 }, { "capital": 0, "leader": 50, "since": 53102 }, { "capital": 2, "leader": 42, "since": 53991 }] relaciones { (0, 1): { "score": 100, "trades": 23, "allied": 21894, "contact": 53605 }, (0, 2): { "score": 0, "trades": 0, "allied": -1, "contact": 43200 }, (1, 2): { "score": 0, "trades": 0, "allied": -1, "contact": 36711 } }
+1  ·  Ámbar · Mara (elección)
+9  ·  Ámbar · Lina (fin de mandato)
+17  ·  Ámbar · Lina (reelección)
+25  ·  Ámbar · Lina (reelección)
+33  ·  Ámbar · Lina (reelección)
+41  ·  Ámbar · Elio (fin de mandato)
+42  ·  Sauceda · Ariel (elección)
+48  ·  Ámbar · Lina (fallecimiento)
+50  ·  Sauceda · Vega (fin de mandato)
+54  ·  Ámbar · Luis (fallecimiento)
+55  ·  Ámbar y Sauceda · Pacto comercial (mudanza)
+58  ·  Sauceda · Vega (reelección)
+61  ·  Ámbar y Sauceda · Alianza (trueque)
+62  ·  Ámbar · Luis (reelección)
+66  ·  Sauceda · Vega (reelección)
+68  ·  Sauceda se une a Ámbar · alianza estable
+74  ·  Sauceda · Vega (reelección)
+82  ·  Sauceda · Vega (reelección)
+90  ·  Sauceda · Vega (reelección)
+94  ·  Ámbar · Luna (herencia)
+98  ·  Sauceda · Vega (reelección)
+98  ·  Sauceda · Ariel (fallecimiento)
+98  ·  Sauceda · Iria (fallecimiento)
+102  ·  Olmeda · Hugo (elección)
+106  ·  Sauceda · Clara (fallecimiento)
+110  ·  Sauceda · Dani (fallecimiento)
+110  ·  Olmeda · Pablo (fin de mandato)
+118  ·  Sauceda · Alda (fallecimiento)
+118  ·  Olmeda · Pablo (reelección)
+120  ·  Ámbar · Ada (herencia)
+126  ·  Sauceda · Alda (reelección)
+126  ·  Olmeda · Pablo (reelección)
+134  ·  Sauceda · Alda (reelección)
+134  ·  Olmeda · Pablo (reelección)
+142  ·  Sauceda · Alda (reelección)
+142  ·  Olmeda · Pablo (reelección)
+146  ·  Sauceda · Ema (fallecimiento)
+146  ·  Ámbar · Alan (herencia)
+148  ·  Sauceda · Mía (fallecimiento)
+150  ·  Olmeda · Pablo (reelección)
+31416 pico (µs) 72287 en 29214 intercambios 23 entregas [0, 77, 12, 0, 77] visitas [57, 1, 6]
+COMUNIDADES | errores 0

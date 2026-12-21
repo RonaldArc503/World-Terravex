@@ -4,8 +4,8 @@ extends Control
 const Basin=preload("res://world/basin.gd")
 const Town=preload("res://simulation/settlement.gd")
 const Sim=preload("res://simulation/walkers.gd")
-const LABELS:=["Elevación","Geografía","Humedad","Temperatura","Fertilidad","Densidad forestal","Pendiente","Recursos naturales"]
-const LEGENDS:=["Tierras bajas · Mesetas · Cumbres","Llanura · Suave · Colina · Sierra","Seco · Templado · Húmedo","Frío · Templado · Cálido","Pobre · Media · Fértil","Claro · Arboleda · Bosque","Llano · Inclinado · Escarpado","Piedra · Madera · Fruta"]
+const LABELS:=["Elevación","Geografía","Humedad","Temperatura","Fertilidad","Densidad forestal","Pendiente","Recursos naturales","Territorios"]
+const LEGENDS:=["Tierras bajas · Mesetas · Cumbres","Llanura · Suave · Colina · Sierra","Seco · Templado · Húmedo","Frío · Templado · Cálido","Pobre · Media · Fértil","Claro · Arboleda · Bosque","Llano · Inclinado · Escarpado","Piedra · Madera · Fruta","Fronteras · Gris sin reclamar"]
 const PALETTES:=[
 	[Color("477956"),Color("cdaa63"),Color("f5eddb")],
 	[Color("a8d476"),Color("539965"),Color("d6a054"),Color("a37f78")],
@@ -14,13 +14,16 @@ const PALETTES:=[
 	[Color("855548"),Color("d2bc6d"),Color("3da051")],
 	[Color("cfdc8b"),Color("4c9b53"),Color("17463e")],
 	[Color("8ec878"),Color("dec25e"),Color("aa5145")],
-	[Color("e1dcce"),Color("91bc60"),Color("fb9248")]
+	[Color("e1dcce"),Color("91bc60"),Color("fb9248")],
+	Sim.Routes.Realms.COLORS
 ]
 const GOLD:=Color("ffda83")
 const DIM:=Color("b1c7b9")
 const TEXT:=Color("fff3d2")
 const RECT:=Rect2(18,18,352,352)
 const WATER:=Color("315e88")
+const Territory=preload("res://world/territory.gd")
+var owners:=PackedInt32Array()
 var model:Sim
 var layers:Dictionary={}
 var origin:=Vector2.ZERO
@@ -43,6 +46,7 @@ func open(sim:Sim,focus:Vector3):
 func close():
 	hide()
 	layers.clear()
+	owners.clear()
 	model=null
 
 func _layer(k:int):
@@ -54,6 +58,7 @@ func _layer(k:int):
 	var image:=Image.create(area.size.x,area.size.y,false,Image.FORMAT_RGB8)
 	var colors:Array=PALETTES[selected]
 	var eco:=model.eco
+	if selected==8: owners=Territory.survey(model.routes)
 	for y in area.size.y:
 		for x in area.size.x:
 			var c:=area.position+Vector2i(x,y)
@@ -63,6 +68,17 @@ func _layer(k:int):
 				continue
 			var value:=0.
 			match selected:
+				8:
+					var cap:=_realm(c)
+					var shade:=Color("485956")
+					if cap>=0:
+						shade=colors[cap]
+						for dir:Vector2i in model.nav.DIRS:
+							if _realm(c+dir)!=cap:
+								shade=shade.darkened(.50)
+								break
+					image.set_pixel(x,y,shade.darkened(clampf(m.slope[i]*.26+m.forest[i]*.28,0.,.4)))
+					continue
 				0: value=m.elevation[i]/20.
 				1:
 					image.set_pixel(x,y,colors[m.geography[i]])
@@ -87,6 +103,11 @@ func _layer(k:int):
 			image.set_pixel(x,y,color.lerp(colors[a+1],t-a))
 	layers[selected]=ImageTexture.create_from_image(image)
 
+func _realm(cell:Vector2i) -> int:
+	if owners.is_empty() or not model.nav.area.has_point(cell): return -1
+	var id:=owners[model.nav.index(cell)]
+	return model.routes.realms.seats[id].capital if id>=0 else -1
+
 func _cell(pos:Vector2) -> Vector2i:
 	var area:=model.nav.area
 	return area.position+Vector2i((pos-RECT.position)/RECT.size*Vector2(area.size))
@@ -110,7 +131,7 @@ func _gui_input(event:InputEvent):
 		close()
 		get_parent()._locate(c)
 	elif Rect2(388,52,248,216).has_point(pointer):
-		_layer(int((pointer.y-52)/27.))
+		_layer(int((pointer.y-52)/24.))
 
 func _text(x:int,y:int,label:String,color:=TEXT,points:=12):
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),label,HORIZONTAL_ALIGNMENT_LEFT,-1,points,color)
@@ -152,6 +173,8 @@ func _draw():
 		for step in path: points.append(_pin(Vector2i(step)))
 		draw_polyline(points,Color("423b2d"),3.)
 		draw_polyline(points,GOLD,1.)
+	draw_circle(_pin(eye),8.,Color("243134"),false,3.)
+	draw_circle(_pin(eye),8.,Color.WHITE,false,1.)
 	for camp in model.routes.towns:
 		if camp.people.is_empty(): continue
 		var detail:=_village(camp,c)
@@ -163,26 +186,42 @@ func _draw():
 		draw_circle(pin,3.,GOLD)
 		var tag:=Vector2(clampf(pin.x-24,19,308),clampf(pin.y-32,19,353))
 		draw_rect(Rect2(tag,Vector2(59,15)),Color("19302cf0"))
-		_text(int(tag.x+4),int(tag.y+11),title,GOLD,10)
-	draw_circle(_pin(eye),8.,Color("243134"),false,3.)
-	draw_circle(_pin(eye),8.,Color.WHITE,false,1.)
+		var ink:=GOLD
+		if selected==8 and camp.number<model.routes.realms.seats.size():
+			ink=Sim.Routes.Realms.COLORS[model.routes.realms.seats[camp.number].capital]
+		_text(int(tag.x+4),int(tag.y+11),title,ink,10)
 	_text(388,34,"Atlas del valle",GOLD,18)
 	draw_rect(Rect2(572,15,64,27),Color("354f46"))
 	_text(582,33,"Salir  M")
 	for i in LABELS.size():
-		var y:=52+i*27
-		var r:=Rect2(388,y,248,25)
+		var y:=52+i*24
+		var r:=Rect2(388,y,248,22)
 		draw_rect(r,Color("39563f") if selected==i or r.has_point(pointer) else Color("1e3432"))
 		_text(398,y+17,str(i+1),GOLD,11)
 		_text(420,y+17,LABELS[i],GOLD if i==selected else TEXT)
 		for j in PALETTES[i].size():
 			draw_rect(Rect2(588+j*10,y+9,9,8),PALETTES[i][j])
-	_text(389,286,LEGENDS[selected],GOLD,12)
+	if selected==8:
+		var x:=389
+		for i in model.routes.realms.seats.size():
+			if model.routes.realms.seats[i].capital!=i: continue
+			var tint:Color=Sim.Routes.Realms.COLORS[i]
+			draw_rect(Rect2(x,276,9,9),tint)
+			_text(x+13,285,Sim.Routes.NAMES[i],tint,11)
+			x+=76
+		_text(389,301,LEGENDS[selected],DIM,10)
+	else: _text(389,286,LEGENDS[selected],GOLD,12)
 	var m:=model.map
 	var id:=m.index(c.x,c.y)
 	var biome:String="Agua" if m.margin[id]<0. else Basin.BIOMES[m.habitat[id]]
-	_text(389,311,"%s   ·   %d, %d   ·   %.1f m"%[biome,c.x,c.y,m.height(c.x,c.y)],TEXT)
+	_text(389,316,"%s   ·   %d, %d   ·   %.1f m"%[biome,c.x,c.y,m.height(c.x,c.y)],TEXT)
 	if m.margin[id]>=0.:
 		_text(389,331,"Fertilidad %d %%   ·   Pendiente %.0f°"%[roundi(m.fertility[id]*100.),rad_to_deg(atan(m.slope[id]))],DIM)
+	if selected==8 and m.margin[id]>=0.:
+		var cap:=_realm(c)
+		lot="Sin reclamar"
+		if cap>=0:
+			var local:=owners[model.nav.index(c)]
+			lot=model.routes.realms.title(cap)+" · "+Sim.Routes.NAMES[local]
 	if not lot.is_empty(): _text(389,348,lot,GOLD,11)
 	_text(389,365,"Clic para ir   ·   Rueda para cambiar capa",DIM,11)

@@ -1,0 +1,9 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK semilla 31415 | 200 ticks
+OK semilla 31416 | 200 ticks
+OK semilla 414 | 200 ticks
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 3255
+GPU  | (64, 64)
+Semilla 31416 | árboles 4357 | fauna 60 | generación ms 3541
+FIN | errores 0

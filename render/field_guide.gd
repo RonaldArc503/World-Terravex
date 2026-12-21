@@ -12,6 +12,8 @@ const Network=Walkers.Routes
 const RoutePanel=preload("res://render/route_panel.gd")
 var route_panel:=RoutePanel.new()
 var routes_open:=false
+var realms_open:=false
+var realm_panel:=preload("res://render/realm_panel.gd").new()
 var camp_open:=false
 var family_open:=false
 var trades_open:=false
@@ -84,6 +86,8 @@ func select_town(number:int):
 	buildings.clear()
 
 func clear():
+	realms_open=false
+	realm_panel.offset=0
 	routes_open=false
 	selected=null
 	stone=NONE
@@ -144,7 +148,9 @@ func plant_at(c:Vector2i):
 	notify("Manzano sembrado")
 
 func action(code:int):
-	if code in [KEY_L,KEY_O,KEY_F2,KEY_F4,KEY_P]: routes_open=false
+	if code in [KEY_L,KEY_O,KEY_F2,KEY_F4,KEY_P]:
+		routes_open=false
+		realms_open=false
 	match code:
 		KEY_V: get_parent().show_routes()
 		KEY_L,KEY_O:
@@ -729,7 +735,8 @@ func _draw():
 	relatives.clear()
 	if _founder(): _draw_walk(town.people[followed-sim.animals.size()])
 	elif followed>=0: _draw_route()
-	if routes_open: route_panel.map(self)
+	if realms_open: realm_panel.map(self)
+	elif routes_open: route_panel.map(self)
 	if town and camp_open and not routes_open:
 		for i in town.huts.size():
 			var asleep:=0
@@ -752,12 +759,12 @@ func _draw():
 		var shade:=LEAF if eco.suitable(preview) else Color("ff805f")
 		draw_arc(p,10.,0.,TAU,16,INK,4.)
 		draw_arc(p,10.,0.,TAU,16,shade,2.)
-	if routes_open: route_panel.draw(self)
+	if realms_open: realm_panel.draw(self)
+	elif routes_open: route_panel.draw(self)
 	elif opened: _draw_summary()
 	elif camp_open:
 		_draw_group()
-		if sim.map.version>1:
-			_button(Rect2(12,size.y-34,78,22),"V  Aldeas",KEY_V)
+
 	var active:=selected!=null or stone!=NONE or followed>=0 or hut_id>=0 or field_id>=0
 	if active: _draw_selection()
 	var info:=message if timeout>0. else ("Elige tierra libre   ·   Esc para cancelar" if planting else "")

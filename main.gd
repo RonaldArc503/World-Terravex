@@ -9,6 +9,8 @@ const Atlas=preload("res://render/atlas.gd")
 var atlas:=Atlas.new()
 const Guide=preload("res://render/field_guide.gd")
 var guide:=Guide.new()
+var toolbar:=preload("res://render/top_menu.gd").new()
+var benchmark_realms:=false
 const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
 var camp:Camp
@@ -65,6 +67,9 @@ func _ready():
 			"--benchmark": benchmark=float(value)
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
+			"--benchmark-realms":
+				benchmark_routes=true
+				benchmark_realms=true
 			"--benchmark-trades":
 				benchmark_village=true
 				benchmark_steps=17700
@@ -103,13 +108,15 @@ func _ready():
 	sun.shadow_normal_bias=1.
 	add_child(sun)
 	_light()
-	hud.position=Vector2(10,9)
+	hud.position=Vector2(10,40)
 	hud.add_theme_font_size_override("font_size",12)
 	hud.add_theme_constant_override("outline_size",4)
 	hud.add_theme_color_override("font_outline_color",Color("142130"))
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
 	add_child(guide)
+	add_child(toolbar)
+	toolbar.visible=capture.is_empty()
 	add_child(atlas)
 	var playable:=benchmark<=0. and capture.is_empty() and (get_tree().current_scene==self or save_folder!="")
 	var resumed:=false
@@ -117,7 +124,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.DEMO,true)
+		var example:=Session.Store._read(Session.REALMS if benchmark_realms else Session.DEMO,true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -150,6 +157,7 @@ func _exit_tree():
 
 func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	atlas.close()
+	toolbar.close()
 	var start:=Time.get_ticks_msec()
 	if terrain:
 		terrain.queue_free()
@@ -224,12 +232,13 @@ func follow_party():
 	camp_view=false
 	target_zoom=9.
 
-func show_routes():
+func show_routes(political:=false):
 	if not has_camp() or map.version==1:
 		guide.notify("Las rutas necesitan un valle regional habitado")
 		return
 	_camp_focus()
 	guide.routes_open=true
+	guide.realms_open=political
 	_frame_routes()
 
 func _frame_routes():
@@ -357,9 +366,13 @@ func _unhandled_input(e:InputEvent):
 	if atlas.visible:
 		if e is InputEventKey and e.pressed and not e.echo:
 			if e.keycode in [KEY_M,KEY_ESCAPE]: atlas.close()
-			elif e.keycode>=KEY_1 and e.keycode<=KEY_8: atlas._layer(e.keycode-KEY_1)
+			elif e.keycode>=KEY_1 and e.keycode<=KEY_9: atlas._layer(e.keycode-KEY_1)
 		return
+	if toolbar.handle(e): return
 	if e is InputEventMouseButton and e.pressed:
+		if guide.realms_open and e.button_index==MOUSE_BUTTON_LEFT:
+			guide.realm_panel.click(guide,e.position)
+			return
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP: target_zoom=maxf(5.,target_zoom*.86)
 			MOUSE_BUTTON_WHEEL_DOWN: target_zoom=minf(72.,target_zoom/.86)
@@ -380,61 +393,74 @@ func _unhandled_input(e:InputEvent):
 			follow=-1
 			focus-=(camera.basis.x*e.relative.x+Vector3(sin(yaw),0,cos(yaw))*e.relative.y*1.45)*zoom/get_viewport().get_visible_rect().size.y
 	if e is InputEventKey and e.pressed and not e.echo:
-		match e.keycode:
-			KEY_V:
-				if guide.routes_open: _camp_focus()
-				else: show_routes()
-			KEY_Y:
-				if has_camp(): follow_party()
-			KEY_B: _camp_focus()
-			KEY_J: _visit_plot()
-			KEY_U: _visit_house()
-			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
-				if guide.routes_open:
-					visit_town(e.keycode-KEY_1)
-				elif has_camp():
-					var row:int=guide.page*6+e.keycode-KEY_1
-					if row>=guide.town.living.size(): return
-					guide.clear()
-					guide.opened=false
-					guide.camp_open=true
-					follow=population+guide.town.living[row].id
-					target_zoom=7.5
-					camp_view=false
-			KEY_F4,KEY_F2,KEY_F,KEY_P,KEY_X,KEY_G,KEY_L,KEY_O,KEY_PAGEUP,KEY_PAGEDOWN:
-				guide.action(e.keycode)
-				if e.keycode==KEY_P: follow=-1
-			KEY_F1: help=!help
-			KEY_F3: stats=!stats
-			KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
-			KEY_SPACE: paused=!paused
-			KEY_C: cycling=!cycling
-			KEY_N: hour=PI if cos(hour)>0. else 0.; _light()
-			KEY_T: forest.toggle_cover()
-			KEY_M:
-				if map.version>1: atlas.open(sim,focus)
-				else: guide.notify("El atlas está disponible en los mundos nuevos")
-			KEY_F5:
-				if saves.enabled: saves.manual()
-			KEY_F8:
-				if saves.enabled: saves.open_example()
-			KEY_F9:
-				if saves.enabled: saves.open_menu()
-			KEY_R:
-				if saves.enabled: saves.new_world("Valle %d"%(world_seed+1),world_seed+1)
-				else:
-					world_seed+=1
-					_generate()
-			KEY_H: camp_view=false; guide.clear(); follow=-1; yaw=.37; target_zoom=23.; focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
-			KEY_TAB:
-				camp_view=false
+		command(e.keycode)
+
+func command(code:int):
+	match code:
+		KEY_K:
+			if guide.realms_open: _camp_focus()
+			else: show_routes(true)
+		KEY_V:
+			if guide.routes_open and not guide.realms_open: _camp_focus()
+			else: show_routes()
+		KEY_Y:
+			if has_camp(): follow_party()
+		KEY_B: _camp_focus()
+		KEY_J: _visit_plot()
+		KEY_U: _visit_house()
+		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
+			if guide.realms_open:
+				guide.realm_panel.select(guide,code-KEY_1)
+			elif guide.routes_open:
+				visit_town(code-KEY_1)
+			elif has_camp():
+				var row:int=guide.page*6+code-KEY_1
+				if row>=guide.town.living.size(): return
 				guide.clear()
-				follow=0 if follow>=population else (follow+1)%population
-				while sim.animals[follow].action==Walkers.ABSENT: follow=(follow+1)%population
-				target_zoom=8.
-			KEY_ESCAPE:
-				if guide.routes_open: _camp_focus()
-				else: guide.clear(); follow=-1
+				guide.opened=false
+				guide.camp_open=true
+				follow=population+guide.town.living[row].id
+				target_zoom=7.5
+				camp_view=false
+		KEY_F4,KEY_F2,KEY_F,KEY_P,KEY_X,KEY_G,KEY_L,KEY_O,KEY_PAGEUP,KEY_PAGEDOWN:
+			if guide.realms_open and code in [KEY_PAGEUP,KEY_PAGEDOWN]:
+				guide.realm_panel.scroll(guide,1 if code==KEY_PAGEDOWN else -1)
+				return
+			guide.action(code)
+			if code==KEY_P: follow=-1
+		KEY_F1: help=!help
+		KEY_F3: stats=!stats
+		KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		KEY_SPACE: paused=!paused
+		KEY_C: cycling=!cycling
+		KEY_N: hour=PI if cos(hour)>0. else 0.; _light()
+		KEY_T: forest.toggle_cover()
+		KEY_M:
+			if map.version>1: atlas.open(sim,focus)
+			else: guide.notify("El atlas está disponible en los mundos nuevos")
+		KEY_F5:
+			if saves.enabled: saves.manual()
+		KEY_F7:
+			if saves.enabled: saves.open_example(true)
+		KEY_F8:
+			if saves.enabled: saves.open_example()
+		KEY_F9:
+			if saves.enabled: saves.open_menu()
+		KEY_R:
+			if saves.enabled: saves.new_world("Valle %d"%(world_seed+1),world_seed+1)
+			else:
+				world_seed+=1
+				_generate()
+		KEY_H: camp_view=false; guide.clear(); follow=-1; yaw=.37; target_zoom=23.; focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
+		KEY_TAB:
+			camp_view=false
+			guide.clear()
+			follow=0 if follow>=population else (follow+1)%population
+			while sim.animals[follow].action==Walkers.ABSENT: follow=(follow+1)%population
+			target_zoom=8.
+		KEY_ESCAPE:
+			if guide.routes_open: _camp_focus()
+			else: guide.clear(); follow=-1
 
 func _view(delta:float):
 	var move:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
@@ -517,11 +543,12 @@ func _sync_visuals(delta:float):
 	camp.material.set_shader_parameter("tracked",focus if follow>=0 else Vector3(0,-100,0))
 	forest.update_fauna(sim,accumulator/Walkers.SLICE,camera.basis.x)
 	guide.update_view(delta,follow,accumulator/Walkers.SLICE)
+	toolbar.refresh(paused,guide.speed)
 	var lines:=PackedStringArray()
-	if paused: lines.append("En pausa   ·   Espacio para continuar")
+	if paused: lines.append("En pausa")
 	if hint>0. and not help and not stats and capture.is_empty() and benchmark<=0.:
 		hint-=delta
-		lines.append("F1  Controles    ·    V  Aldeas    ·    M  Atlas    ·    F5  Guardar    ·    F9  Partidas")
+		lines.append("Arrastra con el botón central para mover y con el derecho para girar.")
 		hud.modulate.a=clampf(hint,0.,1.)
 	else:
 		hint=0.
@@ -530,7 +557,7 @@ func _sync_visuals(delta:float):
 		lines.append("WASD · mover    Q/E · girar    Rueda · zoom    H · volver\nClic · inspeccionar    Tab · seguir    Esc · soltar    T · despejar copas\nC · ciclo solar    N · día/noche    Espacio · pausa\nR · nuevo mundo    F1 · ayuda    F3 · rendimiento    F11 · pantalla completa")
 		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad ×1, ×2, ×4")
 		lines.append("B · aldea    J · cultivos    U · viviendas    F4 · grupo\nL · familias    O · oficios    Re Pág / Av Pág · lista    1–6 · seguir")
-		lines.append("V · aldeas y rutas    1–3 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nM · atlas    F5 · guardar    F9 · partidas, copias y carga")
+		lines.append("V · aldeas y rutas    1–3 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nK · reinos    M · atlas    F5 · guardar    F7 · ejemplo de reinos    F9 · partidas")
 		lines.append("Godot Engine   godotengine.org/license")
 	if stats:
 		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nGrupo %.2f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
@@ -580,6 +607,7 @@ func _measure():
 			report["roads"]=sim.routes.links.size()
 			report["speed"]=guide.speed
 			report["tick"]=sim.tick
+			report["realms_open"]=guide.realms_open
 			for t in sim.routes.towns:
 				report["births_human"]=report.get("births_human",0)+t.family.births
 				report["deaths_human"]=report.get("deaths_human",0)+t.family.deaths

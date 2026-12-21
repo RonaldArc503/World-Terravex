@@ -1,6 +1,20 @@
 # Cuenca del Ámbar
 
-Simulador de aldeas agrícolas con migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+Simulador de reinos y aldeas agrícolas con gobiernos autónomos, diplomacia, migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+
+![La reina Elsa y el reino de Ámbar](docs/pruebas/reinos/reinos.png)
+
+## Explorar la fase 9 con el ratón
+
+En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena principal de Godot, abre **Partida → Ejemplo de reinos**. Se guarda el mundo actual y se crea una copia en pausa en el año 116. Ámbar y Sauceda comparten corona. Olmeda conserva su independencia.
+
+- En **Reinos**, elige la aldea, pulsa el retrato para seguir al gobernante o abre **Ver fronteras**. El atlas muestra la influencia de cada gobierno. La crónica se recorre con las flechas.
+- **Aldea** reúne familias, oficios, viviendas, campos, rutas y viajes. **Mundo** permite observar animales, intervenir en la vegetación y controlar la luz. **Vista** incluye seguimiento, ayuda y rendimiento. Los dos botones finales controlan pausa y velocidad.
+- En **Partida → Cargar, copiar o crear** puedes volver a otro mundo o crear uno desde cero. Arrastra con el botón central para mover la cámara y con el derecho para girar. Usa la rueda para acercarte o alejarte.
+
+[Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
+
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8` y `fase-9` identifican las versiones de aldeas y reinos.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
@@ -48,7 +62,7 @@ Los valles regionales ya guardados adoptan esta fase al continuar. Para cultivar
 
 Abre **F9 → Nueva partida**. Puedes ajustar el tamaño, la semilla, los ríos y lagos, la población de animales, la distribución del relieve, los bosques, los recursos y la fertilidad. El menú muestra la distribución estimada al cambiar los pesos o la semilla. Las partidas antiguas conservan su geografía y su fauna original.
 
-Pulsa **M** para abrir el atlas en los mundos nuevos. Elige una capa con la rueda o **1–8**, pasa el cursor por el mapa y haz clic para llevar la cámara a ese lugar. **Esc** vuelve a la partida.
+Pulsa **M** para abrir el atlas en los mundos nuevos. Elige una capa con la rueda o **1–9**, pasa el cursor por el mapa y haz clic para llevar la cámara a ese lugar. **Esc** vuelve a la partida.
 
 [Llanura del oeste](docs/pruebas/geografia/31415-valle.png) · [Configuración](docs/pruebas/geografia/nueva.png) · [Atlas](docs/pruebas/geografia/atlas-2.png) · [Pradera](docs/pruebas/geografia/31415-pradera.png) · [Lago](docs/pruebas/geografia/31415-lago.png) · [Generación y pruebas](docs/GEOGRAFIA.md)
 
@@ -86,7 +100,9 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | Q / E o arrastrar con botón derecho | Girar |
 | Rueda | Acercar y alejar |
 | Clic izquierdo en animal o Tab | Seguir un animal o recorrerlos |
-| M | Consultar las ocho capas del atlas en mundos nuevos |
+| K | Consultar reinos, gobernantes, diplomacia y crónica |
+| F7 | Guardar y crear una copia independiente del ejemplo de reinos |
+| M | Consultar las nueve capas del atlas en mundos regionales |
 | V | Abrir Aldeas y rutas. En esta vista, usar 1–3 para visitar una aldea |
 | Y | Seguir a la persona que encabeza un viaje entre aldeas |
 | F8 | Guardar la partida y crear una copia independiente del valle con tres aldeas |

@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 8 · tres concejos sin pactos inventados
+OK · Identidades, reservas, viajes y recursos originales
+Año 116 · 54 habitantes · 16 trueques · [{ "capital": 0, "leader": 42, "since": 39459 }, { "capital": 0, "leader": 15, "since": 40730 }, { "capital": 2, "leader": 32, "since": 39062 }] · { (0, 1): { "score": 100, "trades": 15, "allied": 22154, "contact": 41001 }, (0, 2): { "score": 7, "trades": 1, "allied": -1, "contact": 39396 }, (1, 2): { "score": 0, "trades": 0, "allied": -1, "contact": 32481 } }
+OK · Reino autónomo, tres aldeas y balance
+OK · Fronteras dinámicas, plazas y orillas
+OK · Restauración exacta y fronteras reconstruidas
+OK · 1200 pasos idénticos y captura inmutable
+OK · Rechazo · gobernante
+OK · Rechazo · capital
+OK · Rechazo · reputación
+OK · Rechazo · formato
+OK · Rechazo · pacto
+REINOS | errores 0

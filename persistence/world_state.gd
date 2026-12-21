@@ -120,6 +120,7 @@ static func capture(sim:Sim) -> Dictionary:
 				area.local.append(_row(t,LOCAL))
 				if t!=sim.town: area.villages.append(_capture_town(t,[],false))
 			for p in sim.town.people: area.residents.append(_row(p,RESIDENCE))
+			area.realms=r.realms.capture()
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -134,6 +135,7 @@ static func capture_view(game:Node) -> Dictionary:
 	return {"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
+		"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
 
 static func apply_view(game:Node,data:Dictionary):
@@ -141,6 +143,8 @@ static func apply_view(game:Node,data:Dictionary):
 	if game.sim.town: game.guide.select_town(data.get("settlement",0))
 	_assign(game.guide,UI,data.ui)
 	game.guide.routes_open=data.get("routes",false)
+	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.offset=data.get("chronicle",0)
 	game.guide.field_id=data.get("field",-1)
 	game.guide.family_open=data.get("families",false)
 	game.guide.trades_open=data.get("trades",false)
@@ -166,6 +170,9 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not id is int or id<0 or id>=maxi(1,sim.routes.towns.size()): return false
 	if not data.get("routes",false) is bool: return false
 	if data.get("routes",false) and (sim.map.version==1 or not g[2] or g[1] or c[5]!=-1): return false
+	if not data.get("realms",false) is bool or (data.get("realms",false) and not data.get("routes",false)): return false
+	var offset=data.get("chronicle",0)
+	if not offset is int or offset<0 or offset>maxi(0,sim.routes.realms.history.size()-1): return false
 	var huts:=sim.routes.towns[id].huts.size() if sim.town else 0
 	var fields:=sim.routes.towns[id].fields.size() if sim.town else 0
 	var plot=data.get("field",-1)
@@ -369,6 +376,11 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if other.village!=p.village or other.peer!=p.id or p.remaining!=other.remaining or p.remaining<=0: return false
 			if p.task==Town.TEACH and (p.trade<0 or other.task!=Town.STUDY or other.id not in p.children): return false
 			if p.task==Town.STUDY and (other.task!=Town.TEACH or p.peer not in [p.mother,p.father]): return false
+	if first.eco.map.version>1 and not first.people.is_empty():
+		r.realms=Sim.Routes.Realms.new()
+		if area.has("realms") and d.has("family"):
+			if not r.realms.restore(area.realms,r): return false
+		else: r.realms.sync(r.towns)
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0

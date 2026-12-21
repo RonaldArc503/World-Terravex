@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Gobiernos y migración de fase 9
+
+Desde **Partida** en la barra superior se puede guardar, administrar mundos y abrir una copia independiente del ejemplo de aldeas o de [reinos](REINOS.md). **F7** abre el segundo ejemplo y **F8** conserva el primero.
+
+El bloque opcional `region.realms` versión 1 guarda los cargos por aldea, la capital, el inicio de mandato, la reputación bilateral, los trueques completados desde el comienzo del registro político, el último contacto, la fecha de alianza y hasta 80 acontecimientos. También se guardan el panel y el desplazamiento de la crónica. El atlas se reconstruye con las mismas reglas. Los desplegables de la barra se cierran al cargar.
+
+Al abrir un valle regional habitado anterior, cada aldea fundada elige entre sus residentes actuales. Los vínculos comienzan en cero. Los trueques históricos del registro económico permanecen intactos y los viajes pendientes cuentan para la reputación cuando terminan. La carga valida las referencias de gobernantes y capitales, la cronología de los vínculos y el rango de reputación. [Ensayo de migración y continuidad](pruebas/reinos/guardado.txt).
+
 ## Continuar una partida
 
 Al abrir el ejecutable sin opciones se reanuda el guardado legible más reciente. Con la carpeta vacía se crea el valle inicial. Si el juego estaba en pausa, vuelve en pausa. Pulsa **Espacio** para continuar. El tiempo que pase con la ventana cerrada no altera el mundo.

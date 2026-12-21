@@ -1,5 +1,5 @@
 # Exercise the real Windows export in a separate profile without focusing it.
-param([switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes)
+param([switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $root 'build\CuencaDelAmbar.exe'
@@ -41,8 +41,8 @@ function Read-GameBody([string]$Path) {
 $previous=$env:APPDATA
 try {
     $env:APPDATA=$lab
-    if ($Village -or $Families -or $Trades -or $Routes) {
-        $labName=if ($Routes) { 'aldeas' } elseif ($Trades) { 'oficios' } elseif ($Families) { 'familia' } else { 'agro' }
+    if ($Village -or $Families -or $Trades -or $Routes -or $Realms) {
+        $labName=if ($Realms) { 'reinos' } elseif ($Routes) { 'aldeas' } elseif ($Trades) { 'oficios' } elseif ($Families) { 'familia' } else { 'agro' }
         $fixture=Get-ChildItem -Path (Join-Path $root "build\lab\$labName-*\*\manual.sav") -File |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if (-not $fixture) { throw 'Ejecuta la prueba de escena antes de esta prueba.' }
@@ -60,7 +60,7 @@ try {
             Start-Sleep -Seconds 8
             $window=[GameWindowTest]::Find($game.Id)
             if ($game.HasExited -or $window -eq [IntPtr]::Zero) { throw 'No se pudo iniciar el juego.' }
-            if ($iteration -eq 1 -and -not $Village -and -not $Families -and -not $Trades -and -not $Routes) {
+            if ($iteration -eq 1 -and -not $Village -and -not $Families -and -not $Trades -and -not $Routes -and -not $Realms) {
                 Send-GameKey $window 32
                 Send-GameKey $window 116
                 Start-Sleep -Seconds 1

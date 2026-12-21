@@ -32,6 +32,10 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Reinos y territorios
+
+La [fase 9 de entregas](REINOS.md) corresponde al hito 6a de este plan. Después de procesar turnos locales y viajes, `simulation/realms.gd` actualiza cargos y relaciones sin consumir aleatoriedad de las aldeas. La política conserva índices de personas y aldeas. La capa de influencia de `world/territory.gd` se reconstruye al consultar el atlas. `render/top_menu.gd` y los atajos despachan las mismas acciones de `main.gd`. `render/realm_panel.gd` representa los estandartes, las fichas y el historial.
+
 ## Comunidades conectadas
 
 [La fase de aldeas](ALDEAS.md) utiliza un registro común de personas, recursos naturales y caminos. Cada asentamiento conserva su economía, el orden de sus trabajadores, sus obras y su generador aleatorio. `simulation/routes.gd` coordina la salida de los hogares, los mercados y las reservas de viaje después del turno de todas las aldeas. `world/charter.gd` busca emplazamientos por lotes. El panel regional, la cámara y el atlas consumen el mismo estado que se guarda en disco.
@@ -86,7 +90,8 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 5a · Familias y crecimiento | [Doce generaciones en 300 años](FAMILIAS.md). Comprobar parentescos, alimentación, relevo, capacidad de vivienda, reservas de siembra y reanudación. |
 | 5b · Oficios y herencia | [Seis oficios, enseñanza entre generaciones y sucesión](OFICIOS.md). Se verificó la continuidad del inventario al cargar. Se probaron cinco semillas y una aldea durante 300 años. |
 | 5c · Comunidades | [Fundaciones, migración y comercio](ALDEAS.md) verificados durante 130 años en cinco semillas. Las personas conservan sus conocimientos al mudarse y pueden enseñarlos a sus hijos en la nueva aldea. |
-| 6 · Reinos | Reproducir sucesiones, fronteras, alianzas, conflictos y logística. Poder explicar cada suceso a partir del historial. |
+| 6a · Reinos | [Fase 9](REINOS.md) con sucesión, integración voluntaria, fronteras, reputación y acuerdos comerciales. Probada en cinco semillas. |
+| 6b · Conflictos y logística | Ampliar diversidad política y probar ruptura de uniones antes de incorporar ejércitos, abastecimiento y conquistas. Comprobar que ninguna intervención duplique suministros. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

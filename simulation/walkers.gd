@@ -69,6 +69,7 @@ func _init(model:Basin,count:int,founders:=false):
 	if founders:
 		town=Settlement.new(eco)
 		routes.register(town)
+		if map.version>1 and not town.people.is_empty(): routes.realms.sync(routes.towns)
 	rng.seed=model.world_seed+41
 	var starts:Array[Vector2i]=[]
 	var close:Array[Vector2i]=[]
