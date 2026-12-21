@@ -1,0 +1,107 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Mapa 384 m
+42 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 3, 1, 0, 9, (0, 0)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[8, 5, 4, 2, 8, (14, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[8, 6, 4, 4, 8, (24, 9)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[8, 6, 4, 6, 12, (22, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[8, 6, 5, 7, 11, (21, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[5, 6, 5, 19, 11, (26, 10)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[10, 6, 5, 24, 11, (20, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 6, 6, 16, 11, (7, 6)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[18, 7, 7, 13, 11, (24, 5)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 8, 8, 3, 6, (22, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 8, 8, 11, 6, (20, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 paso 39902 Expedición de Ámbar hacia Sauceda
+42 paso 40592 Omar y su grupo fundaron Sauceda
+42 paso 42336 Raúl se muda de Ámbar a Sauceda
+42 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[13, 8, 8, 28, 0, (22, 10)], [5, 4, 2, 8, 11, (2, 0)]] trueques 0 colonos 4 mudanzas 1 estado 3/1
+42 paso 43968 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+42 paso 44762 Ema se muda de Ámbar a Sauceda
+42 paso 46289 Ámbar ↔ Sauceda · 4 grano por 2 fruta
+42 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[10, 8, 8, 23, 1, (22, 10)], [12, 6, 5, 12, 8, (10, 0)]] trueques 2 colonos 4 mudanzas 2 estado 3/1
+42 año 140 aldeas [pob., edificios, campos, grano, fruta, materiales] [[11, 8, 8, 25, 0, (22, 10)], [15, 7, 6, 9, 11, (24, 8)]] trueques 3 colonos 4 mudanzas 2 estado 3/2
+42 paso 52332 Luis se muda de Sauceda a Ámbar
+42 año 150 aldeas [pob., edificios, campos, grano, fruta, materiales] [[17, 8, 8, 24, 2, (22, 10)], [15, 7, 7, 7, 7, (22, 11)]] trueques 5 colonos 4 mudanzas 3 estado 3/0
+42 puerto 0 barco 120 exploración (-182, -19) capturas 186 consumo 185 trueques fluviales 0 colonias 0 origen -1
+42 aldea 0 cultura Gente del aliso · Árbol de la vida · 138 ritos · Torres y tejas · fogata (-7, -59) · muelle (0, -60) · estatua (-6, -57) · puente (-1, 11)
+42 aldea 0 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+42 puerto 1 barco 120 exploración (-13, 182) capturas 21 consumo 18 trueques fluviales 0 colonias 0 origen -1
+42 aldea 1 cultura Espigas de oro · Sol de la siega · 29 ritos · Torres y tejas · fogata (20, -1) · muelle (14, 2) · estatua (21, -3) · puente (-9, 0)
+42 aldea 1 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+42 guerras 0 conquistas 0 independencias 0
+42 gobiernos [{ "capital": 0, "leader": 17, "since": 53283 }, { "capital": 1, "leader": 23, "since": 52112 }] relaciones { (0, 1): { "score": 56, "trades": 5, "allied": 50506, "contact": 53769 } }
+1  ·  Ámbar · Elio (elección)
+4  ·  Ámbar · Gente del aliso
+9  ·  Ámbar · Alba (fin de mandato)
+12  ·  Ámbar · Árbol de la vida
+13  ·  Ámbar · Fogata
+13  ·  Ámbar · Noche de las brasas
+17  ·  Ámbar · Ivo (fin de mandato)
+19  ·  Ámbar · Muelle
+19  ·  Ámbar · Vigas talladas
+19  ·  Ámbar · Botadura de la Alondra
+20  ·  Ámbar · Explorados 56 m de río
+25  ·  Ámbar · Alba (fin de mandato)
+25  ·  Ámbar · Surcos de riego
+25  ·  Ámbar · Estatua
+25  ·  Ámbar · Explorados 112 m de río
+30  ·  Ámbar · Talla de sílex
+30  ·  Ámbar · Explorados 153 m de río
+33  ·  Ámbar · Alba (reelección)
+35  ·  Ámbar · Ensamblaje
+35  ·  Ámbar · Explorados 163 m de río
+40  ·  Ámbar · Poleas
+40  ·  Ámbar · Torres y tejas
+41  ·  Ámbar · Alba (reelección)
+44  ·  Ámbar · Formaciones
+44  ·  Ámbar tendió un puente
+48  ·  Ámbar · Ivo (fallecimiento)
+55  ·  Ámbar · Lina (fallecimiento)
+58  ·  Ámbar · Aroa (fallecimiento)
+66  ·  Ámbar · Aroa (reelección)
+74  ·  Ámbar · Aroa (reelección)
+82  ·  Ámbar · Aroa (reelección)
+90  ·  Ámbar · Aroa (reelección)
+98  ·  Ámbar · Aroa (reelección)
+103  ·  Ámbar · Hugo (fallecimiento)
+111  ·  Ámbar · Hugo (reelección)
+113  ·  Sauceda · Bruno (elección)
+117  ·  Sauceda · Espigas de oro
+118  ·  Ámbar · Ada (fallecimiento)
+121  ·  Sauceda · Sol de la siega
+121  ·  Ámbar · Vega (fallecimiento)
+121  ·  Sauceda · Bruno (reelección)
+123  ·  Sauceda · Fogata
+123  ·  Sauceda · Danza del grano
+123  ·  Ámbar · Roque (fallecimiento)
+125  ·  Ámbar y Sauceda · Pacto comercial (mudanza)
+126  ·  Sauceda · Muelle
+126  ·  Sauceda · Vigas talladas
+126  ·  Sauceda · Botadura de la Garza
+127  ·  Sauceda · Explorados 56 m de río
+129  ·  Sauceda tendió un puente
+129  ·  Sauceda · Bruno (reelección)
+130  ·  Sauceda · Talla de sílex
+131  ·  Ámbar · Roque (reelección)
+131  ·  Sauceda · Explorados 112 m de río
+135  ·  Sauceda · Ensamblaje
+135  ·  Ámbar y Sauceda · Alianza (trueque)
+137  ·  Sauceda · Explorados 168 m de río
+137  ·  Sauceda · Bruno (reelección)
+138  ·  Sauceda · Estatua
+139  ·  Ámbar y Sauceda · Pacto comercial (sin trato)
+139  ·  Ámbar · Roque (reelección)
+140  ·  Sauceda · Surcos de riego
+141  ·  Ámbar y Sauceda · Alianza (trueque)
+141  ·  Sauceda · Explorados 183 m de río
+145  ·  Sauceda · Poleas
+145  ·  Sauceda · Torres y tejas
+145  ·  Sauceda · Explorados 195 m de río
+145  ·  Sauceda · Eva (fin de mandato)
+147  ·  Ámbar · Roque (reelección)
+148  ·  Ámbar · Iria (fallecimiento)
+149  ·  Sauceda · Formaciones
+149  ·  Ámbar · Iván (fallecimiento)
+42 pico (µs) 267283 en 34409 intercambios 5 entregas [0, 15, 0, 0, 20] visitas [17]
+COMUNIDADES | errores 0

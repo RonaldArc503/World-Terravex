@@ -1,6 +1,18 @@
 # Cuenca del Ámbar
 
-Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+
+## Fase 13 · Navegación y colonias fluviales
+
+![La Alondra recoge la red cerca del puente de Ámbar](docs/pruebas/fluvial/pesca.png)
+
+Abre **Partida → Ejemplo de navegación** y pulsa **▶** para acompañar a la Alondra. Lleva cuatro unidades de grano de Ámbar a Sauceda. Al entregar la carga, el comerciante embarca el pago y vuelve a casa.
+
+- En **Río** puedes cambiar de aldea, consultar el tramo explorado, ver el muelle y seguir el barco. Arrastra sobre el agua para soltar la cámara. **Aldeas y rutas** dibuja el trayecto fluvial activo en turquesa.
+- Con muelle, madera y mano de obra, los vecinos construyen su propio barco. Exploran el cauce, pescan, intercambian excedentes y buscan terrenos donde fundar otra aldea. La cuarta comunidad de una región se funda por río.
+- También puedes llegar al puerto desde **Aldea → Puerto y navegación**. Las teclas **0** y **9** abren el puerto y el ejemplo respectivamente.
+
+[Reglas y pruebas de la fase 13](docs/NAVEGACION.md) · [Astillero](docs/pruebas/fluvial/astillero.png) · [La Alondra](docs/pruebas/fluvial/comercio.png) · [Colonos hacia Ribera](docs/pruebas/fluvial/colonos.png) · [Ruta del desembarco](docs/pruebas/fluvial/expedicion.png)
 
 ## Fase 12 · Culturas, creencias y arquitectura
 
@@ -45,17 +57,17 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11` y `fase-12` identifican las versiones de aldeas, reinos, guerras, tecnología y culturas.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
 ## Visitar las aldeas y seguir un trueque
 
-Abre **[CuencaDelAmbar.exe](build/CuencaDelAmbar.exe)**. Pulsa **V** para ver las aldeas, las reservas de cada comunidad y las rutas. Pulsa **1–3** o elige una aldea con el ratón para visitarla. **Y** sigue al viajero activo y **M** abre el atlas. **B** vuelve a la aldea seleccionada.
+Abre **[CuencaDelAmbar.exe](build/CuencaDelAmbar.exe)**. Pulsa **V** para ver las aldeas, las reservas de cada comunidad y las rutas. Pulsa **1–4** o elige una aldea con el ratón para visitarla. **Y** sigue al viajero activo y **M** abre el atlas. **B** vuelve a la aldea seleccionada.
 
 Con **F8** puedes guardar el mundo actual y crear una copia jugable del ejemplo de tres aldeas. Empieza en pausa en el año 113, con 55 habitantes. Pulsa **Y** y después **Espacio** para acompañar a Joel. **F9** permite volver al mundo anterior. Cada uso de **F8** crea una partida nueva.
 
-En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. Cada región admite hasta tres aldeas. Desde la fase 12 la población de cada una puede superar las 24 personas.
+En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. Cada región admite hasta cuatro aldeas desde la fase 13. Desde la fase 12 la población de cada una puede superar las 24 personas.
 
 [Reglas, capturas y pruebas en cinco semillas](docs/ALDEAS.md) · [Expedición](docs/pruebas/aldeas/fundacion.png) · [Mercader](docs/pruebas/aldeas/mercader.png) · [Olmeda](docs/pruebas/aldeas/olmeda.png)
 
@@ -135,7 +147,8 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | K | Consultar reinos, gobernantes, diplomacia y crónica |
 | F7 | Guardar y crear una copia independiente del ejemplo de reinos |
 | M | Consultar las nueve capas del atlas en mundos regionales |
-| V | Abrir Aldeas y rutas. En esta vista, usar 1–3 para visitar una aldea |
+| 0 / 9 | Abrir Río / crear una copia independiente del ejemplo de navegación |
+| V | Abrir Aldeas y rutas. En esta vista, usar 1–4 para visitar una aldea |
 | Y | Seguir a la persona que encabeza un viaje entre aldeas |
 | F8 | Guardar la partida y crear una copia independiente del valle con tres aldeas |
 | B / F4 | Encuadrar la aldea / alternar el panel de habitantes |

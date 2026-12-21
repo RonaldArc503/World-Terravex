@@ -132,6 +132,7 @@ func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
 	if checkpoint(): _notice("Nueva partida · "+title)
 	return true
 
+const RIVER:="res://examples/navegacion.sav"
 const CULTURE:="res://examples/culturas.sav"
 const TECH:="res://examples/tecnologia.sav"
 const CAMPAIGN:="res://examples/guerra.sav"
@@ -140,7 +141,15 @@ const DEMO:="res://examples/aldeas.sav"
 
 # Start from a real, unmodified valley. Never reuse the example's slot ID.
 func open_example(political:=false,war:=false,tech:=false,culture:=false) -> bool:
-	var item:=Store._read(CULTURE if culture else TECH if tech else CAMPAIGN if war else (REALMS if political else DEMO),true)
+	var path:=CULTURE if culture else TECH if tech else CAMPAIGN if war else (REALMS if political else DEMO)
+	var label:="Culturas" if culture else "Tecnología" if tech else "Guerra" if war else ("Reinos" if political else "Tres aldeas")
+	return _example(path,label+" · Ejemplo")
+
+func open_river() -> bool:
+	return _example(RIVER,"Navegación · Ejemplo")
+
+func _example(path:String,label:String) -> bool:
+	var item:=Store._read(path,true)
 	if not item.has("snapshot"):
 		_notice("Ejemplo no disponible")
 		return false
@@ -150,7 +159,7 @@ func open_example(political:=false,war:=false,tech:=false,culture:=false) -> boo
 		return false
 	if not checkpoint(): return false
 	active_id=store.new_id()
-	title="Culturas · Ejemplo" if culture else "Tecnología · Ejemplo" if tech else "Guerra · Ejemplo" if war else ("Reinos · Ejemplo" if political else "Tres aldeas · Ejemplo")
+	title=label
 	game._generate(candidate,item.snapshot.view)
 	game.hint=0.
 	game._sync_visuals(0.)

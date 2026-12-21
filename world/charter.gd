@@ -25,7 +25,8 @@ func begin(id:int):
 func _lot(t:Town,c:Vector2i) -> bool:
 	var nav:=t.nav
 	var gate:=c+Site.DOOR
-	if not nav.walkable(gate) or nav.regions[nav.index(gate)]!=nav.regions[nav.index(t.site.store)]: return false
+	if not nav.walkable(gate): return false
+	if t.port.job!=t.port.COLONY and nav.regions[nav.index(gate)]!=nav.regions[nav.index(t.site.store)]: return false
 	var lo:=INF
 	var hi:=-INF
 	for off:Vector2i in Site.FOOTPRINT:
@@ -38,7 +39,11 @@ func _lot(t:Town,c:Vector2i) -> bool:
 
 func _sample(t:Town,all:Array,c:Vector2i):
 	var nav:=t.nav
-	if not nav.walkable(c) or nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: return
+	if not nav.walkable(c) or nav.bank[nav.index(c)]==0: return
+	var sailing:=t.port.job==t.port.COLONY
+	if sailing:
+		if not t.port.known(t,c): return
+	elif nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: return
 	var map:=t.eco.map
 	var j:=map.index(c.x,c.y)
 	var margin:=map.margin[j]
@@ -49,7 +54,7 @@ func _sample(t:Town,all:Array,c:Vector2i):
 	for other:Town in all:
 		if c.distance_squared_to(other.site.store)<GAP*GAP: return
 	var distance:=c.distance_to(t.site.store)
-	if distance>RADIUS: return
+	if not sailing and distance>RADIUS: return
 	var flat:=0
 	var trees:=0
 	var rock:=0
@@ -65,6 +70,7 @@ func _sample(t:Town,all:Array,c:Vector2i):
 			elif nav.site(v) and absf(nav.heights[nav.index(v)]-nav.heights[nav.index(c)])<.1: flat+=1
 	if flat<16: return
 	var quality:=flat*.13+map.fertility[j]*10.+mini(trees,6)*.64+mini(rock,3)+mini(orchard,3)-distance*.088-margin*.16
+	if sailing: quality+=distance*.12
 	var i:=scores.bsearch(-quality)
 	scores.insert(i,-quality)
 	shortlist.insert(i,c)
@@ -75,11 +81,13 @@ func _claim(t:Town,a:Vector2i) -> Site:
 	for offset in [Vector2i(5,0),Vector2i(-5,0),Vector2i(0,5),Vector2i(0,-5),Vector2i(4,3),Vector2i(-4,-3)]:
 		var b:Vector2i=a+offset
 		if not _lot(t,b): continue
-		var original:=nav.sizes[nav.regions[nav.index(t.site.store)]]
+		var sailing:=t.port.job==t.port.COLONY
+		var start:=a+Site.DOOR if sailing else t.site.store
+		var original:=nav.sizes[nav.regions[nav.index(start)]]
 		for anchor in [a,b]:
 			for off in Site.FOOTPRINT: nav.block(anchor+off,true)
-		var link:=nav.expedition(t.site.store,a+Site.DOOR)
-		if not link.is_empty() and link.size()<=81 and nav.sizes[nav.regions[nav.index(t.site.store)]]==original-8:
+		var link:=nav.expedition(start,a+Site.DOOR)
+		if not link.is_empty() and link.size()<=81 and nav.sizes[nav.regions[nav.index(start)]]==original-8:
 			var site:=Site.new(t.eco,true)
 			if site._survey(a+Site.DOOR,b+Site.DOOR,water,true):
 				site.plots.assign([a,b])
@@ -95,6 +103,12 @@ func scan(all:Array) -> Site:
 	if cursor<SIDE*SIDE:
 		for i in 48:
 			var c:=t.site.store+Vector2i(cursor%SIDE,cursor/SIDE)*2-Vector2i.ONE*RADIUS
+			if t.port.job==t.port.COLONY:
+				# Scan a swath along the explored river, including disconnected banks.
+				var span:=t.port.reach.y-t.port.reach.x
+				var z:=t.port.reach.x+roundi(float(cursor/SIDE)*span/RADIUS)
+				var section:Vector4=t.port.course(t).section(z)
+				c=Vector2i(roundi(section.x)+cursor%SIDE-SIDE/2,z)
 			_sample(t,all,c)
 			cursor+=1
 			if cursor>=SIDE*SIDE: break

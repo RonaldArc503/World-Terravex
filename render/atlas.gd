@@ -208,7 +208,7 @@ func _draw():
 			var tint:Color=Sim.Routes.Realms.COLORS[i]
 			draw_rect(Rect2(x,276,9,9),tint)
 			_text(x+13,285,Sim.Routes.NAMES[i],tint,11)
-			x+=76
+			x+=60 if model.routes.realms.seats.size()>3 else 76
 		_text(389,301,LEGENDS[selected],DIM,10)
 	else: _text(389,286,LEGENDS[selected],GOLD,12)
 	var m:=model.map

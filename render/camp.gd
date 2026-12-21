@@ -11,6 +11,8 @@ var village:=VillageArt.new()
 var civic:=CivicArt.new()
 var bridge:MeshInstance3D
 var dock:MeshInstance3D
+const Boat=preload("res://render/river_boat.gd")
+var vessel:Boat
 var hearth:MeshInstance3D
 var statue:MeshInstance3D
 var far:=false
@@ -99,6 +101,7 @@ func set_far(value:bool):
 	for plot in plots: plot.get_child(0).visible=not far
 	if basket: basket.visible=not far
 	if hearth: hearth.visible=not far
+	if vessel: vessel.visible=not far
 
 func _landmarks():
 	var culture:=town.culture
@@ -154,10 +157,16 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			_population()
 			last_population=population
 	if not far:
+		if town.port.built>0:
+			if not vessel:
+				vessel=Boat.new()
+				add_child(vessel)
+				vessel.build(town,material)
+			vessel.update(town,blend,settlements)
 		for p in town.living:
 			var figure:=figures[p.id]
 			figure.visible=not p.sheltered
-			figure.position=p.previous.lerp(p.current,blend)
+			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else p.previous.lerp(p.current,blend)
 			var mat:=figure.material_override as ShaderMaterial
 			mat.set_shader_parameter("reverse",p.direction.dot(Vector2(right.x,right.z))<0.)
 			if last_tick!=town.tick or figure.scale==Vector3.ONE:
@@ -165,6 +174,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				if p.age<3: height=.87
 				elif p.age<18: height=.87+p.age*.036
 				elif p.age>=60: height-=.11
+				if p.task==Town.SAIL: height*=.72
 				figure.scale=Vector3.ONE*height
 				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense))
 	if last_tick==town.tick: return

@@ -2,7 +2,12 @@ extends RefCounted
 
 const Town=preload("res://simulation/settlement.gd")
 const Charter=preload("res://world/charter.gd")
-const LIMIT:=3
+const LIMIT:=4
+const FOUND_POPULATION:=16
+const FOUND_BUILDINGS:=7
+const FOUND_MATERIALS:=Vector2i(11,6)
+const FOUND_REACH:=32
+var fishery:=preload("res://simulation/fishery.gd").new()
 const Realms=preload("res://simulation/realms.gd")
 const NAMES:=Realms.NAMES
 var realms:=Realms.new()
@@ -74,10 +79,16 @@ func _connect(a:int,b:int):
 	roads.append(path)
 	uses.append(0)
 
+static func founding_grain(t:Town) -> int:
+	# Only the kit must travel as grain. Free meals at home can come from
+	# any of the three stores, excluding food already promised to a resident.
+	var fresh:=t.pantry-t.held_meals+t.port.fish-t.port.held
+	return KIT[0].y+maxi(0,maxi(6,t.living.size()/2)-fresh)
+
 func _ready_to_found(t:Town) -> bool:
-	if t.lodge<0 or t.living.size()<16 or t.completed<7: return false
+	if t.lodge<0 or t.living.size()<FOUND_POPULATION or t.completed<FOUND_BUILDINGS: return false
 	var free:=t.trades._free(t)
-	return free.x>=11 and free.y>=6 and t.grain-t.held_grain>=8+maxi(6,t.living.size()/2)
+	return free.x>=FOUND_MATERIALS.x and free.y>=FOUND_MATERIALS.y and t.grain-t.held_grain>=founding_grain(t)
 
 # A household moves together. Defer the journey until infants can walk,
 # pregnancies end and all members are free to leave.
@@ -87,12 +98,12 @@ func _household(t:Town,p:Town.Person) -> Array[int]:
 	var adults:=[p]
 	if p.partner>=0: adults.append(t.people[p.partner])
 	for adult:Town.Person in adults:
-		if adult.due>0 or adult.age>56 or t.tick-adult.moved_at<8*YEAR: return []
+		if adult.booked or adult.due>0 or adult.age>56 or t.tick-adult.moved_at<8*YEAR: return []
 		group.append(adult.id)
 		for id in adult.children:
 			var kid:=t.people[id]
 			if not kid.alive or kid.age>=18 or id in group: continue
-			if kid.age<3 or kid.village!=t.number: return []
+			if kid.booked or kid.age<3 or kid.village!=t.number: return []
 			group.append(id)
 	return group
 
@@ -124,6 +135,11 @@ func _pioneers(t:Town) -> Array[int]:
 			return result
 	return []
 
+func by_river() -> bool:
+	if origin<0 or origin>=towns.size(): return false
+	var port:=towns[origin].port
+	return port.job in [port.BARTER,port.COLONY]
+
 func _plan(kind:int,a:int,b:int,group:Array[int]):
 	started=towns[0].tick
 	mode=kind
@@ -151,6 +167,7 @@ func _finish():
 		receiving.arrivals_due=0
 		# A cancelled move releases the beds reserved before any manual arrivals.
 		if leg==GATHER: receiving.family.house(receiving)
+	if leg==GATHER and by_river(): t.port._release(t)
 	if mode==FOUND: charter.begin(-1)
 	party.clear()
 	mode=IDLE
@@ -166,6 +183,12 @@ func _dispatch():
 	leg=BACK if back else OUT
 	var a:=dest if back else origin
 	var b:=origin if back else dest
+	if by_river():
+		var t:=towns[origin]
+		var land:=towns[dest]
+		if back: t.port.turn()
+		else: t.port.sail(t,land.port.berth(land,mode!=TRADE))
+		return
 	var index:=road(a,b)
 	var path:=roads[index].duplicate()
 	if a>b: path.reverse()
@@ -182,6 +205,10 @@ func _settle():
 	var a:=towns[origin]
 	var b:=towns[dest]
 	if mode==FOUND:
+		if by_river():
+			a.port.deliver(a,b)
+			a.port.last="Fundación de "+NAMES[dest]+" por río"
+			realms.record(a.family.clock,NAMES[origin]+" · "+a.port.last)
 		b.founded=a.tick
 		b.seeds=Town.SEED_BAGS
 		b.grain=KIT[0].y-b.seeds
@@ -190,6 +217,10 @@ func _settle():
 		next_found=a.tick+12*YEAR
 		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,NAMES[dest]])
 	else:
+		if by_river():
+			a.port.deliver(a,b,false)
+			a.port.last="Nuevos vecinos en "+NAMES[dest]
+			realms.record(a.family.clock,"Mudanza fluvial a "+NAMES[dest])
 		realms.contact(origin,dest,a.family.clock,false)
 		migrants+=party.size()
 		var who:=a.people[party[0]].first_name+" se muda" if party.size()==1 else "%d se mudan"%party.size()
@@ -233,7 +264,7 @@ func _launch(site:Town.Site):
 	# producer complement it, depending on the third site's local resources.
 	towns[0].specialty=Town.GRAIN
 	b.specialty=Town.FRUIT
-	if b.number==2:
+	if b.number>=2:
 		var ore:=0
 		for c in t.eco.stones:
 			if c.distance_squared_to(site.store)<225: ore+=t.eco.stone_yield(c)
@@ -245,10 +276,28 @@ func _launch(site:Town.Site):
 		p.load_count=KIT[i].y
 		_add(t,p.cargo,-p.load_count)
 	charter.begin(-1)
-	note("Expedición de %s hacia %s"%[NAMES[origin],NAMES[dest]])
+	note(("Expedición fluvial" if by_river() else "Expedición")+" de %s hacia %s"%[NAMES[origin],NAMES[dest]])
 	_dispatch()
 
+func _reinforce() -> bool:
+	# Founding by boat can leave an isolated community without a road. Once
+	# its founders grow old, send a willing household to the original landing.
+	for b in towns:
+		if b.port.parent<0 or b.living.size()>=3 or b.completed<2: continue
+		var a:=towns[b.port.parent]
+		if not a.port.ready() or a.living.size()<11 or campaign.hostile(realms,a.number,b.number): continue
+		var room:=b.family.beds(b)-b.family.expected(b)
+		if room<1 or b.family._free_food(b)<5: continue
+		for p in a.living:
+			var group:=_household(a,p)
+			if group.is_empty() or group.size()>mini(6,room): continue
+			if not a.port.reserve(a,a.port.COLONY,group): continue
+			_plan(MOVE,a.number,b.number,group)
+			return true
+	return false
+
 func _migration() -> bool:
+	if _reinforce(): return true
 	var best:=0.
 	var group:Array[int]=[]
 	var start:=-1
@@ -350,7 +399,7 @@ func _merchant(t:Town) -> int:
 	var chosen:=-1
 	var best:=-INF
 	for p in t.living:
-		if p.age<18 or p.age>=60 or p.due>0 or p.energy<.45 or p.appetite>.48 or p.thirst>.54: continue
+		if p.booked or p.age<18 or p.age>=60 or p.due>0 or p.energy<.45 or p.appetite>.48 or p.thirst>.54: continue
 		var score:=p.skill[Town.Trades.HAUL]*.4+p.energy*7.-p.cell.distance_to(t.site.store)
 		if p.trade==Town.Trades.HAUL: score+=40.
 		if score>best:
@@ -363,10 +412,17 @@ func _barter() -> bool:
 	var selected:=Vector2i(-1,-1)
 	var trader:=-1
 	var best:=-2
-	for i in links.size():
-		var pair:=links[(swaps+i)%links.size()]
+	var waterways:=false
+	var pairs:=realms.ties.keys()
+	for i in pairs.size():
+		var pair:Vector2i=pairs[(swaps+i)%pairs.size()]
 		var a:=towns[pair.x]
 		var b:=towns[pair.y]
+		if not a.port.connects(a,b) and b.port.connects(b,a):
+			a=towns[pair.y]
+			b=towns[pair.x]
+		var water:=a.port.connects(a,b)
+		if not water and road(pair.x,pair.y)<0: continue
 		if a.granary<0 or b.completed<2 or a.living.is_empty() or b.living.is_empty(): continue
 		if b.granary<0 and b.tick-b.founded<8*YEAR: continue
 		if campaign.hostile(realms,pair.x,pair.y): continue
@@ -375,11 +431,16 @@ func _barter() -> bool:
 		var id:=_merchant(a)
 		if id<0: continue
 		var rank:=realms.priority(pair) if swaps%2==0 else 0
+		if water: rank+=1
 		if rank>best:
 			best=rank
-			selected=pair
+			waterways=water
+			selected=Vector2i(a.number,b.number)
 			trader=id
 	if trader<0: return false
+	if waterways:
+		var a:=towns[selected.x]
+		a.port.reserve(a,a.port.BARTER,[trader])
 	_plan(TRADE,selected.x,selected.y,[trader])
 	return true
 
@@ -415,6 +476,9 @@ func _exchange():
 		p.load_count=take.y
 		_dispatch()
 		return
+	if by_river():
+		a.port.deliver(a,b)
+		realms.record(a.family.clock,"Trueque fluvial · %s y %s"%[NAMES[origin],NAMES[dest]])
 	p.cargo=Town.EMPTY
 	p.load_count=0
 	p.trips+=1
@@ -431,6 +495,7 @@ func _progress():
 			_finish()
 			return
 		if mode==FOUND and charter.cursor<Charter.SIDE*Charter.SIDE: charter.scan(towns)
+		if by_river() and not a.port.gathered(a): return
 		for id in party:
 			var p:=a.people[id]
 			if p.task!=Town.MEET or p.walking(): return
@@ -442,6 +507,7 @@ func _progress():
 		elif mode==WAR: campaign.launch(self)
 		else: _dispatch()
 		return
+	if by_river() and not a.port._at_sea(a): return
 	for id in party:
 		if a.people[id].walking(): return
 	if mode==WAR: campaign.clash(self)
@@ -455,16 +521,16 @@ func balanced() -> bool:
 	var delta:=[0,-eco.foraged,-eco.logged,-eco.quarried,-Town.SEED_BAGS]
 	if mode==TRADE and leg==OUT: delta[take.x]+=take.y
 	for t in towns:
-		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals
+		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals-t.port.eaten
 		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
 		for p in t.living:
 			if p.cargo==Town.SEED: delta[Town.GRAIN]+=p.load_count
 			elif p.cargo in [Town.FRUIT,Town.GRAIN,Town.STONE,Town.WOOD]: delta[p.cargo]+=p.load_count
-	return delta==[0,0,0,0,0]
+	return delta==[0,0,0,0,0] and fishery.balanced(towns)
 
 func advance():
 	for t in towns:
@@ -472,12 +538,14 @@ func advance():
 		t.advance()
 	var t:=towns[0]
 	if t.eco.map.version==1 or t.people.is_empty(): return
+	for village in towns: village.port.advance(village,self)
 	_decide(t)
 	if mode==WAR: realms.sync(towns)
 	else: realms.advance(towns,campaign.truce)
 	campaign.sync(realms)
 	campaign.yearly(self)
 	if t.family.clock%YEAR==0:
+		fishery.renew()
 		for village in towns:
 			village.tech.research(village,realms)
 			village.culture.advance(village,self)
@@ -494,6 +562,9 @@ func _decide(t:Town):
 			if not _ready_to_found(a): continue
 			var group:=_pioneers(a)
 			if group.is_empty(): continue
+			var water:=a.port.ready() and a.port.reach.y-a.port.reach.x>=FOUND_REACH
+			if water: water=a.port.reserve(a,a.port.COLONY,group)
+			if not water and towns.size()>=3: continue
 			_plan(FOUND,a.number,-1,group)
 			next_found=t.tick+YEAR
 			return

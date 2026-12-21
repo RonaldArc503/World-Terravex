@@ -12,6 +12,7 @@ func _initialize():
 	var original:=State.capture(sim)
 	original.region.erase("technology")
 	original.region.erase("culture")
+	original.region.erase("river")
 	check(var_to_bytes(original)==var_to_bytes(item.snapshot.world),"Fase 10 · misma guerra, personas y recursos")
 	var march:PackedByteArray
 	var fallen:=0

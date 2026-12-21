@@ -50,9 +50,16 @@ func map(g):
 		var path:=PackedVector2Array()
 		for point in r.roads[i]:
 			path.append(g.camera.unproject_position(g.town.point(Vector2i(point))+Vector3.UP*.18))
-		var active:=r.leg!=Network.GATHER and r.road(r.origin,r.dest)==i
+		var active:=r.leg!=Network.GATHER and not r.by_river() and r.road(r.origin,r.dest)==i
 		g.draw_polyline(path,Color("1e271fd0"),4. if active else 3.)
 		g.draw_polyline(path,Color("ffe896") if active else Color("d7c389"),2. if active else 1.)
+	if r.by_river() and r.leg!=Network.GATHER:
+		var source:=r.towns[r.origin]
+		var line:=PackedVector2Array()
+		for j in 101:
+			line.append(g.camera.unproject_position(source.port.sample(source,j*.01)))
+		g.draw_polyline(line,g.INK,4.)
+		g.draw_polyline(line,Color("84e7dd"),2.)
 	for t in r.towns:
 		var pos:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()
 		g.draw_circle(pos,6.,g.INK)
@@ -102,13 +109,17 @@ func _journey(g,r:Network,o:Vector2):
 	var a:=r.dest if r.leg==Network.BACK else r.origin
 	var b:=r.origin if r.leg==Network.BACK else r.dest
 	var title:String=["","Fundación","Mudanza","Trueque","Guerra"][r.mode]
-	g._text(o+Vector2(0,13),title+"   ·   "+p.first_name,g.GOLD,12)
+	title+=" por río" if r.by_river() else "   ·   "+p.first_name
+	g._text(o+Vector2(0,13),title,g.GOLD,12)
 	var route:String=Network.NAMES[a]+" → "+(Network.NAMES[b] if b>=0 else "Buscando tierras")
 	g._text(o+Vector2(0,31),route,g.TEXT,11)
-	var status:="Reunión en la plaza"
+	var status:="Reunión en el puerto" if r.by_river() else "Reunión en la plaza"
 	var progress:=0.
 	if r.leg!=Network.GATHER:
 		progress=(p.waypoint-1+p.travel)/maxi(1,p.path.size()-1)
+		if r.by_river():
+			var h:=r.towns[r.origin].port
+			progress=float(h.elapsed)/maxi(1,h.duration)
 		if r.mode==Network.WAR:
 			status="Batalla" if r.campaign.battle_at>=0 else ("Marcha" if r.leg==Network.OUT else "Regreso")
 			status+=" · %d soldados"%r.party.size()
@@ -122,6 +133,7 @@ func _journey(g,r:Network,o:Vector2):
 	g._text(traveler.position+Vector2(6,14),"Y  Seguir",g.TEXT,11)
 
 func draw(g):
+	example=Rect2()
 	var r:Network=g.sim.routes
 	var o:=Vector2(g.size.x-238,13)
 	box=Rect2(o,Vector2(226,406))
@@ -132,15 +144,16 @@ func draw(g):
 	g._text(close.position+Vector2(6,14),"V  Salir",g.TEXT,11)
 	g._text(o+Vector2(10,40),"Año %d   ·   %d habitantes   ·   ×%d"%[1+g.town.family.clock/Network.YEAR,r.total(),g.speed],g.LEAF,11)
 	cards.clear()
-	for t in r.towns: _card(g,t,o+Vector2(10,49+58*t.number))
-	var y:=49+r.towns.size()*58
+	var height:=55 if r.towns.size()==4 else 58
+	for t in r.towns: _card(g,t,o+Vector2(10,49+height*t.number))
+	var y:=49+r.towns.size()*height
 	_journey(g,r,o+Vector2(10,y+4))
-	y+=77
+	y+=70 if r.towns.size()==4 else 77
 	g.draw_line(o+Vector2(10,y),o+Vector2(216,y),g.LINE)
 	g._text(o+Vector2(10,y+18),"Trueques  %d   ·   Rutas  %d"%[r.swaps,r.links.size()],g.GOLD,12)
 	g._text(o+Vector2(10,y+34),"Colonos  %d   ·   Migrantes  %d"%[r.settlers,r.migrants],g.DIM,11)
+	if r.towns.size()==4: return
 	g._text(o+Vector2(10,y+51),"Últimos sucesos",g.LEAF,11)
-	example=Rect2()
 	if r.towns.size()==1 and g.get_parent().saves.enabled:
 		example=Rect2(o+Vector2(10,366),Vector2(206,27))
 		g.draw_rect(example,Color("577c4d") if example.has_point(g.get_local_mouse_position()) else Color("415d46"))

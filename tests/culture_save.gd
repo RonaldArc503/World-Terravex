@@ -10,6 +10,7 @@ func _initialize():
 	var r:=sim.routes
 	var base:=State.capture(sim)
 	base.region.erase("culture")
+	base.region.erase("river")
 	check(var_to_bytes(base)==var_to_bytes(item.snapshot.world),"Fase 11 · identidad, campaña, edificios y reservas")
 	var ready:=false
 	var bridge:=false

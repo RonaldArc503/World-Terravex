@@ -38,6 +38,7 @@ func _initialize():
 	original.region.erase("campaign")
 	original.region.erase("technology")
 	original.region.erase("culture")
+	original.region.erase("river")
 	check(var_to_bytes(original)==var_to_bytes(item.snapshot.world),"Fase 9 · identidades, gobierno y recursos")
 	var prev:=0
 	while sim.tick<360*205:

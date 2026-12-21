@@ -1,0 +1,53 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31416 · lado 192
+3494 · Ámbar · astillero · (0, 0)
+OK · astillero · restauración exacta
+Año 10 · población, edificios, peces, ventas, colonias [[8, 5, 0, 0, 0]]
+OK · astillero · 320 pasos idénticos
+4034 · Ámbar · exploracion · (-11, -11)
+OK · exploracion · restauración exacta
+OK · exploracion · 320 pasos idénticos
+4873 · Ámbar · pesca · (-11, 45)
+OK · pesca · restauración exacta
+4921 · Ámbar · captura · (-11, 45)
+OK · captura · restauración exacta
+OK · pesca · 320 pasos idénticos
+OK · captura · 320 pasos idénticos
+Año 20 · población, edificios, peces, ventas, colonias [[13, 6, 6, 0, 0]]
+Año 30 · población, edificios, peces, ventas, colonias [[14, 7, 21, 0, 0]]
+Año 40 · población, edificios, peces, ventas, colonias [[19, 8, 42, 0, 0], [0, 0, 0, 0, 0]]
+Año 50 · población, edificios, peces, ventas, colonias [[12, 8, 60, 0, 0], [6, 2, 0, 0, 0]]
+Año 60 · población, edificios, peces, ventas, colonias [[12, 8, 84, 0, 0], [6, 3, 0, 0, 0]]
+24111 · Ámbar · preparativos · (-26, 86)
+OK · preparativos · restauración exacta
+OK · preparativos · 320 pasos idénticos
+24502 · Ámbar · colonos · (-26, 86)
+OK · colonos · restauración exacta
+24665 · Ámbar · desembarco · (-26, 86)
+OK · desembarco · restauración exacta
+OK · colonos · 320 pasos idénticos
+OK · desembarco · 320 pasos idénticos
+Año 70 · población, edificios, peces, ventas, colonias [[15, 8, 99, 0, 1], [6, 4, 0, 0, 0], [5, 1, 0, 0, 0]]
+Año 80 · población, edificios, peces, ventas, colonias [[17, 8, 120, 0, 1], [6, 5, 3, 0, 0], [5, 4, 0, 0, 0]]
+29075 · Ámbar · comercio · (-26, 86)
+OK · comercio · restauración exacta
+29159 · Ámbar · pago · (-26, 86)
+OK · pago · restauración exacta
+29322 · Ámbar · mercado · (-26, 86)
+OK · mercado · restauración exacta
+OK · comercio · 320 pasos idénticos
+OK · pago · 320 pasos idénticos
+OK · mercado · 320 pasos idénticos
+30639 · Ribera · ribera · (0, 0)
+OK · ribera · restauración exacta
+OK · ribera · 320 pasos idénticos
+Ámbar · (-8, -11) · (-26, 86) · capturas 123 consumidas 122 · intercambios 1 · colonias 2 · origen -1
+Sauceda · (-10, 33) · (-26, 86) · capturas 6 consumidas 6 · intercambios 0 · colonias 0 · origen -1
+Olmeda · (28, 58) · (0, 0) · capturas 0 consumidas 0 · intercambios 0 · colonias 0 · origen 0
+Ribera · (-11, 70) · (0, 0) · capturas 0 consumidas 0 · intercambios 0 · colonias 0 · origen 0
+OK · Construcción, exploración, pesca y regreso
+OK · Balance final de mercancías y pesca
+OK · Trueque fluvial completo
+OK · Colonia por río
+NAVEGACIÓN | errores 0

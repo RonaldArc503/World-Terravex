@@ -41,6 +41,7 @@ func run(n:int,years:int):
 			print(n," paso ",sim.tick," ",r.notices[-1])
 		if sim.tick%20==0:
 			verify(r.campaign.valid(r),"Campaña "+str(sim.tick))
+			verify(r.fishery.valid(r),"Navegación "+str(sim.tick))
 			for i in r.realms.seats.size():
 				verify(r.towns[i].culture.valid(r.towns[i],r),"Cultura "+str(sim.tick))
 				verify(r.towns[i].tech.valid(r.towns[i],r),"Tecnología "+str(sim.tick))
@@ -84,6 +85,7 @@ func run(n:int,years:int):
 		for i in range(1,path.size()):
 			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
 	for t in r.towns:
+		print(n," puerto ",t.number," barco ",t.port.built," exploración ",t.port.reach," capturas ",t.port.caught," consumo ",t.port.eaten," trueques fluviales ",t.port.sales," colonias ",t.port.colonies," origen ",t.port.parent)
 		print(n," aldea ",t.number," cultura ",t.culture.nombre()," · ",t.culture.creencia()," · ",t.culture.rites," ritos · ",t.culture.STYLES[t.culture.style]," · fogata ",t.culture.fire," · muelle ",t.culture.dock," · estatua ",t.culture.statue," · puente ",t.crossing.span)
 		print(n," aldea ",t.number," avances ",t.tech.progress," fabricación ",t.tech.made," pérdidas ",t.tech.lost," bajas ",t.tech.fallen.size())
 	print(n," guerras ",r.campaign.wars," conquistas ",r.campaign.conquests," independencias ",r.campaign.revolts)

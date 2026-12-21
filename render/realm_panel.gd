@@ -5,8 +5,8 @@ const Town=Realms.Town
 const SIGILS:=[
 	[8,42,28,119,28,42,8],
 	[1,15,29,58,116,104,16],
-	[8,28,54,107,8,28,62]]
-const CLOTH:=[Color("924427"),Color("246459"),Color("824151")]
+	[8,28,54,107,8,28,62],[8,12,14,47,127,62,85]]
+const CLOTH:=[Color("924427"),Color("246459"),Color("824151"),Color("6b4d8a")]
 const PAGE:=5
 var offset:=0
 var military:=false
@@ -136,8 +136,9 @@ func draw(g):
 	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
 	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
 	_button(g,"close",Rect2(o+Vector2(221,6),Vector2(16,22)),"×")
+	var spacing:=56 if r.seats.size()>3 else 75
 	for j in r.seats.size():
-		_button(g,j,Rect2(o+Vector2(10+j*75,35),Vector2(72,22)),Realms.NAMES[j],i==j)
+		_button(g,j,Rect2(o+Vector2(10+j*spacing,35),Vector2(spacing-2,22)),Realms.NAMES[j],i==j)
 	if i>=r.seats.size():
 		g._text(o+Vector2(10,90),"Los colonos siguen en camino.")
 		return
@@ -174,7 +175,7 @@ func draw(g):
 		g._text(o+Vector2(10,165),"Sucesión familiar o elección" if r.crown(i) else "Elecciones cada 8 años",g.DIM,11)
 	g._text(o+Vector2(10,190),"Diplomacia",g.GOLD,13)
 	g._text(o+Vector2(169,190),"Reputación",g.DIM,10)
-	var y:=209
+	var y:=204 if r.seats.size()>3 else 209
 	for j in r.seats.size():
 		if j==i: continue
 		var link:Dictionary=r.ties[r.pair(i,j)]
@@ -182,7 +183,7 @@ func draw(g):
 		var status: String="Mismo reino" if r.seats[j].capital==cap else r.tier(link.score)
 		g._text(o+Vector2(78,y),status,g.TEXT,11)
 		g._text(o+Vector2(199,y),"%+d"%link.score,g.LEAF if link.score>=0 else Color("ff9278"),10)
-		y+=17
+		y+=14 if r.seats.size()>3 else 17
 	if r.seats.size()==1:
 		g._text(o+Vector2(10,y),"Sin otras aldeas. Las familias",g.DIM,11)
 		g._text(o+Vector2(10,y+16),"pueden fundarlas al crecer.",g.DIM,11)

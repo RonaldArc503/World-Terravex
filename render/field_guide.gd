@@ -12,6 +12,8 @@ const Network=Walkers.Routes
 const RoutePanel=preload("res://render/route_panel.gd")
 var route_panel:=RoutePanel.new()
 var routes_open:=false
+var port_open:=false
+var harbor:=preload("res://render/harbor_panel.gd").new()
 var realms_open:=false
 var realm_panel:=preload("res://render/realm_panel.gd").new()
 var camp_open:=false
@@ -90,6 +92,8 @@ func select_town(number:int):
 
 func clear():
 	creature=-1
+	port_open=false
+	harbor.tracking=false
 	realms_open=false
 	realm_panel.offset=0
 	realm_panel.military=false
@@ -157,6 +161,8 @@ func plant_at(c:Vector2i):
 func action(code:int):
 	if code in [KEY_L,KEY_O,KEY_F2,KEY_F4,KEY_P]:
 		routes_open=false
+		port_open=false
+		harbor.tracking=false
 		realms_open=false
 	match code:
 		KEY_J,KEY_U: get_parent().command(code)
@@ -669,7 +675,7 @@ func _draw_details(o:Vector2):
 	if p.cargo!=Town.EMPTY:
 		var destination:="Despensa" if p.hut<0 else town.huts[p.hut].title(p.hut)
 		if p.plot>=0: destination="Campo "+str(p.plot+1)
-		if p.task>=Town.MIGRATE: destination=Network.NAMES[sim.routes.origin if p.task==Town.RETURNING else sim.routes.dest]
+		if p.task>=Town.MIGRATE: destination=Network.NAMES[sim.routes.origin if p.task==Town.RETURNING or (p.task==Town.SAIL and sim.routes.leg==Network.BACK) else sim.routes.dest]
 		info="%d de %s  →  "%[p.load_count,Town.GOODS[p.cargo]]+destination
 	elif p.task==Town.BUILD: info=town.huts[p.hut].title(p.hut)+" · "+Town.STAGES[town.huts[p.hut].stage+1]
 	if p.task in [Town.MARCH,Town.WITHDRAW] or p.id in sim.routes.campaign.defenders:
@@ -792,7 +798,7 @@ func _draw():
 	elif _founder(): _draw_walk(town.people[followed-sim.animals.size()])
 	elif followed>=0: _draw_route()
 	if realms_open: realm_panel.map(self)
-	elif routes_open: route_panel.map(self)
+	elif routes_open and not port_open: route_panel.map(self)
 	if town and camp_open and not routes_open and not camp.far:
 		for i in town.huts.size():
 			var asleep:=0
@@ -816,6 +822,7 @@ func _draw():
 		draw_arc(p,10.,0.,TAU,16,INK,4.)
 		draw_arc(p,10.,0.,TAU,16,shade,2.)
 	if realms_open: realm_panel.draw(self)
+	elif port_open: harbor.draw(self)
 	elif routes_open: route_panel.draw(self)
 	elif opened: _draw_summary()
 	elif camp_open:

@@ -202,7 +202,7 @@ func _birth(town,mom):
 	record(town,"Nació %s · %s y %s"%[child.first_name,mom.first_name,dad.first_name])
 
 func _free_food(town) -> int:
-	return town.grain+town.pantry-town.held_meals-town.held_grain
+	return town.grain+town.pantry-town.held_meals-town.held_grain+town.port.fish-town.port.held
 
 func _decide(town):
 	if town.completed<2: return

@@ -1,0 +1,23 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 · lado 384
+Año 10 · población, edificios, peces, ventas, colonias [[6, 4, 0, 0, 0]]
+6977 · Ámbar · astillero · (0, 0)
+OK · astillero · restauración exacta
+Año 20 · población, edificios, peces, ventas, colonias [[10, 6, 0, 0, 0]]
+OK · astillero · 320 pasos idénticos
+7425 · Ámbar · exploracion · (-120, -120)
+OK · exploracion · restauración exacta
+OK · exploracion · 320 pasos idénticos
+8029 · Ámbar · pesca · (-120, -64)
+OK · pesca · restauración exacta
+8077 · Ámbar · captura · (-120, -64)
+OK · captura · restauración exacta
+OK · pesca · 320 pasos idénticos
+OK · captura · 320 pasos idénticos
+Año 30 · población, edificios, peces, ventas, colonias [[10, 6, 6, 0, 0]]
+Año 40 · población, edificios, peces, ventas, colonias [[12, 6, 9, 0, 0]]
+Ámbar · (-12, -120) · (-120, 104) · capturas 9 consumidas 9 · intercambios 0 · colonias 0 · origen -1
+OK · Construcción, exploración, pesca y regreso
+OK · Balance final de mercancías y pesca
+NAVEGACIÓN | errores 0

@@ -7,6 +7,8 @@ var tech:=Technology.new()
 const Culture=preload("res://simulation/culture.gd")
 const Crossing=preload("res://world/crossing.gd")
 var culture:=Culture.new()
+const Harbor=preload("res://simulation/harbor.gd")
+var port:=Harbor.new()
 var crossing:=Crossing.new()
 const Family=preload("res://simulation/families.gd")
 const Plan=preload("res://world/expansion.gd")
@@ -15,8 +17,8 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Site=preload("res://world/settlement_site.gd")
 const Trails=preload("res://world/trails.gd")
 const NAMES:=["Alba","Nilo","Mara","Ivo","Lina","Elio"]
-const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente"]
-const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada"]
+const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco"]
+const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle"]
 const GOODS:=["","fruta","madera","piedra","grano","semilla","agua"]
 enum {SHELTER,GRANARY,DEPOT,LODGE,FIELD,HOUSE}
 const BUILDINGS:=["Refugio","Granero","Almacén","Casa comunal","Campo","Vivienda"]
@@ -29,7 +31,7 @@ const LABOR:=[32,40,46,52]
 const TOTAL:=Vector2i(14,3)
 const PANTRY_TARGET:=10
 enum {IDLE, PICK, CHOP, MINE, DELIVER, BUILD, EAT, DRINK, REST, ROAM,
-	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW}
+	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT}
 enum {EMPTY, FRUIT, WOOD, STONE, GRAIN, SEED, PAIL}
 const BILLS:=[COSTS,
 	[Vector2i(0,4),Vector2i(5,0),Vector2i(5,0),Vector2i(6,0)],
@@ -279,7 +281,9 @@ func _release(p:Person):
 		trades.crafter=-1
 		tech.order=-1
 	if p.task==PICK and p.plant: p.plant.reserved-=p.reserved
-	if p.task==EAT: held_meals-=1
+	if p.task==EAT:
+		if p.reserved==1: port.held-=1
+		else: held_meals-=1
 	if p.task==EAT_GRAIN: held_grain-=1
 	if p.plot>=0 and p.cargo not in [SEED,PAIL]:
 		fields[p.plot].worker=-1
@@ -313,7 +317,8 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 	# Before looking across the whole region, favour timber within a short
 	# walk. Trees across a river may be close as the crow flies but require
 	# a detour of hundreds of steps, longer than the lifetime of the tree.
-	if good==WOOD and depot>=0 and living.size()>family.beds(self): budget=4000
+	var timber_for_settlers:=good==WOOD and specialty==EMPTY and completed>=9 and stock.x<11 and living.size()>=16
+	if good==WOOD and depot>=0 and (timber_for_settlers or living.size()>family.beds(self)): budget=4000
 	while i<pending.size() and i<budget:
 		var pos:=pending[i]
 		if chosen!=Site.NONE and i>45: break
@@ -349,7 +354,7 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 	if chosen==Site.NONE and good!=FRUIT and depot>=0:
 		var founding:=good==STONE and specialty==EMPTY and lodge>=0 and completed>=7 and living.size()>=16 \
 			and stock.x>=11 and stock.y+incoming(STONE,depot)<6
-		if not founding and living.size()<=family.beds(self): return false
+		if not founding and not timber_for_settlers and living.size()<=family.beds(self): return false
 		var region:=nav.regions[nav.index(dest)]
 		var sources:Dictionary=eco.stones if good==STONE else eco.trees
 		for c:Vector2i in sources:
@@ -431,11 +436,15 @@ func _choose(p:Person):
 		if not _plan(p,DELIVER,dest,6): p.remaining=8
 		return
 	if p.booked:
-		_plan(p,MEET,site.store,0)
+		_plan(p,MEET,site.water if p.id in port.crew else site.store,0)
 		return
 	if p.thirst>.59 and _plan(p,DRINK,site.water,16): return
 	# Once markets open, alternate some meals so fresh produce is consumed
 	# even with a full granary.
+	if p.appetite>.53 and port.fish>port.held and _plan(p,EAT,site.store,14):
+		port.held+=1
+		p.reserved=1
+		return
 	var fruit_day:=specialty!=EMPTY and p.meals%3==0 and pantry>held_meals
 	if p.appetite>.53 and not fruit_day and grain>held_grain and _plan(p,EAT_GRAIN,huts[granary].door if granary>=0 else site.store,16):
 		held_grain+=1
@@ -607,7 +616,10 @@ func _work(p:Person):
 			p.cargo=WOOD if p.task==TAKE_WOOD else STONE
 			p.load_count=p.reserved
 		EAT,EAT_GRAIN:
-			if p.task==EAT: pantry-=1
+			if p.task==EAT and p.reserved==1:
+				port.fish-=1
+				port.eaten+=1
+			elif p.task==EAT: pantry-=1
 			else:
 				grain-=1
 				grain_meals+=1

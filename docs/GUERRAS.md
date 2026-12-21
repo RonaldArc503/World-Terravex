@@ -23,7 +23,7 @@ La muestra es una partida de la [fase 9](REINOS.md) que avanzó con las reglas n
 - **Batalla.** Tras llegar los atacantes, el combate dura 120 pasos. La fuerza combina energía, viajes y experiencia en tala, minería y construcción. La defensa suma los edificios terminados y los defensores que llegaron a la plaza. El empate favorece a quien defiende. Se consumen las raciones y la expedición regresa a pie. El coste personal es fatiga. En esta fase no hay bajas por combate ni producción de armamento. Los cascos, las lanzas y los escudos son visuales.
 - **Conquista.** La aldea vencida y su territorio pasan a la capital vencedora. Se mantienen personas, familias, gobernante local, edificios y almacenes. La autonomía parte de 20. Si cae una capital, las demás aldeas que dependían de ella recuperan su soberanía. Después de una batalla, ambos bandos entran en tregua durante diez años.
 
-Hay una misión regional simultánea entre viajes civiles y militares. La fase 10 admitía tres aldeas de hasta 24 personas. La [fase 12](CULTURAS.md) mantiene tres aldeas y elimina el cupo por aldea. El territorio cambia por aldeas completas. [Panel militar](pruebas/guerras/campana.png) · [Resultado](pruebas/guerras/conquista.png) · [Continuidad de las partidas](PARTIDAS.md).
+Hay una misión regional simultánea entre viajes civiles y militares. La fase 10 admitía tres aldeas de hasta 24 personas. La [fase 12](CULTURAS.md) mantiene tres aldeas y elimina el cupo por aldea. La [fase 13](NAVEGACION.md) permite cuatro aldeas y mantiene las campañas por tierra. El territorio cambia por aldeas completas. [Panel militar](pruebas/guerras/campana.png) · [Resultado](pruebas/guerras/conquista.png) · [Continuidad de las partidas](PARTIDAS.md).
 
 ## Colocar criaturas con el ratón
 

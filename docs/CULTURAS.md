@@ -46,7 +46,7 @@ En **Criaturas** cada clic válido añade un individuo, incluso en pausa. Ya no 
 
 El censo incluye a los recién llegados, los embarazos y las mudanzas en marcha. Los vecinos alternan viviendas y parcelas según la demanda. Cuando una ubicación bloquearía un paso, la búsqueda con déficit de camas prueba alternativas. Si faltan materiales cercanos, los trabajadores pueden buscar más lejos y tienen que recorrer el trayecto. La intervención del jugador no añade comida ni materiales.
 
-El panel de habitantes indica camas ocupadas y reservadas o cuántas faltan. **Aldea → Viviendas** recorre todas las casas y **Aldea → Cultivos** todas las parcelas. El tamaño del terreno, la disponibilidad de recursos y el coste de simular cada individuo siguen condicionando el crecimiento. Se mantienen tres aldeas por región y la protección de 64 MiB de los archivos de partida. El selector de fauna inicial se aplica al crear el mundo.
+El panel de habitantes indica camas ocupadas y reservadas o cuántas faltan. **Aldea → Viviendas** recorre todas las casas y **Aldea → Cultivos** todas las parcelas. El tamaño del terreno, la disponibilidad de recursos y el coste de simular cada individuo siguen condicionando el crecimiento. En esta fase se mantienen tres aldeas por región y la protección de 64 MiB de los archivos de partida. La [fase 13](NAVEGACION.md) permite fundar una cuarta aldea por río. El selector de fauna inicial se aplica al crear el mundo.
 
 ## Cámara y mundo ampliado
 

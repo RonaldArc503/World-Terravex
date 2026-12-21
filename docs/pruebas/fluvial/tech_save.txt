@@ -1,0 +1,43 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 10 · misma guerra, personas y recursos
+OK · Investigación · restauración en 52920
+53133 Ámbar conquista Sauceda · 50/43 · 3 bajas bajas acumuladas 3
+OK · Investigación · 640 pasos y balance
+Fabricación 56199 1 · Lanza por Óscar
+OK · Taller · restauración en 56199
+OK · Taller · 640 pasos y balance
+59679 Sauceda resiste a Ámbar · 30/78 · 1 baja bajas acumuladas 4
+70803 Ámbar resiste a Olmeda · 36/90 · 1 baja bajas acumuladas 5
+OK · Equipamiento · restauración en 86341
+OK · Rechazo de arma duplicada
+OK · Rechazo de progreso imposible
+OK · Batalla equipada · restauración en 86570
+OK · Equipamiento · 640 pasos y balance
+OK · Batalla equipada · 640 pasos y balance
+OK · Rechazo de arma duplicada
+OK · Rechazo de progreso imposible
+93512 Olmeda resiste a Ámbar · 64/67 · 2 bajas bajas acumuladas 7
+OK · Bajas · restauración en 93512
+Aldea 0 · [100, 100, 100, 100, 0] producidas (1, 6) perdidas (0, 2)
+OK · Baja · Teo · 59
+OK · Baja · Clara · 113
+OK · Baja · Gael · 171
+OK · Baja · Iván · 202
+Aldea 1 · [100, 100, 100, 100, 100] producidas (6, 6) perdidas (0, 0)
+OK · Baja · Maia · 75
+OK · Baja · Clara · 70
+Aldea 2 · [100, 100, 100, 100, 0] producidas (0, 7) perdidas (0, 1)
+OK · Baja · Teo · 114
+Aldea 3 · [0, 0, 0, 0, 0] producidas (0, 0) perdidas (0, 0)
+OK · Bajas · 640 pasos y balance
+OK · Investigación
+OK · Taller
+OK · Equipamiento
+OK · Batalla equipada
+OK · Bajas
+OK · Equipo devuelto · 0
+OK · Equipo devuelto · 1
+OK · Equipo devuelto · 2
+OK · Equipo devuelto · 3
+TECNOLOGÍA | errores 0

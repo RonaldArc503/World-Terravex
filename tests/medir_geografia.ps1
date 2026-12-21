@@ -1,4 +1,4 @@
-param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture)
+param([int]$Seconds=18,[int[]]$Seeds=@(31415,31416,414),[switch]$Village,[switch]$Families,[switch]$Trades,[switch]$Routes,[switch]$Realms,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River)
 $ErrorActionPreference="Stop"
 $project=Split-Path -Parent $PSScriptRoot
 $exe=Join-Path $project 'build\CuencaDelAmbar.exe'
@@ -11,6 +11,7 @@ if ($Realms) { $out=Join-Path $project 'docs\pruebas\reinos' }
 if ($Wars) { $out=Join-Path $project 'docs\pruebas\guerras' }
 if ($Tech) { $out=Join-Path $project 'docs\pruebas\tecnologia' }
 if ($Culture) { $out=Join-Path $project 'docs\pruebas\culturas' }
+if ($River) { $out=Join-Path $project 'docs\pruebas\fluvial' }
 $threads=[Environment]::ProcessorCount
 $oldProfile=$env:APPDATA
 # Separate profile, so profiling never changes the player's checkpoints or logs.
@@ -20,6 +21,10 @@ try {
     foreach ($seed in $Seeds) {
         $extra=if ($seed -eq 414) { @('--size=240','--rivers=2','--lakes=2','--mountains=15') } else { @() }
         $arguments=@('--',"--benchmark=$Seconds","--seed=$seed","--count=60")+$extra
+        if ($River) {
+            if ($seed -ne 31415) { throw 'El ejemplo usa la semilla 31415.' }
+            $arguments+='--benchmark-river'
+        }
         if ($Culture) { $arguments+='--benchmark-culture' }
         if ($Village) { $arguments+='--benchmark-village' }
         if ($Families) { $arguments+='--benchmark-families' }

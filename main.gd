@@ -14,6 +14,7 @@ var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
 var benchmark_culture:=false
+var benchmark_river:=false
 const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
 var camp:Camp
@@ -76,6 +77,9 @@ func _ready():
 			"--benchmark-village": benchmark_village=true
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
+			"--benchmark-river":
+				benchmark_routes=true
+				benchmark_river=true
 			"--benchmark-tech":
 				benchmark_routes=true
 				benchmark_tech=true
@@ -139,7 +143,7 @@ func _ready():
 		get_tree().auto_accept_quit=false
 		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
 	if benchmark>0. and benchmark_routes:
-		var example:=Session.Store._read(Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
+		var example:=Session.Store._read(Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
 			push_error("Falta el ejemplo regional")
 			get_tree().quit(1)
@@ -265,6 +269,10 @@ func _frame_routes():
 	# Fit the actual paths into the free area to the left of the ledger.
 	var points:=PackedVector3Array()
 	var middle:=sim.town.center()
+	for t in sim.routes.towns: points.append(t.center()-middle)
+	if sim.routes.by_river() and sim.routes.leg!=sim.routes.GATHER:
+		var source:=sim.routes.towns[sim.routes.origin]
+		for j in 41: points.append(source.port.sample(source,j/40.)-middle)
 	for path in sim.routes.roads:
 		for point in path: points.append(sim.town.point(Vector2i(point))-middle)
 	var screen:=get_viewport().get_visible_rect().size
@@ -352,6 +360,24 @@ func _visit_house():
 	guide.family_open=false
 	guide.opened=false
 	_inspect_site(guide.town.huts[next].base)
+
+func open_port(id:int):
+	if not has_camp() or map.version<2:
+		guide.notify("La navegación necesita una aldea regional")
+		return
+	if id<0 or id>=sim.routes.towns.size(): return
+	visit_town(id)
+	guide.routes_open=true
+	guide.port_open=true
+	if guide.town.culture.dock!=guide.town.Site.NONE: view_landmark("dock")
+
+func view_boat():
+	if not guide.port_open or guide.town.port.built==0: return
+	guide.harbor.tracking=true
+	camp_view=true
+	zoom_point=false
+	yaw=.58
+	target_zoom=8.4
 
 func view_landmark(kind:String):
 	var t:=guide.town
@@ -446,6 +472,7 @@ func _pan_units(pixels:Vector2) -> Vector3:
 	return (right*pixels.x+down*pixels.y)/get_viewport().get_visible_rect().size.y
 
 func _wheel(pos:Vector2,inward:bool):
+	guide.harbor.tracking=false
 	var size:=get_viewport().get_visible_rect().size
 	var max_zoom:float=map.extent*1.25 if guide.routes_open else (map.extent-4.)*2./Vector2(size.aspect(),1./sin(.76)).length()
 	target_zoom=clampf(target_zoom*(.86 if inward else 1./.86),5.,max_zoom)
@@ -457,6 +484,9 @@ func _wheel(pos:Vector2,inward:bool):
 func _left_click(pos:Vector2):
 	if guide.creature>=0:
 		_place_creature(pos)
+		return
+	if guide.port_open:
+		guide.harbor.click(guide,pos)
 		return
 	if guide.realms_open:
 		guide.realm_panel.click(guide,pos)
@@ -515,6 +545,7 @@ func _unhandled_input(e:InputEvent):
 				dragging=true
 			pan=true
 		if pan:
+			guide.harbor.tracking=false
 			camp_view=false
 			# Keep the viewing plane fixed when the button is released over a slope.
 			target_zoom=zoom
@@ -529,6 +560,9 @@ func command(code:int):
 	if code in [KEY_H,KEY_TAB,KEY_Y,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]: zoom_point=false
 	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
 	match code:
+		KEY_0: open_port(guide.town.number if has_camp() else 0)
+		KEY_9:
+			if saves.enabled: saves.open_river()
 		KEY_Z:
 			show_routes(true)
 			if guide.realms_open:
@@ -546,7 +580,7 @@ func command(code:int):
 			elif guide.realms_open: _camp_focus()
 			else: show_routes(true)
 		KEY_V:
-			if guide.routes_open and not guide.realms_open: _camp_focus()
+			if guide.routes_open and not guide.realms_open and not guide.port_open: _camp_focus()
 			else: show_routes()
 		KEY_Y:
 			if has_camp(): follow_party()
@@ -554,7 +588,8 @@ func command(code:int):
 		KEY_J: _visit_plot()
 		KEY_U: _visit_house()
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
-			if guide.realms_open:
+			if guide.port_open: open_port(code-KEY_1)
+			elif guide.realms_open:
 				guide.realm_panel.select(guide,code-KEY_1)
 			elif guide.routes_open:
 				visit_town(code-KEY_1)
@@ -619,12 +654,14 @@ func _view(delta:float):
 		camp_view=false
 		zoom_point=false
 		follow=-1
+		guide.harbor.tracking=false
 		var d:=move.normalized().rotated(-yaw)*delta*zoom*.75
 		focus+=Vector3(d.x,0,d.y)
 	yaw+=delta*1.54*(float(Input.is_key_pressed(KEY_E))-float(Input.is_key_pressed(KEY_Q)))
 	if benchmark>0.:
 		yaw=.37+elapsed*TAU/benchmark
 		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
+		if benchmark_river: target_zoom=12.+4.*sin(elapsed*TAU/benchmark)
 		if benchmark_culture:
 			guide.speed=4
 			target_zoom=71.-58.*cos(elapsed*TAU/benchmark)
@@ -636,7 +673,11 @@ func _view(delta:float):
 	if zoom_point:
 		focus+=_pan_units(zoom_cursor)*(old_zoom-zoom)
 	camera.size=zoom
-	if follow>=population:
+	if guide.port_open and guide.harbor.tracking:
+		var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
+		var h:=guide.town.port
+		focus=h.sample(guide.town,h.fraction(blend))+Vector3.UP*.96+Vector3(cos(yaw),0,-sin(yaw))*zoom*.295
+	elif follow>=population:
 		var p:=sim.town.people[follow-population]
 		focus=p.previous.lerp(p.current,(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS)+Vector3.UP*.85
 	elif follow>=0:
@@ -669,7 +710,7 @@ func _process(delta:float):
 			sim_us=Time.get_ticks_usec()-start
 			if benchmark>0. and elapsed>=2.: tick_samples.append(sim_us*.001)
 			accumulator-=Walkers.SLICE
-		if guide.routes_open and camps.size()<sim.routes.towns.size(): _frame_routes()
+		if guide.routes_open and not guide.port_open and camps.size()<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
 			_frame_village()
 		if cycling:
@@ -726,8 +767,8 @@ func _sync_visuals(delta:float):
 		lines.append("WASD · mover    Q/E · girar    Rueda · zoom    H · volver\nClic · inspeccionar    Arrastrar · mover    Tab · seguir    Esc · soltar    T · despejar copas\nC · ciclo solar    N · día/noche    Espacio · pausa\nR · nuevo mundo    F1 · ayuda    F3 · rendimiento    F11 · pantalla completa")
 		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad ×1, ×2, ×4")
 		lines.append("B · aldea    J · cultivos    U · viviendas    F4 · grupo\nL · familias    O · oficios    Re Pág / Av Pág · lista    1–6 · seguir")
-		lines.append("V · aldeas y rutas    1–3 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nK · reinos    M · atlas    F5 · guardar    F7 · ejemplo de reinos    F9 · partidas")
-		lines.append("I · tecnología    Z · cultura    F12 · ejemplo de culturas")
+		lines.append("V · aldeas y rutas    1–4 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nK · reinos    M · atlas    F5 · guardar    F7 · ejemplo de reinos    F9 · partidas")
+		lines.append("I · tecnología    Z · cultura    F12 · culturas    0 · río    9 · navegación")
 		lines.append("Godot Engine   godotengine.org/license")
 	if stats:
 		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nGrupo %.2f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
@@ -799,7 +840,13 @@ func _measure():
 			report["conquests"]=sim.routes.campaign.conquests
 			report["revolts"]=sim.routes.campaign.revolts
 			report["realms_open"]=guide.realms_open
+			report["port_open"]=guide.port_open
 			for t in sim.routes.towns:
+				report["boats"]=report.get("boats",0)+int(t.port.built==t.port.LABOR)
+				report["fish_caught"]=report.get("fish_caught",0)+t.port.caught
+				report["fish_eaten"]=report.get("fish_eaten",0)+t.port.eaten
+				report["river_trades"]=report.get("river_trades",0)+t.port.sales
+				report["river_colonies"]=report.get("river_colonies",0)+t.port.colonies
 				report["battle_deaths"]=report.get("battle_deaths",0)+t.tech.fallen.size()
 				report["spears"]=report.get("spears",0)+t.tech.total(0)
 				report["armor"]=report.get("armor",0)+t.tech.total(1)

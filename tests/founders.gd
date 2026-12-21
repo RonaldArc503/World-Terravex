@@ -37,10 +37,10 @@ func run_case(value:int):
 				if p.task==Town.CHOP and p.plant:
 					stolen=eco.fell(p.plant)>0
 					break
-		var total:=town.stock+Town.Trades.TOOL_COST*town.trades.tools.size()+town.tech.materials()+town.culture.materials()+town.crossing.materials()
+		var total:=town.stock+Town.Trades.TOOL_COST*town.trades.tools.size()+town.tech.materials()+town.culture.materials()+town.crossing.materials()+town.port.materials()
 		var wood:=total.x
 		var rock:=total.y
-		var food:=town.pantry+town.meals-town.grain_meals
+		var food:=town.pantry+town.meals-town.grain_meals-town.port.eaten
 		for p in town.people:
 			verify(sim.nav.walkable(p.cell),"Pasó por obstáculo")
 			verify(p.previous.distance_to(p.current)<.6,"Salto")

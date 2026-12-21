@@ -128,6 +128,8 @@ static func capture(sim:Sim) -> Dictionary:
 			area.culture={"version":1,"villages":[]}
 			for t in r.towns:
 				area.culture.villages.append([_row(t.culture,t.culture.FIELDS),_row(t.crossing,t.crossing.FIELDS)])
+			area.river={"version":1,"ports":[],"fishery":_row(r.fishery,r.fishery.FIELDS)}
+			for t in r.towns: area.river.ports.append(_row(t.port,t.port.FIELDS))
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -150,6 +152,7 @@ static func capture_view(game:Node) -> Dictionary:
 		"wheel":game.zoom_cursor if game.zoom_point else null,
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
+		"port":game.guide.port_open,"tracking":game.guide.port_open and game.guide.harbor.tracking,
 		"culture":game.guide.realms_open and game.guide.realm_panel.culture,
 		"technology":game.guide.realms_open and game.guide.realm_panel.technology,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
@@ -162,6 +165,8 @@ static func apply_view(game:Node,data:Dictionary):
 	if game.sim.town: game.guide.select_town(data.get("settlement",0))
 	_assign(game.guide,UI,data.ui)
 	game.guide.routes_open=data.get("routes",false)
+	game.guide.port_open=data.get("port",false)
+	game.guide.harbor.tracking=data.get("tracking",false)
 	game.guide.realms_open=data.get("realms",false)
 	game.guide.realm_panel.culture=data.get("culture",false)
 	game.guide.realm_panel.technology=data.get("technology",false)
@@ -197,6 +202,9 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("military",false) is bool or (data.get("military",false) and not data.get("realms",false)): return false
 	if not data.get("technology",false) is bool: return false
 	if data.get("technology",false) and (not data.get("realms",false) or data.get("military",false)): return false
+	if not data.get("port",false) is bool or not data.get("tracking",false) is bool: return false
+	if data.get("port",false) and (not data.get("routes",false) or data.get("realms",false)): return false
+	if data.get("tracking",false) and (not data.get("port",false) or sim.routes.towns[id].port.built==0): return false
 	if not data.get("culture",false) is bool: return false
 	if data.get("culture",false) and (not data.get("realms",false) or data.get("military",false) or data.get("technology",false)): return false
 	var offset=data.get("chronicle",0)
@@ -439,6 +447,21 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not t.crossing.restore(t): return false
 		for t in r.towns:
 			if not t.culture.valid(t,r): return false
+	if area.has("river"):
+		var river=area.river
+		if not area.has("culture") or not river is Dictionary or river.get("version")!=1: return false
+		if not river.get("ports") is Array or river.ports.size()!=r.towns.size(): return false
+		if not river.get("fishery") is Array or river.fishery.size()!=2 or not river.fishery[0] is Dictionary: return false
+		for key in river.fishery[0]:
+			if not key is Vector2i or not river.fishery[0][key] is int: return false
+		if not _assign(r.fishery,r.fishery.FIELDS,river.fishery): return false
+		for t in r.towns:
+			var row=river.ports[t.number]
+			if not row is Array or row.size()!=t.port.FIELDS.size() or not _assign(t.port,t.port.FIELDS,row): return false
+		if not r.fishery.valid(r): return false
+		for t in r.towns:
+			for id in t.port.crew: t.people[id].booked=true
+	elif r.towns.size()>3: return false
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0
@@ -573,7 +596,7 @@ static func _restore_farms(s:Town,d:Dictionary,count:int) -> bool:
 static func _valid_routes(r:Sim.Routes) -> bool:
 	var n:=r.towns.size()
 	var first:=r.towns[0]
-	if r.links.size()!=n*(n-1)/2 or r.uses.size()!=r.links.size() or r.roads.size()!=r.links.size(): return false
+	if r.links.size()>n*(n-1)/2 or r.uses.size()!=r.links.size() or r.roads.size()!=r.links.size(): return false
 	if r.exchanged.size()!=5 or r.swaps<0 or r.migrants<0 or r.settlers<0: return false
 	for i in r.links.size():
 		var link:=r.links[i]
@@ -584,6 +607,11 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 			var c:=Vector2i(path[j])
 			if not first.nav.clearings.has(c) or path[j].distance_squared_to(path[j-1])>2.01: return false
 			if not first.nav.edge_clear(Vector2i(path[j-1]),c): return false
+	for i in n:
+		for j in i:
+			if r.road(j,i)>=0: continue
+			var t:=r.towns[i]
+			if t.port.parent<0 and r.towns[j].port.parent<0 and not (r.by_river() and r.mode==r.FOUND and i==r.dest): return false
 	if r.mode<0 or r.mode>r.WAR or r.leg<0 or r.leg>r.BACK: return false
 	var survey:=r.charter
 	if survey.attempt<0 or survey.attempt>survey.shortlist.size() or survey.shortlist.size()!=survey.scores.size(): return false
@@ -632,17 +660,22 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 			continue
 		var goal:=r.dest if r.leg==r.OUT else r.origin
 		var start:=r.origin if r.leg==r.OUT else r.dest
-		var expected:=r.roads[r.road(start,goal)].duplicate()
-		if start>goal: expected.reverse()
-		if p.path!=expected or p.cell!=Vector2i(expected[p.waypoint-1]): return false
+		if r.by_river():
+			if p.task!=Town.SAIL: return false
+		else:
+			var edge:=r.road(start,goal)
+			if edge<0: return false
+			var expected:=r.roads[edge].duplicate()
+			if start>goal: expected.reverse()
+			if p.path!=expected or p.cell!=Vector2i(expected[p.waypoint-1]): return false
 		var load:=Vector2i.ZERO
 		if trading:
-			if p.task!=(Town.EXPORT if r.leg==r.OUT else Town.RETURNING): return false
+			if not r.by_river() and p.task!=(Town.EXPORT if r.leg==r.OUT else Town.RETURNING): return false
 			load=r.give if r.leg==r.OUT else r.take
 		elif r.mode==r.WAR:
 			if p.task!=(Town.MARCH if r.leg==r.OUT else Town.WITHDRAW): return false
 			if r.leg==r.OUT: load=Vector2i(Town.GRAIN,1)
-		elif p.task!=Town.MIGRATE: return false
+		elif not r.by_river() and p.task!=Town.MIGRATE: return false
 		elif r.mode==r.FOUND and i<r.KIT.size(): load=r.KIT[i]
 		if p.cargo!=load.x or p.load_count!=load.y: return false
 	return true

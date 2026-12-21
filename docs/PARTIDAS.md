@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Navegación y colonias en la fase 13
+
+**Partida → Ejemplo de navegación** abre una copia en pausa de [la Alondra camino de Sauceda](../examples/navegacion.sav). El menú **Río** permite cambiar de puerto. El guardado conserva la aldea elegida, el panel en `view.port` y el seguimiento del barco en `view.tracking`.
+
+El bloque opcional `region.river` versión 1 guarda el avance del astillero, las identidades de los tripulantes, el destino, el tiempo de viaje, los tramos explorados, las capturas a bordo, las existencias, el consumo y el origen de las colonias. También registra los bancos de peces compartidos que se han reducido y su reposición acumulada. La tripulación usa los mismos habitantes y cargas que la región. Al reanudar se reconstruyen sus reservas y se comprueba el balance.
+
+Los guardados regionales anteriores arrancan con los muelles que ya tenían, sin barcos ni pesca acumulada. Cada comunidad decide cuándo construir. Las partidas con cuatro aldeas requieren el bloque fluvial. [Continuidad de la fase 12](pruebas/fluvial/guardado.txt) · [Pruebas de rechazo](pruebas/fluvial/reglas.txt) · [Reinicio del ejecutable](pruebas/fluvial/reinicio.txt).
+
 ## Culturas y ampliación del valle en la fase 12
 
 **Partida → Ejemplo de culturas** (F12) guarda el mundo activo y abre una copia independiente de Sauceda. **Aldea → Cultura y religión** (Z) abre la ficha de la comunidad elegida. La pestaña se conserva en `view.culture`. El punto de referencia del zoom se guarda en `view.wheel` para mantener el encuadre durante una transición.

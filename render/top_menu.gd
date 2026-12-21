@@ -4,17 +4,17 @@ extends Control
 const Sim=preload("res://simulation/walkers.gd")
 const CREATURES:=8
 const GROUPS:=[
-	["Mundo",73,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
-	["Aldea",54,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
-	["Reinos",65,KEY_K],["Atlas",45,KEY_M],
-	["Vista",48,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
-	["Partida",61,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12]]],
-	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",87,[]]
+	["Mundo",70,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
+	["Aldea",50,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Puerto y navegación",KEY_0],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
+	["Reinos",46,KEY_K],["Atlas",40,KEY_M],
+	["Vista",44,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
+	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9]]],
+	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",84,[]],["Río",42,KEY_0]
 ]
 const GLYPHS:=[
 	[8,28,62,28,62,127,8],[8,28,62,127,54,54,54],[8,73,107,127,62,0,62],
 	[102,89,89,89,89,89,38],[0,28,54,107,54,28,0],[127,93,93,65,127,99,127],
-	[54,54,54,54,54,54,54],[32,48,56,60,56,48,32],[34,85,85,8,28,62,54]]
+	[54,54,54,54,54,54,54],[32,48,56,60,56,48,32],[34,85,85,8,28,62,54],[8,12,14,47,127,62,85]]
 const GOLD:=Color("ffda83")
 const INK:=Color("101d20")
 const BASE:=Color("162c2bfa")
@@ -32,7 +32,7 @@ func _ready():
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var x:=9
 	headers.resize(GROUPS.size())
-	for i in [0,CREATURES,1,2,3,4,5,6,7]:
+	for i in [0,CREATURES,1,9,2,3,4,5,6,7]:
 		headers[i]=Rect2(x,8,GROUPS[i][1],26)
 		x+=GROUPS[i][1]
 
@@ -102,7 +102,7 @@ func _draw():
 			continue
 		var glyph:Array=GLYPHS[7 if i==6 and paused else i]
 		var color:=GOLD if i in [1,2,5] else Color("94dfbd")
-		var icon:=i in [0,2,6,CREATURES]
+		var icon:=i in [0,9,6,CREATURES]
 		if icon:
 			for y in 7:
 				for x in 7:

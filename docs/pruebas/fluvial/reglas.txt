@@ -1,0 +1,33 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Dos puertos no pueden agotar dos veces el mismo banco
+OK · Solo dos peces disponibles después de un año
+OK · La repoblación se detiene al llenar el banco
+OK · exploracion · 201 posiciones sobre el agua, sin atravesar saltos
+OK · pesca · 201 posiciones sobre el agua, sin atravesar saltos
+OK · captura · 201 posiciones sobre el agua, sin atravesar saltos
+OK · comercio · 201 posiciones sobre el agua, sin atravesar saltos
+OK · pago · 201 posiciones sobre el agua, sin atravesar saltos
+OK · colonos · 201 posiciones sobre el agua, sin atravesar saltos
+OK · Pasajeros, piloto y provisiones a bordo
+OK · Desembarco único de personas y recursos
+OK · El piloto vuelve con el barco a su puerto
+OK · desembarco · 201 posiciones sobre el agua, sin atravesar saltos
+OK · 192_31416_colonos · 201 posiciones sobre el agua, sin atravesar saltos
+OK · Ocho de grano para la expedición y diez raciones para el pueblo
+OK · Solo cuentan la fruta y la pesca sin reservar
+OK · La comida fresca nunca sustituye al cereal de siembra
+OK · Mercader embarcado y espacio reservado en ambos puertos
+OK · Entrega en el segundo puerto y pago a bordo
+OK · Un solo trueque tras descargar el pago
+Ámbar ↔ Sauceda · 4 grano por 4 fruta
+OK · Captura fuera de la despensa durante la vuelta
+OK · Descarga de pescado al llegar al muelle
+OK · Rechazo de catch_size inválido durante captura
+OK · Rechazo de crew inválido durante comercio
+OK · Rechazo de target inválido durante colonos
+OK · Rechazo de duration inválido durante preparativos
+OK · Rechazo de held inválido durante pesca
+OK · Rechazo de parent inválido durante ribera
+OK · Rechazo de capturas duplicadas
+REGLAS FLUVIALES | errores 0
