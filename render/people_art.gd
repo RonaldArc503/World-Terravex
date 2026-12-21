@@ -1,11 +1,13 @@
 extends RefCounted
 
 const Town=preload("res://simulation/settlement.gd")
+const Rig=preload("res://render/rig.gd")
 const COATS:=["c94731","196a86","e79821","497e4a","854778","9e5336"]
 const HAIR:=["42272a","272231","7d3924","372425","432c21","613727"]
 const SKIN:=["eca36b","b57651","f2b07b","d78c5d","aa6348","e5a364"]
 const INK:=Color("2b2026")
 const ROPE:=Color("ffdc96")
+var colors:=PackedColorArray()
 var cache:Dictionary[int,Texture2D]={}
 var img:Image
 
@@ -24,9 +26,14 @@ func combat(p:Town.Person,frame:int,action:int) -> Texture2D:
 	return _frame(p,Town.MEET,Town.EMPTY,frame,p.service.unit!=0,0,action)
 
 func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
-	var pose:=Town.ROAM if p.walking() else p.task
+	# A path is intent. Movement requires a change of ground position.
+	var delta:=p.current-p.previous
+	var speed2:=delta.x*delta.x+delta.z*delta.z
+	var moving:=speed2>.000025 and p.task!=Town.SAIL
+	var pose:=Town.ROAM if moving else p.task
+	if not moving and (p.walking() or pose in [Town.ROAM,Town.MARCH,Town.WITHDRAW,Town.MEET,Town.TRAIN]): pose=Town.IDLE
 	if pose in [Town.SHIPWRIGHT,Town.RAISE,Town.ENGINEER]: pose=Town.BUILD
-	var frame:=((tick+2*p.id)/2)%4
+	var frame:=((tick+2*p.id)/(1 if speed2>.052 else 2))%4
 	if pose==Town.REST: pose=Town.IDLE
 	if pose==Town.IDLE: frame=0
 	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,p.service.unit!=0 or guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
@@ -36,10 +43,13 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	var phase:=0 if p.age<3 else (1 if p.age<13 else (2 if p.age<18 else (4 if p.age>=60 else 3)))
 	var tunic:=p.id%6
 	var job:=p.trade if phase>=3 else -1
+	var sample:=frame
+	var rig:Array=Rig.CLIPS[action][sample] if action>=0 else []
+	if action>=0: frame=0 if sample<2 else (1 if sample<5 else (2 if sample<7 else 3))
 	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1400+pose*40+cargo*4+frame
 	key+=tier<<22
-	if military: key+=((1+p.service.army%4+p.gear*4)<<25)
-	if action>=0: key+=((action+1+p.service.tool*16)<<35)
+	if military: key+=((1+p.gear)<<25)+((p.service.army+1)<<49)
+	if action>=0: key+=((action+1+p.service.tool*16)<<35)+(sample<<45)
 	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
 	if cache.has(key): return cache[key]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
@@ -48,13 +58,15 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	var skin:=Color(SKIN[id])
 	var stride:int=[-2,0,2,0][frame] if pose==Town.ROAM else 0
 	var y:=1 if stride!=0 else 0
-	if action>=0: y+=1 if frame==2 or action==7 else 0
+	if action>=0: y=int(sample in [3,5,6])
 	if pose in [Town.MINE,Town.BUILD,Town.PICK,Town.CHOP,Town.DRINK,Town.PLOW,Town.REAP,Town.WATER,Town.SOW,Town.FILL] and frame>=2: y+=2
 	# Boots, legs and tunic.
 	for side:int in [-1,1]:
 		var x:=14+side*2
 		var foot:=x+side*stride
-		_stroke(x,23+y,side*stride,5-y,INK,4)
+		if action==8 and sample>0: foot+=side*int([-2,0,2,0][(sample-1)%4])
+		elif action>=0: foot=14+roundi(rig[8 if side>0 else 10])
+		_stroke(x,23+y,foot-x,5-y,INK,4)
 		_box(foot+1,26,2,3,Color("986345"))
 		_box(foot,29,5,2,INK)
 		_box(foot+1,29,3,1,Color("875233"))
@@ -124,7 +136,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 			_box(6,15+y,5,9,INK)
 			_box(7,16+y,4,7,Color("b37943"))
 			_box(6,17+y,5,2,ROPE)
-	var hand_x:=19-stride
+	var hand_x:=22 if military else 19-stride
 	var hand_y:=21+y
 	if pose in [Town.PLOW,Town.REAP,Town.SOW,Town.WATER]:
 		_box(9,3+y,14,4,INK)
@@ -243,6 +255,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	_box(hand_x,hand_y,3,3,skin)
 	if military:
 		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.service.army%4]
+		if p.service.army>=0 and p.service.army<colors.size(): heraldry=colors[p.service.army]
 		_box(9,7+y,14,2,heraldry)
 		_box(9,15+y,12,2,heraldry)
 		if p.gear&4:
@@ -254,9 +267,11 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 			for i in 2:
 				_box(4+3*i,9+y,1,9,ROPE)
 				_box(4+3*i,9+y,2,3,Color("f8f3d8"))
-			var pull:int=[23,20,13,23][frame] if action==3 else 23
-			if action==3 and frame==2:
-				_stroke(13,17+y,-6,3,skin,3)
+			var pull:int=[23,21,18,15,12,24,22,23,23,23][sample] if action==3 else 23
+			if action==3:
+				var wrist:=pull if sample<5 else int([11,12,14,17,20][sample-5])
+				_stroke(15,18+y,wrist-20,2,skin.darkened(.25),3)
+				_stroke(wrist-5,20+y,5,-3,skin,3)
 				_stroke(17,17+y,10,0,skin.darkened(.16),2)
 			_stroke(23,6+y,pull-23,11,Color("fae9be"),1)
 			_stroke(pull,17+y,23-pull,11,Color("fae9be"),1)
@@ -265,13 +280,13 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 				_stroke(27,17+y+7*sign_y,-4,4*sign_y,INK,3)
 				_stroke(29,17+y,-1,7*sign_y,ROPE,1)
 				_stroke(28,17+y+7*sign_y,-4,4*sign_y,ROPE,1)
-			if action==3 and frame<3:
+			if action==3 and sample<5:
 				_box(pull,17+y,32-pull,1,Color("ffe8ba"))
 				_box(29,16+y,2,3,Color("e1f5ff"))
 		if p.gear&16 and not p.gear&12:
 			_shield(18 if action==6 else 4,15+y,heraldry)
 		if p.gear&1:
-			if pose in [Town.MEET,Town.MARCH]:
+			if action in [0,1,2]:
 				var lift:int=[3,1,17,10][frame]
 				_stroke(18,25+y,11,lift-23,INK,3)
 				_stroke(18,25+y,11,lift-23,Color("e6aa68"),1)
@@ -302,23 +317,26 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 			_box(10,17+y,10,2,Color("d9eef1"))
 			_box(14,16+y,3,10,heraldry)
 			_shield(16 if action==6 else 4,15+y,heraldry)
-			var dx:int=[-1,-7,5,4][frame]
-			var dy:int=[-14,-17,-4,-9][frame]
-			match action:
-				0:
-					dx=[0,-10,7,5][frame]
-					dy=[-13,-7,-1,-6][frame]
-				2:
-					dx=[2,0,7,5][frame]
-					dy=[-13,-8,-2,-4][frame]
-				5,6:
-					dx=-7
-					dy=-16
-			_stroke(23,21+y,dx,dy,INK,4)
-			_stroke(24,20+y,dx,dy,Color("a3c8d8"),2)
-			_stroke(24,20+y,dx,dy,Color("f1fdff"),1)
-			_box(21,19+y,9,2,ROPE)
-			_box(24,21+y,2,4,Color("523329"))
+			var grip:=Vector2i(23,20+y)
+			var tip:=Vector2i(26,6+y)
+			var elbow:=Vector2i(19,22+y)
+			if action>=0:
+				grip=Vector2i(16+roundi(rig[4]*.64),30-roundi(rig[5]))
+				elbow=Vector2i(16+roundi(rig[2]*.64),30-roundi(rig[3]))
+				tip=Vector2i(16+roundi(rig[6]*.64),30-roundi(rig[7]))
+			var shoulder:=Vector2i(16,17+y)
+			for bone in [[shoulder,elbow],[elbow,grip]]:
+				var joint:Vector2i=bone[0]
+				var d:Vector2i=bone[1]-joint
+				_stroke(joint.x-1,joint.y-1,d.x,d.y,INK,4)
+				_stroke(joint.x,joint.y,d.x,d.y,Color("97b6c5"),2)
+			var blade:=tip-grip
+			var crossbar:=Vector2i((Vector2(-blade.y,blade.x).normalized()*3.).round())
+			_stroke(grip.x-1,grip.y-1,blade.x,blade.y,INK,3)
+			_stroke(grip.x,grip.y,blade.x,blade.y,Color("a3c8d8"),2)
+			_stroke(grip.x,grip.y,blade.x,blade.y,Color("f1fdff"),1)
+			_stroke(grip.x-crossbar.x,grip.y-crossbar.y,2*crossbar.x,2*crossbar.y,ROPE,2)
+			_box(grip.x-1,grip.y,3,3,Color("80472e"))
 		if action>=0 and p.gear&13==0: _tool(7,frame,y,skin)
 	elif action>=0: _tool(p.service.tool,frame,y,skin)
 	if phase==0:

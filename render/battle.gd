@@ -5,6 +5,7 @@ extends RefCounted
 const Town=preload("res://simulation/settlement.gd")
 const Army=Town.Army
 const Combat=preload("res://simulation/skirmish.gd")
+const Rig=preload("res://render/rig.gd")
 const Sound=preload("res://render/battle_audio.gd")
 const APPROACH:=Combat.APPROACH
 const FLASH:=3.2
@@ -66,8 +67,18 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 				action=7
 				dust[p.id]=hit/FLASH
 			lean=-.15*(1.-hit/FLASH)
+		var sample:=0
+		if action in [5,6,7]: sample=clampi(roundi(5.+hit),0,9)
+		elif attacking:
+			# Frame five is the physical contact/release, frame nine the return to guard.
+			sample=clampi(floori(5.*age/contact) if age<contact else 5+floori(5.*(age-contact)/(Combat.RECOVER[s.style]-contact)),0,9)
+			if action==Combat.CUT and (s.strike+p.id)%2==0: action=9
+			if action<3 and s.strike-s.hit in range(1,7): action=10
+		elif dust.has(p.id): sample=1+(int(now+p.id)%4)
+		if hit<FLASH and action==8: action=7; sample=clampi(roundi(5.+hit),0,9)
+		lean+=float(Rig.CLIPS[action][sample][0])*.026
 		mat.set_shader_parameter("lean",lean*(-1. if s.face.dot(right)<0. else 1.))
-		mat.set_shader_parameter("atlas",camp.art.combat(p,frame,action))
+		mat.set_shader_parameter("atlas",camp.art.combat(p,sample,action))
 	if hit<FLASH and s.reaction in [Combat.HURT,Combat.PIERCE]:
 		hits[p.id]=hit
 		var strength:=1.-smoothstep(.85,FLASH,hit)
@@ -89,7 +100,7 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 		elif last<s.strike+contact-1 and age>=contact-1: sound.cue(Sound.SWISH,p.id)
 	if dust.has(p.id) and (int(now)+p.id)%6==0: sound.cue(Sound.STEP,p.id)
 
-func sync(camp,net,right:Vector3,blend:float,listen:bool):
+func sync(camp,net,right:Vector3,blend:float,listen:bool,focus:=Vector3.ZERO,radius:=INF):
 	for id in fighters:
 		if not camp.figures.has(id): continue
 		var mat:ShaderMaterial=camp.figures[id].material_override
@@ -100,14 +111,27 @@ func sync(camp,net,right:Vector3,blend:float,listen:bool):
 	arrows.clear()
 	stones.clear()
 	dust.clear()
-	if camp.far or net.campaign.battle_at<0:
+	if camp.far or (net.campaign.battle_at<0 and net.strategy.fronts.is_empty()):
 		last=-1
 		return
 	var tick:int=camp.town.tick
 	var now:=tick+blend
 	var audible:=listen and last>=0 and last<tick
 	if audible: sound.build(camp)
+	if net.campaign.battle_at>=0:
+		_front(camp,net,right,now,audible and focus.distance_to(Combat.arena(net.towns[net.dest]))<radius)
+	for f in net.strategy.fronts:
+		if f.battle_at<0: continue
+		var center:=Combat.arena(net.towns[f.dest])
+		if focus.distance_to(center)>radius+28.: continue
+		var near:bool=audible and focus.distance_to(center)<radius
+		if near and f.phase==net.strategy.SIEGE and tick/20!=last/20: sound.cue(Sound.BREACH,f.dest)
+		_front(camp,net.strategy.Theatre.new(net,f),right,now,near)
+	last=tick
+
+func _front(camp,net,right:Vector3,now:float,audible:bool):
 	var remaining:float=net.campaign.BATTLE-(now-net.campaign.battle_at)
+	if net.campaign is Dictionary: remaining=50.
 	var ids:Array=net.party.duplicate()
 	for id in net.campaign.defenders: ids.append(id)
 	for p in net.towns[net.dest].living:
@@ -125,7 +149,6 @@ func sync(camp,net,right:Vector3,blend:float,listen:bool):
 			continue
 		var tangent:=tip-Combat.trajectory(shot[2],shot[3],u-.03)
 		arrows[shot[0]]=PackedVector3Array([tip,tip-tangent.normalized()*.92])
-	last=tick
 
 # A plain wooden shaft with a short metal point. Keep it legible when zooming out.
 func _arrow(g,path:PackedVector3Array):
@@ -143,6 +166,7 @@ func _arrow(g,path:PackedVector3Array):
 	g.draw_colored_polygon(PackedVector2Array([tip-d,base+side*.6,base-side*.6]),Color("f1f4ed"))
 
 func draw(g):
+	_ruins(g)
 	if fighters.is_empty(): return
 	var scale:=clampf(15./g.camera.size,.62,1.65)
 	for path in arrows.values(): _arrow(g,path)
@@ -167,3 +191,39 @@ func draw(g):
 			var b:=a+d*(10. if block else 5.)*(1.-u)
 			g.draw_line(a,b,Color(.56,.86,1.,1.-u) if block else Color(1.,.35,.09,1.-u),3.)
 			g.draw_line(a,b,Color(1.,.98,.68,1.-u),1.5)
+
+
+var fire_tick:=-1
+var particles:=0
+
+func _ruins(g):
+	particles=0
+	if g.camp.far: return
+	var tick:int=g.sim.town.tick
+	for t in g.sim.routes.towns:
+		for k:Vector2i in t.damage.sites:
+			var d:Dictionary=t.damage.sites[k]
+			var pos:Vector3=t.damage.point(t,k)
+			if not g.camera.is_position_in_frustum(pos): continue
+			var base:Vector2=g.camera.unproject_position(pos).round()
+			var scale:=clampf(24./g.camera.size,.65,2.)
+			var seed_id:=k.x*13+k.y
+			for i in 8:
+				var rubble:=Vector2((i*17+seed_id)%31-15,(i*7)%11-4)
+				if d.hp<55: g.draw_rect(Rect2((base+rubble*scale).round(),Vector2(4,3)*scale),Color("56433b") if i%2 else Color("8e7556"))
+			if d.fire>0:
+				if fire_tick!=tick and tick%8==0 and g.speed>0 and not g.get_parent().paused: sound.cue(Sound.FIRE,seed_id)
+				for i in 19:
+					var u:=fposmod(i*.618+tick*.047,1.)
+					var puff:=u>.51
+					var w:=scale*(3.+u*7. if puff else 7.-u*6.)
+					var delta:=Vector2((i*17+seed_id)%27-14+u*u*17.,-u*56.)
+					var c:=Color(.22,.17,.14,(1.-u)*.92) if puff else (Color("f56326") if i%3 else Color("ffda66"))
+					g.draw_rect(Rect2((base+delta*scale).round(),Vector2(w,w if puff else w*1.75).round()),c)
+					particles+=1
+			elif d.repair or g.camera.size<22.:
+				var text:String=t.damage.state(d)+" "+str(d.hp)+"%"
+				var x:Vector2=base-Vector2(52,26)
+				g.draw_rect(Rect2(x,Vector2(108,15)),g.BASE)
+				g._text(x+Vector2(4,11),text,g.LEAF if d.repair else Color("ffab79"),10)
+	fire_tick=tick

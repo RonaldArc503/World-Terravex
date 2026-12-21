@@ -329,7 +329,7 @@ func update_fauna(sim:Walkers,fraction:float,right:Vector3):
 			continue
 		var facing:=cos(sim.headings[i])*right.x+sin(sim.headings[i])*right.z
 		fauna[k].set_instance_transform(idx,_pose(p,Walkers.SIZE[k],1.3333))
-		fauna[k].set_instance_custom_data(idx,Color(float(facing<0),float(i%41)/41.,float(sim.speeds[i]>0),1.))
+		fauna[k].set_instance_custom_data(idx,Color(float(facing<0),float(i%41)/41.,float(sim.positions[i].distance_squared_to(sim.previous[i])>.000025),1.))
 
 func bind_occupancy(tex:Texture2D):
 	for i in range(14,23):

@@ -6,9 +6,9 @@ const CREATURES:=8
 const GROUPS:=[
 	["Mundo",67,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
 	["Aldea",50,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Puerto y navegación",KEY_0],["Barrios y defensa",KEY_8],["Caminos y murallas",KEY_BRACKETLEFT],["Molino y panadería",KEY_COMMA],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
-	["Reinos",55,[["Gobierno y diplomacia",KEY_K],["Ejército",KEY_BRACKETRIGHT],["Mostrar territorios","land"],["Mostrar fronteras","lines"],["Mostrar nombres de reinos y aldeas","names"],["Mostrar información territorial","info"]]],["Atlas",40,KEY_M],
+	["Reinos",55,[["Gobierno",KEY_K],["Guerras","wars"],["Diplomacia","relations"],["Ejército",KEY_BRACKETRIGHT],["Mostrar territorios","land"],["Mostrar fronteras","lines"],["Mostrar nombres de reinos y aldeas","names"],["Mostrar información territorial","info"],["Mostrar alianzas","allies"],["Mostrar enemigos","enemies"],["Mostrar guerras activas","wars_map"],["Mostrar regiones disputadas","disputed"],["Mostrar ejércitos desplegados","columns"]]],["Atlas",40,KEY_M],
 	["Vista",44,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
-	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9],["Ejemplo de barrios",KEY_7],["Ejemplo de molino",KEY_PERIOD],["Batalla de arqueros",KEY_MINUS],["Asedio de la muralla",KEY_EQUAL],["Ejemplo territorial",KEY_BACKSLASH]]],
+	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9],["Ejemplo de barrios",KEY_7],["Ejemplo de molino",KEY_PERIOD],["Batalla de arqueros",KEY_MINUS],["Asedio de la muralla",KEY_EQUAL],["Ejemplo territorial",KEY_BACKSLASH],["Dos guerras",KEY_F13]]],
 	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",81,[]],["Río",39,KEY_0]
 ]
 const GLYPHS:=[
@@ -69,7 +69,7 @@ func handle(event:InputEvent) -> bool:
 							items[kind]=Rect2(start,Vector2(164,31))
 							start.y+=31
 					for entry in GROUPS[i][2]:
-						items[entry[1]]=Rect2(start,Vector2(236 if i==2 else 174,24))
+						items[entry[1]]=Rect2(start,Vector2(236 if i in [1,2] else 174,24))
 						start.y+=24
 			else: get_parent().command(GROUPS[i][2])
 			return true
@@ -122,6 +122,7 @@ func _draw():
 		draw_rect(box.grow(2),INK)
 		draw_rect(box,ACTIVE if box.has_point(mouse) else BASE)
 		_label(box.position+Vector2(9,16),entry[0],TEXT)
+		if entry[1] is String and entry[1] in ["wars","relations"]: continue
 		if entry[1] is String:
 			var p:=box.end-Vector2(22,18)
 			draw_rect(Rect2(p-Vector2.ONE,Vector2(14,14)),INK)

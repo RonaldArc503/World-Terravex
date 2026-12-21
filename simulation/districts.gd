@@ -105,7 +105,7 @@ func muster(t,id:int) -> Vector2i:
 	return post(i%6) if i>=0 and yard!=NONE else t.site.store
 
 func train(t,p) -> bool:
-	if not p.service.unit or yard==NONE or not soldiers.is_empty() or practice>=3: return false
+	if not t.damage.available(t.Damage.BARRACKS) or not p.service.unit or yard==NONE or not soldiers.is_empty() or practice>=3: return false
 	if p.age<18 or p.age>=58 or p.due>0 or p.energy<.5 or p.thirst>.45 or p.appetite>.42: return false
 	if t.living.size()<10 or t.completed<t.huts.size() and t.living.size()<20: return false
 	for i in 3:

@@ -187,7 +187,7 @@ func develop(t,net):
 	if job!=IDLE or t.tick%180!=0 or t.lodge<0 or t.living.size()<8: return
 	if t.family.expected(t)>t.family.beds(t) or t.completed<t.huts.size(): return
 	if t.number>=net.realms.seats.size() or net.realms.seats[t.number].leader<0: return
-	if net.mode==net.WAR and net.dest==t.number: return
+	if (net.mode==net.WAR and net.dest==t.number) or net.strategy.siege(t.number): return
 	var free:Vector2i=t.trades._free(t)-Vector2i(5,2)
 	if free.x<1 or free.y<1: return
 	var edges:Array[int]=[]
@@ -252,10 +252,10 @@ func started() -> bool:
 func valid(t,net,used:Dictionary) -> bool:
 	if job<0 or job>REPAIR or gates.size()>LIMIT or worker< -1: return false
 	if started() and t.lodge<0: return false
-	if repairs<0 or breaches<0 or sieges<0 or maxi(repairs,breaches)>sieges or sieges>net.campaign.wars: return false
+	if repairs<0 or breaches<0 or sieges<0 or maxi(repairs,breaches)>sieges: return false
 	if alarm< -1 or alarm>=gates.size(): return false
 	if alarm<0 and closed_at!=-1: return false
-	if alarm>=0 and (closed_at<net.started or closed_at>t.tick): return false
+	if alarm>=0 and (closed_at<0 or closed_at>t.tick): return false
 	if job==IDLE and (worker!=-1 or site!=NONE): return false
 	if job!=ROAD and section!=NONE: return false
 	if job in [IDLE,ROAD]:
@@ -292,17 +292,19 @@ func valid(t,net,used:Dictionary) -> bool:
 			used[c]=true
 	if damage+repairs>sieges: return false
 	if alarm>=0:
-		if net.mode!=net.WAR or net.leg==net.GATHER or net.dest!=t.number or sieges==0: return false
-		var edge:int=net.road(net.origin,net.dest)
+		var f:Dictionary=net.strategy.siege(t.number)
+		if f.is_empty() and (net.mode!=net.WAR or net.leg==net.GATHER or net.dest!=t.number): return false
+		if sieges==0: return false
+		var edge:int=net.road(f.get("origin",net.origin),t.number)
 		if edge<0 or edge>=net.roads.size() or gates[alarm].level==0: return false
-		if net.leg==net.OUT and gates[alarm].damaged: return false
+		if f.is_empty() and net.leg==net.OUT and gates[alarm].damaged: return false
 		if not net.roads[edge].has(Vector2(gates[alarm].cell)): return false
 	return true
 
 # Rebuild the shared surface only after the road coordinates have passed
 # validation. Repeated claims (including another town's pending work) fail.
 func restore_roads(t,net) -> bool:
-	if alarm>=0 and net.leg==net.OUT: shut(t.nav)
+	if alarm>=0 and (net.leg==net.OUT or net.strategy.siege(t.number)): shut(t.nav)
 	var all:=sections.duplicate()
 	if job==ROAD: all.append(section)
 	for k in all:

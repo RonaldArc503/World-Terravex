@@ -2,9 +2,9 @@ extends RefCounted
 
 # Short, locally synthesised samples. No output bus, volume or RNG of
 # the simulation is changed by the listener.
-enum {DRAW, LOOSE, WHIZZ, CLANG, WOOD, THUD, SWISH, MAIL, STEP, CRY}
-const LENGTH:=[.39,.15,.21,.29,.18,.14,.2,.15,.105,.26]
-const LEVEL:=[-21.,-14.,-23.,-18.,-13.,-14.,-20.,-24.,-23.,-21.]
+enum {DRAW, LOOSE, WHIZZ, CLANG, WOOD, THUD, SWISH, MAIL, STEP, CRY, BREACH, FIRE}
+const LENGTH:=[.39,.15,.21,.29,.18,.14,.2,.15,.105,.26,.52,.32]
+const LEVEL:=[-21.,-14.,-23.,-18.,-13.,-14.,-20.,-24.,-23.,-21.,-17.,-26.]
 const RATE:=22050
 const VOICES:=8
 static var sounds:Array[AudioStreamWAV]=[]
@@ -41,6 +41,8 @@ func sample(k:int) -> AudioStreamWAV:
 			SWISH: v=(low*1.38+high*.22)*sin(PI*u)
 			MAIL: v=(sin(t*2150.)+sin(t*3300.))*.24*fade+noise*.35*exp(-22.*absf(u-.34))
 			STEP: v=(.54*sin(t*89.)+low*1.6)*fade
+			BREACH: v=(.55*sin(t*(93.-51.*u))+low*1.65)*exp(-5.*u)+.48*high*exp(-30.*absf(u-.31))
+			FIRE: v=low*.62+noise*(.72 if absf(noise)>.98 else .08)
 			CRY:
 				var f:=t*(177.-64.*u)
 				v=(.36*sin(f)+.28*sin(f*2.)+.21*sin(f*4.)+.32*low)*sin(PI*pow(u,.58))

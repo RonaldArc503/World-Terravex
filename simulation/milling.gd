@@ -70,12 +70,14 @@ func assign(t,p) -> bool:
 		index=0
 		duration=42
 	else: return false
+	if not t.damage.available(t.Damage.MILL,index): return false
 	if not t._plan(p,task,door(index),duration): return false
 	worker=p.id
 	p.booked=true
 	return true
 
 func finish(t,p):
+	if p.task!=t.RAISE and not t.damage.available(t.Damage.MILL,int(p.task==t.BAKE)): return
 	match p.task:
 		t.RAISE:
 			t._event("Obra terminada · "+NAMES[completed])

@@ -70,7 +70,9 @@ func yearly(net):
 
 func hostile(r:Politics,a:int,b:int) -> bool:
 	var key:=r.pair(a,b)
-	if not r.ties.has(key) or r.ties[key].score>Politics.RIVAL: return false
+	if not r.ties.has(key): return false
+	if r.enemies.has(r.pair(r.seats[a].capital,r.seats[b].capital)): return true
+	if r.ties[key].score>Politics.RIVAL: return false
 	var rulers:=r.pair(r.seats[a].capital,r.seats[b].capital)
 	return rulers.x!=rulers.y and r.ties[rulers].score<Politics.ALLY
 
@@ -271,7 +273,7 @@ func _stand_down(t:Town,net) -> int:
 func valid(net) -> bool:
 	var count:int=net.realms.seats.size()
 	if autonomy.size()!=count or truce.size()!=count: return false
-	if conquests<0 or wars<conquests or revolts<0 or last_result.length()>100: return false
+	if conquests<0 or wars<0 or revolts<0 or last_result.length()>100: return false
 	for i in count:
 		if autonomy[i]<0 or autonomy[i]>100 or truce[i]<0 or truce[i]>net.towns[0].family.clock+10*YEAR: return false
 	if net.mode!=net.WAR: return defenders.is_empty() and battle_at==-1

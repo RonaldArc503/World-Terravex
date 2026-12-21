@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Reposo sin desplazamiento · 0
+OK · Marcha · 0
+OK · Reposo sin desplazamiento · 1
+OK · Marcha · 1
+OK · Reposo sin desplazamiento · 4
+OK · Marcha · 4
+OK · Reposo sin desplazamiento · 26
+OK · Marcha · 26
+POSES | errores 0

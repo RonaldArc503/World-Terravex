@@ -84,7 +84,7 @@ func _section(x:int,y:float,stone:bool,far:bool):
 
 func build_wall(t:Town,g:Dictionary,far:bool) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tint:Color=t.culture.livery.darkened(.18)
+	var tint:Color=Color(t.culture.livery.darkened(.18),.5)
 	var stone:bool=g.level==2
 	var axis:=t.works.side(g)
 	var height:=t.point(g.cell).y

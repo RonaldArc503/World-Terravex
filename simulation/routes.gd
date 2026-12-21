@@ -13,6 +13,7 @@ const NAMES:=Realms.NAMES
 var realms:=Realms.new()
 const Territory=preload("res://world/territory.gd")
 var territory:=Territory.new()
+var strategy:=preload("res://simulation/strategy.gd").new()
 var campaign:=preload("res://simulation/campaign.gd").new()
 const YEAR:=Town.Family.YEAR
 const KIT:=[Vector2i(Town.GRAIN,8),Vector2i(Town.WOOD,6),Vector2i(Town.STONE,3)]
@@ -84,6 +85,9 @@ func protect_roads():
 				var path:=towns[0].people[id].path
 				var prefix:=path.size()-war_path().size()
 				if prefix>0: paths.append(path.slice(0,prefix+1))
+	for id in strategy.deployed:
+		var p:=towns[0].people[id]
+		if not p.path.is_empty(): paths.append(p.path)
 	for road_path in paths:
 		var previous:=Vector2i(road_path[0])
 		for point in road_path:
@@ -492,6 +496,7 @@ func _barter() -> bool:
 		if a.granary<0 or b.completed<2 or a.living.is_empty() or b.living.is_empty(): continue
 		if b.granary<0 and b.tick-b.founded<8*YEAR: continue
 		if campaign.hostile(realms,pair.x,pair.y): continue
+		if not a.damage.available(Town.Damage.HOUSE,a.depot) or not b.damage.available(Town.Damage.HOUSE,b.depot): continue
 		var goods:=_offer(a,b)
 		if goods.y==0 or _offer(b,a,goods.x).y==0: continue
 		var id:=_merchant(a)
@@ -589,7 +594,7 @@ func balanced() -> bool:
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals-t.port.eaten
 		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.mill.flour+t.mill.bread+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()+t.mill.materials()+t.works.materials()
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()+t.mill.materials()+t.works.materials()+t.damage.spent
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
@@ -620,6 +625,7 @@ func advance():
 	campaign.sync(realms)
 	campaign.active=true
 	campaign.yearly(self)
+	if mode!=WAR: strategy.advance(self)
 	for village in towns:
 		if village.number>=realms.seats.size(): continue
 		for resident in village.living:
@@ -651,6 +657,5 @@ func _decide(t:Town):
 			next_found=t.tick+YEAR
 			return
 	if towns.size()<2: return
-	if campaign.muster(self): return
 	if t.tick>=next_move and _migration(): return
 	_barter()

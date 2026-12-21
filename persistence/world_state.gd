@@ -220,6 +220,7 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 					area.walls={"version":1,"villages":[]}
 					for local in r.towns: area.walls.villages.append(_row(local.works,local.works.FIELDS))
 					break
+			if r.strategy.serial>0: area.strategy=r.strategy.capture(r)
 			if r.campaign.active:
 				area.army={"version":1,"people":[],"towns":[],"shots":r.campaign.shots.duplicate(true)}
 				for p in sim.town.people: area.army.people.append(_service_row(p.service))
@@ -264,6 +265,9 @@ static func capture_view(game:Node) -> Dictionary:
 		"squad":game.guide.realm_panel.squad,
 		"military":game.guide.realms_open and game.guide.realm_panel.military,"realms":game.guide.realms_open,"chronicle":game.guide.realm_panel.offset if game.guide.realms_open else 0,
 		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
+	var panel=game.guide.strategy_panel
+	if panel.tab!="" or true in panel.layers.values():
+		result.strategy_ui=[panel.tab,panel.cursor,panel.page,panel.history,panel.layers.duplicate()]
 	if game.pending_time>0.: result.pending_time=game.pending_time
 	return result
 
@@ -281,6 +285,14 @@ static func apply_view(game:Node,data:Dictionary):
 	game.guide.show_land=data.get("land",false)
 	game.guide.show_boundaries=data.get("lines",false)
 	game.guide.show_names=data.get("names",true)
+	if data.has("strategy_ui"):
+		var policy:Array=data.strategy_ui
+		var panel=game.guide.strategy_panel
+		panel.tab=policy[0]
+		panel.cursor=policy[1]
+		panel.page=policy[2]
+		panel.history=policy[3]
+		panel.layers.merge(policy[4],true)
 	game.guide.realm_panel.territorial=data.get("parcel")!=null
 	if game.guide.realm_panel.territorial: game.guide.realm_panel.parcel=data.parcel
 	game.guide.realm_panel.forts=data.get("forts",false)
@@ -336,6 +348,12 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if data.get("tracking",false) and (not data.get("port",false) or sim.routes.towns[id].port.built==0): return false
 	if not data.get("milling",false) is bool or (data.get("milling",false) and not data.get("districts",false)): return false
 	if not data.get("districts",false) is bool: return false
+	if data.has("strategy_ui"):
+		var policy=data.strategy_ui
+		if not policy is Array or policy.size()!=5 or policy[0] not in ["","wars","relations"]: return false
+		if not policy[1] is int or not policy[2] is int or not policy[3] is bool or not policy[4] is Dictionary: return false
+		for layer in policy[4]:
+			if layer not in ["allies","enemies","disputed","columns","wars_map"] or not policy[4][layer] is bool: return false
 	for flag in ["land","lines","names"]:
 		if not data.get(flag,false) is bool: return false
 	if data.get("parcel")!=null:
@@ -603,6 +621,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not r.realms.restore(area.realms,r): return false
 		else: r.realms.sync(r.towns)
 		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
+	if area.has("strategy") and (not area.has("army") or not r.strategy.restore(r,area.strategy)): return false
 	if area.has("army"):
 		if not _service(area.army,r): return false
 	elif area.has("campaign"):
@@ -703,7 +722,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		for t in r.towns:
 			if not t.wards.valid(t,r,used) or not t.mill.valid(t,used): return false
 		for t in r.towns:
-			if not t.works.valid(t,r,used): return false
+			if not t.damage.valid(t) or not t.works.valid(t,r,used): return false
 	if area.has("army"):
 		var occupancy:={}
 		for p in first.people:
@@ -750,8 +769,9 @@ static func _service(data,r) -> bool:
 		if s.style<0 or s.style>=r.campaign.Combat.CONTACT.size() or s.reaction<0 or s.reaction>4: return false
 		if s.alert==Town.Army.DOWN and s.health!=0: return false
 		if p.alive and s.health==0 and s.alert!=Town.Army.DOWN: return false
-		if s.joined>=0 and (r.campaign.battle_at<0 or s.joined>r.towns[0].tick): return false
-		if s.alert in [Town.Army.ENGAGE,Town.Army.DOWN,Town.Army.RALLY,Town.Army.RESIST] and (r.mode!=r.WAR or r.leg!=r.OUT): return false
+		if p.id in r.strategy.deployed and not s.unit: return false
+		if s.joined>=0 and ((r.campaign.battle_at<0 and not r.strategy.engaged(p)) or s.joined>r.towns[0].tick): return false
+		if s.alert in [Town.Army.ENGAGE,Town.Army.DOWN,Town.Army.RALLY,Town.Army.RESIST] and (r.mode!=r.WAR or r.leg!=r.OUT) and not r.strategy.engaged(p): return false
 		if s.refuge!=Vector2i(-1,-1):
 			var slot:Vector2i=s.refuge
 			if s.unit or slot.x<0 or slot.x>=r.towns.size(): return false

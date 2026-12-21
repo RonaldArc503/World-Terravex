@@ -103,6 +103,8 @@ func draw(g):
 		if regional or Rect2(Vector2.ZERO,limit+Vector2(8,40)).has_point(at):
 			points[t.number]=at
 	# Off screen, keep both names together while the player follows the troops.
+	for i in net.realms.seats.size():
+		if net.strategy.at_war(net.realms.seats[i].capital): fighting.append(i)
 	if net.mode==net.WAR and net.leg!=net.BACK:
 		fighting=PackedInt32Array([net.origin,net.dest])
 		if not points.has(net.origin) or not points.has(net.dest):

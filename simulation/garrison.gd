@@ -80,6 +80,7 @@ static func zone(net,i:int,c:Vector2i) -> int:
 	var b:int=net.realms.seats[j].capital
 	if a==b: return 1
 	if net.realms.ties[net.realms.pair(a,b)].score>=net.realms.ALLY: return 2
+	if net.realms.enemies.has(net.realms.pair(a,b)): return 3
 	return 3 if net.mode==net.WAR and net.leg!=net.BACK and net.origin in [a,b] and net.realms.seats[net.dest].capital in [a,b] else 0
 
 func enlist(p,cap:int):
@@ -91,8 +92,8 @@ func enlist(p,cap:int):
 func specialize(p):
 	var s:Service=p.service
 	s.rank=4 if s.xp>=110 else (3 if s.xp>=48 else (2 if s.xp>=22 else int(s.xp>=6)))
-	if s.rank>=3: s.unit=GENERAL if s.rank==4 else COMMANDER
-	elif p.gear&4: s.unit=ARCHER
+	if p.gear&4: s.unit=ARCHER
+	elif s.rank>=3: s.unit=GENERAL if s.rank==4 else COMMANDER
 	elif p.gear&8: s.unit=KNIGHT if s.rank>=2 else SWORD
 	elif p.gear&16 and p.id%3==1: s.unit=SQUIRE
 	elif p.gear&1 and p.id%3!=2: s.unit=PIKE
@@ -129,7 +130,7 @@ func roster(t,net,urgent:=false):
 		if not urgent and p.task not in [t.IDLE,t.ROAM]: continue
 		if p.id==net.realms.seats[t.number].leader: continue
 		pool.append(p.id)
-	var goal:=mini(12,mini(adults-6,t.living.size()/4+1))
+	var goal:=mini(adults-6,t.living.size()/4+1)
 	if t.living.size()<12 and not urgent: goal=0
 	if urgent: goal=maxi(goal,mini(4,adults/3))
 	for id in pool:
@@ -142,7 +143,7 @@ func roster(t,net,urgent:=false):
 	var local:Array[int]=[]
 	for id in force:
 		if not t.people[id].booked and not t.people[id].service.alert: local.append(id)
-	t.tech.issue(t,local)
+	if t.damage.available(t.Damage.HOUSE,t.depot): t.tech.issue(t,local)
 	for id in force: specialize(t.people[id])
 
 func prepare(t,net):

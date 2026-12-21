@@ -25,6 +25,8 @@ var windows:Dictionary[Vector2i,AStarGrid2D]={}
 var clearings:Dictionary[Vector2i,bool]={}
 var whole:AStarGrid2D
 var obstacles:Dictionary[Vector2i,bool]={}
+var profiling:=false
+var search_us:=0
 var routes:=0
 var failures:=0
 
@@ -259,12 +261,26 @@ func _grid(region:Rect2i) -> AStarGrid2D:
 
 # The founding group sometimes travels farther than a single local window.
 func expedition(a:Vector2i,b:Vector2i) -> PackedVector2Array:
+	if not profiling: return _expedition(a,b)
+	var start:=Time.get_ticks_usec()
+	var result:=_expedition(a,b)
+	search_us+=Time.get_ticks_usec()-start
+	return result
+
+func _expedition(a:Vector2i,b:Vector2i) -> PackedVector2Array:
 	if not walkable(a) or not walkable(b) or regions[index(a)]!=regions[index(b)]:
 		return PackedVector2Array()
 	if not whole: whole=_grid(area)
 	return whole.get_point_path(a,b)
 
 func path(a:Vector2i,b:Vector2i) -> PackedVector2Array:
+	if not profiling: return _path(a,b)
+	var start:=Time.get_ticks_usec()
+	var result:=_path(a,b)
+	search_us+=Time.get_ticks_usec()-start
+	return result
+
+func _path(a:Vector2i,b:Vector2i) -> PackedVector2Array:
 	if not walkable(a) or not walkable(b) or regions[index(a)]!=regions[index(b)]:
 		return PackedVector2Array()
 	# Large regions contain hundreds of overlapping search windows. Build one

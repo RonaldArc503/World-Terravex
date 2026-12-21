@@ -2,6 +2,8 @@ extends RefCounted
 
 const Evac=preload("res://simulation/evacuation.gd")
 const Army=preload("res://simulation/garrison.gd")
+const Damage=preload("res://simulation/damage.gd")
+var damage:=Damage.new()
 var guard:=Army.new()
 const Trades=preload("res://simulation/trades.gd")
 var trades:=Trades.new()
@@ -521,7 +523,7 @@ func _choose(p:Person):
 		return
 	if p.energy<.23:
 		var home_id:=p.home if eco.map.version>1 else p.id%2
-		if home_id>=0 and huts[home_id].stage==4 and _plan(p,REST,huts[home_id].door,48):
+		if home_id>=0 and damage.available(Damage.HOUSE,home_id) and huts[home_id].stage==4 and _plan(p,REST,huts[home_id].door,48):
 			p.hut=home_id
 			return
 		_plan(p,REST,p.cell,76)
@@ -566,6 +568,9 @@ func _invalid(p:Person) -> bool:
 	return false
 
 func _move(p:Person):
+	if p.task==MARCH and p.remaining>0:
+		p.remaining-=1
+		return
 	var dest:=Vector2i(p.path[p.waypoint])
 	if p.travel==0.:
 		# Civilians wait outside the shutter without losing reservations.
@@ -631,6 +636,7 @@ func _deliver(p:Person):
 	p.trips+=1
 
 func _work(p:Person):
+	if p.plot>=0 and not damage.available(Damage.CROP,p.plot): return
 	if p.task in [TEACH,STUDY]:
 		trades.conduct(self,p)
 		return
@@ -735,7 +741,8 @@ func advance():
 	if eco.map.version>1 and not living.is_empty():
 		family.advance(self)
 		if completed>=2:
-			for f in fields: f.advance()
+			for i in fields.size():
+				if damage.available(Damage.CROP,i): fields[i].advance()
 			_expand()
 	for p in living:
 		p.previous=p.current
@@ -837,7 +844,7 @@ func _farm(p:Person) -> bool:
 	for step in fields.size():
 		var i:=(offset+step)%fields.size()
 		var f:=fields[i]
-		if f.worker>=0: continue
+		if f.worker>=0 or not damage.available(Damage.CROP,i): continue
 		var job:=IDLE
 		var destination:=f.gate
 		var duration:=28

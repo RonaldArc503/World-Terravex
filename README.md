@@ -2,6 +2,18 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4 · Guerras estratégicas y diplomacia
+
+![Dos campañas simultáneas vistas desde Sauceda](docs/pruebas/estrategia/guerras.png)
+
+1. Abre **Partida → Dos guerras**. Recibirás una copia independiente y en pausa. Acércate al patio de Sauceda y pulsa **▶** para ver la defensa.
+2. En **Reinos → Guerras** cambia de conflicto con las flechas. Pulsa una columna para seguirla, una ciudad para visitarla o **Crónica** para consultar las guerras concluidas.
+3. **Reinos → Diplomacia** muestra las relaciones de cada gobierno. **Ejército** conserva la ficha de cada soldado, su equipo y la guerra asignada. Puedes activar por separado aliados, enemigos, guerras, zonas disputadas y columnas.
+
+El resultado de cada batalla influye en la guerra. Las tropas pueden retirarse, volver con refuerzos o mantener la ocupación hasta la rendición. Los tejados, estandartes, uniformes y fronteras cambian de color al cambiar la soberanía.
+
+[Informe de la fase 16.4](docs/ESTRATEGIA.md) · [Diplomacia](docs/pruebas/estrategia/diplomacia.png) · [Mapa](docs/pruebas/estrategia/mapa.png) · [Movimientos de combate](docs/pruebas/estrategia/poses.png)
+
 ## Fase 16.3 · Rendimiento, autoguardado y Atlas
 
 - Los aldeanos que salen de cámara siguen viviendo, trabajando y combatiendo. El juego omite actualizaciones visuales fuera del encuadre y comparte las búsquedas de recursos agotados. Se conservan la resolución, las sombras, los efectos y el crecimiento de la población.
@@ -126,7 +138,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas. La etiqueta `fase-16.4` incorpora los frentes simultáneos, la ocupación y las animaciones de combate.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 
@@ -260,6 +272,6 @@ Los zorros cazan conejos y los lobos persiguen varias especies. Los ciervos, con
 
 ## Producción artística
 
-El arte y los efectos se generan localmente. Para las luces nocturnas se consultó como referencia el concepto de [luciérnagas de pixelfx](https://github.com/patch-gg/pixelfx/blob/main/src/fx/weather/fireflies.js), que a su vez reconoce a Sprite Fusion. El shader de Godot es propio. El proyecto no necesita JavaScript, complementos ni archivos de Blender. Blender 5.3 queda disponible para modelar arquitectura modular y accesorios cuando llegue esa fase.
+El arte y los efectos se generan localmente. Para las luces nocturnas se consultó como referencia el concepto de [luciérnagas de pixelfx](https://github.com/patch-gg/pixelfx/blob/main/src/fx/weather/fireflies.js), que a su vez reconoce a Sprite Fusion. El shader de Godot es propio. El proyecto no necesita JavaScript, complementos ni archivos de Blender. La fase 16.4 usa Blender 5.3 para preparar los movimientos del combate. Godot lee las poses ya exportadas. El generador del esqueleto y sus claves está en [tools/blender/poses.py](tools/blender/poses.py).
 
 Motor [Godot Engine](https://godotengine.org/license/).

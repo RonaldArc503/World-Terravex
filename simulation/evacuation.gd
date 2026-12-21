@@ -6,7 +6,7 @@ const NONE:=Vector2i(-1,-1)
 # A slot is reserved from departure. A damaged curtain no longer protects
 # the common house. No food, temporary tools or beds are created here.
 static func capacity(t,h) -> int:
-	if h.stage!=4: return 0
+	if h.stage!=4 or (not t.damage.sites.is_empty() and not t.damage.available(t.Damage.HOUSE,t.huts.find(h))): return 0
 	if h.kind==t.LODGE:
 		var places:=5
 		for gate in t.works.gates:
@@ -88,7 +88,7 @@ static func _alarm(net,t,p,c:Vector2i,used:Dictionary,defense:int) -> bool:
 	var s=p.service
 	if s.alert==Army.COVER or (s.alert==Army.EXILE and p.sheltered):
 		var h=net.towns[s.refuge.x].huts[s.refuge.y]
-		if h.kind==t.LODGE or p.cell.distance_squared_to(c)>9: return false
+		if capacity(net.towns[s.refuge.x],h)>0 and (h.kind==t.LODGE or p.cell.distance_squared_to(c)>9): return false
 	if s.alert in [Army.FLEE,Army.EXILE] and p.walking() and p.objective.distance_squared_to(c)>36: return false
 	var family:=false
 	for id in p.children:
@@ -109,17 +109,42 @@ static func _alarm(net,t,p,c:Vector2i,used:Dictionary,defense:int) -> bool:
 	_escape(net,t,p,c,used)
 	return false
 
+# Different sieges may reserve beds in the same allied town. Resolve lost
+# capacity on the same tick as the gate closure or fire, before a save.
+static func reservations(net) -> Dictionary:
+	var used:={}
+	for host in net.towns:
+		for p in host.living:
+			var slot:Vector2i=p.service.refuge
+			if slot!=NONE: used[slot]=used.get(slot,0)+1
+	return used
+
+static func rehouse(net,host):
+	var used:=reservations(net)
+	for t in net.towns:
+		for p in t.living:
+			var s=p.service
+			var slot:Vector2i=s.refuge
+			if slot.x!=host.number: continue
+			var h=host.huts[slot.y]
+			if used[slot]<=capacity(host,h): continue
+			used[slot]-=1
+			s.refuge=NONE
+			if s.alert==Army.DOWN: continue
+			var until:int=s.until
+			_escape(net,t,p,h.door,used)
+			s.until=until
+
 static func update(net):
 	var war=net.campaign
 	if net.mode!=net.WAR or net.leg!=net.OUT: return
 	var t=net.towns[net.dest]
 	if t.tick%3!=0 and war.battle_at!=t.tick: return
-	var used:={}
+	var used:=reservations(net)
 	var defense:=0
 	var subjects:=[]
 	for p in t.living:
 		if p.service.alert==Army.RESIST: defense+=1
-		if p.service.refuge!=NONE: used[p.service.refuge]=used.get(p.service.refuge,0)+1
 		if _exposed(t,p): subjects.append(p)
 	# Check just the invading column, never every individual in the world.
 	var threats:Array[Vector2i]=[]

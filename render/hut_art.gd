@@ -111,6 +111,7 @@ func _roof(progress:float,tiles:=Color.TRANSPARENT):
 				var tip:=Vector3(side*run,height,z)
 				var tint:Color=STRAW[(rng.randi()%3+layer/2)%5]
 				if tiles.a>0.: tint=tiles.lightened(rng.randf_range(.02,.19))
+				tint.a=.5
 				_pole(tip,tip+Vector3(-.45*side,.445,0.),.108,tint)
 				_pole(tip+Vector3(.08*side,.048,0.),tip+Vector3(-.18*side,.32,0.),.019,tint.lightened(.25),4)
 		if progress>=1.:
@@ -130,6 +131,7 @@ func build(h:Town.Hut,world:Basin,id:int,culture:Town.Culture=null) -> ArrayMesh
 	if amount>1.: _frame(minf(1.,amount-1.))
 	var style:=culture.style if culture else 0
 	var cloth:Color=culture.livery.darkened(.25) if style>0 else (Color("cb552d") if id==0 else Color("338577"))
+	cloth.a=.5
 	if amount>2.: _walls(minf(1.,amount-2.),cloth)
 	if amount>3.: _roof(minf(1.,amount-3.),cloth.darkened(.2) if style==2 else Color.TRANSPARENT)
 	if amount>=4. and style>0:

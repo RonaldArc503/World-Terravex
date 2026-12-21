@@ -88,6 +88,7 @@ func bonus(kind:int) -> int:
 	return 0
 
 func try_order(t,p) -> bool:
+	if not t.damage.available(t.Damage.HOUSE,t.depot): return false
 	if t.trades.crafter>=0 or not known(FLINT) or t.lodge<0: return false
 	var free:Vector2i=t.trades._free(t)
 	var first:=1 if total(1)<total(0) else 0
@@ -95,7 +96,7 @@ func try_order(t,p) -> bool:
 	if t.wards.yard!=t.Site.NONE and total(0)>=2 and total(1)>=2:
 		queue=[2,3,first,1-first]
 	for k:int in queue:
-		if not unlocked(k) or total(k)>=(CAP if k<2 else 3): continue
+		if not unlocked(k) or total(k)>=maxi(CAP,t.living.size()/4+1)/(1 if k<2 else 2): continue
 		if free.x<COST[k].x+4 or free.y<COST[k].y: continue
 		if not t._plan(p,t.CRAFT,t.huts[t.depot].door,[44,60,54,78][k]): return false
 		order=k
@@ -107,6 +108,7 @@ func finish(t,p):
 	# Recheck reservations on arrival. No debit for a cancelled or unfunded job.
 	var free:Vector2i=t.trades._free(t)
 	var cost:Vector2i=COST[order]
+	if not t.damage.available(t.Damage.HOUSE,t.depot): return
 	if free.x<cost.x or free.y<cost.y: return
 	t.stock-=cost
 	if order<2: made[order]+=1
@@ -154,11 +156,11 @@ func valid(t,net) -> bool:
 	if progress[LAMELLAR]>0 and not known(FLINT): return false
 	if progress[DRILL]>0 and (not known(LAMELLAR) or made.x<2 or made.y<2): return false
 	if order< -1 or order>3: return false
-	if order>=0 and (not unlocked(order) or t.trades.crafter<0 or total(order)>=(CAP if order<2 else 3)): return false
+	if order>=0 and (not unlocked(order) or t.trades.crafter<0): return false
 	var weapons:={}
 	for k in 4:
 		var missing:=lost[k] if k<2 else broken[k-2]
-		if total(k)<0 or total(k)>(CAP if k<2 else 3) or missing<0 or missing>fallen.size(): return false
+		if total(k)<0 or total(k)>maxi(CAP,t.people.size()) or missing<0 or missing>fallen.size(): return false
 		if total(k)+missing>0 and not unlocked(k): return false
 		if k>=2 and (total(k)+missing>0 or order==k) and t.wards.yard==t.Site.NONE: return false
 		var ids:=holders(k)

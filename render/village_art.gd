@@ -24,6 +24,7 @@ func _box(center:Vector3,size:Vector3,tint:Color):
 	_face(b,b-z,b-x-z,b-x,Vector3.UP,tint.lightened(.06))
 
 func _tile(start:Vector3,end:Vector3,width:float,col:Color):
+	col.a=.5
 	var z:=Vector3.BACK*width*.5
 	var t:=Vector3.DOWN*.085
 	var n:=(end-start).cross(z).normalized()
@@ -79,6 +80,7 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 	var cottage:=h.kind==Town.HOUSE
 	var style:=town.culture.style
 	var trim:Color=town.culture.livery.darkened(.32) if style>0 else Color("26716b")
+	trim.a=.5
 	var plaster:=Color("ead19e") if id%2==1 else Color("ddac82")
 	var x:=1.69 if lodge else 1.19
 	var z:=.74 if shed else 1.19

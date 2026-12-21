@@ -140,6 +140,12 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 5. Encadenar trabajos de extracción, transporte y construcción. Comprobar pendiente y cimentación antes de reservar materiales. Mostrar cada avance. La tecnología será un grafo con requisitos de recursos, práctica y transmisión por expertos. Separar el saber registrado de la capacidad actual de producir. Las eras resumen capacidades locales. Las relaciones, escasez y agravios alimentan decisiones políticas trazables.
 6. Para evolucionar el formato de partidas, conservar muestras de la versión anterior, migrar con pruebas de lectura y mantener la comparación frente a una simulación sin interrupciones. Un cambio de la geometría base también requiere versionar el generador.
 
+## Campañas de la fase 16.4
+
+`Routes` coordina el reloj regional. `Conflicts` conserva las guerras, el historial y los acuerdos por pareja de gobiernos. `Strategy` despacha columnas y construye una vista temporal por frente para reutilizar `Skirmish` y `Evacuation`. Las vistas se descartan en cada paso. Un índice por persona impide el alistamiento doble y permite seguir soldados. El modo de transporte de `Routes` queda disponible para la economía. `Campaign` conserva las expediciones antiguas, la independencia y la selección de reclutas.
+
+Cada `Settlement` conserva los daños por tipo e índice y los insumos gastados. La propiedad de sus infraestructuras se obtiene de la sede política. `Territory` repinta las zonas afectadas y los materiales reciben el nuevo color por instancia. El juego usa el reloj de simulación para los impactos y la interpolación visual para dibujar el movimiento entre pasos.
+
 ## Hitos y criterios de paso
 
 | Fase | Prueba que permite avanzar |
@@ -164,6 +170,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6h · Territorios | [Fase 16.1](TERRITORIOS.md) con ocupación permanente, expansión y pérdida gradual, disputas, mapa 3D y ficha de cada dominio. |
 | 6h · Ejército y defensa civil | [Fase 16.2](EJERCITO.md) con guarniciones, moral, refugios, proyectiles e impactos simulados, sonido y seguimiento individual. |
 | 6i · Rendimiento | [Fase 16.3](RENDIMIENTO-16.3.md) con descarte visual, búsquedas compartidas, recuperación de pasos, Atlas por sectores y guardado incremental. |
+| 6j · Estrategia | [Fase 16.4](ESTRATEGIA.md) con diplomacia bilateral, campañas simultáneas, control territorial, reconstrucción, animación de combate y pruebas de continuidad. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

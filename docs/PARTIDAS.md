@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Guerras simultáneas en la fase 16.4
+
+El formato 1 admite una sección opcional `region.strategy` con versión propia. Incluye las guerras y sus pares hostiles, tratados, participantes, objetivos, pérdidas, crónica, ocupaciones, columnas, asignaciones, daños, costes y proyectiles. Las personas conservan su ID regional y su registro militar en `region.army`. La carga reconstruye el índice de despliegue y las reservas antes de admitir órdenes. Se rechazan integrantes duplicados, destinos incompatibles y proyectiles ajenos al frente. Las capas opcionales del mapa, la pestaña y la página se guardan en `view.strategy_ui`.
+
+Una expedición de una versión anterior conserva su trayecto y combate hasta la vuelta. Las nuevas campañas usan frentes independientes. La ausencia de la sección nueva equivale a un registro vacío. Al perder un refugio por incendio o cerrar una puerta, se revisan las reservas de los evacuados antes del siguiente guardado.
+
+[Continuidad en ocho puntos de una guerra](pruebas/estrategia/campana-validada.txt) · [Dos procesos Windows](pruebas/estrategia/reinicio.txt) · [Informe](ESTRATEGIA.md)
+
 ## Guardado incremental en la fase 16.3
 
 El autoguardado y F5 durante la partida fijan el estado entre dos grupos de simulación. Se copian la vista, las aldeas, la fauna, los inventarios, la navegación y el orden de los árboles y de sus turnos. El bosque se serializa en lotes en el hilo principal. Si un árbol cambia antes de su turno de copia, se conserva su registro anterior. Dos árboles que han ocupado la misma celda mantienen identidades distintas.

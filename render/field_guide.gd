@@ -16,6 +16,7 @@ var routes_open:=false
 var port_open:=false
 var harbor:=preload("res://render/harbor_panel.gd").new()
 var realms_open:=false
+var strategy_panel:=preload("res://render/strategy_panel.gd").new()
 var realm_panel:=preload("res://render/realm_panel.gd").new()
 var camp_open:=false
 var family_open:=false
@@ -64,6 +65,7 @@ func bind(model:Walkers,cam:Camera3D,woods:Forest,ground:Valley,village:Camp):
 	mouse_filter=MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sim=model
+	strategy_panel=preload("res://render/strategy_panel.gd").new()
 	show_land=false
 	show_boundaries=false
 	show_names=true
@@ -98,6 +100,7 @@ func select_town(number:int):
 	buildings.clear()
 
 func clear():
+	strategy_panel.tab=""
 	creature=-1
 	port_open=false
 	harbor.tracking=false
@@ -860,6 +863,7 @@ func _draw():
 	residents.clear()
 	relatives.clear()
 	camp.battle.draw(self)
+	strategy_panel.map(self)
 	if creature>=0:
 		tags.draw(self)
 		_draw_placement()
@@ -902,6 +906,9 @@ func _draw():
 		draw_arc(p,10.,0.,TAU,16,INK,4.)
 		draw_arc(p,10.,0.,TAU,16,shade,2.)
 	tags.draw(self)
+	if strategy_panel.tab!="":
+		strategy_panel.draw(self)
+		return
 	if realms_open: realm_panel.draw(self)
 	elif port_open: harbor.draw(self)
 	elif routes_open: route_panel.draw(self)

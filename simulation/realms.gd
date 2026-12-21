@@ -28,6 +28,7 @@ const RIVAL:=-15
 # One seat per settled village, indexed like the permanent regional register.
 # An expedition's empty destination has no seat until the families arrive.
 var seats:Array=[]
+var enemies:Dictionary={}
 var ties:Dictionary={}
 var history:=PackedStringArray()
 
@@ -151,13 +152,16 @@ func advance(towns:Array,truce:=PackedInt32Array()):
 		var a:Town=towns[key.x]
 		var b:Town=towns[key.y]
 		var tie:Dictionary=ties[key]
+		var crowns:=pair(seats[key.x].capital,seats[key.y].capital)
+		if enemies.has(crowns): continue
 		if clock-tie.contact>=3*YEAR:
 			if _scarce(a) and _scarce(b):
 				_change(key,clock,-5,"escasez")
 			elif tie.score>0: _change(key,clock,-1,"sin trato")
 			elif tie.score<0: _change(key,clock,1,"tregua")
 		if key.y<truce.size() and clock<maxi(truce[key.x],truce[key.y]): continue
-		if tie.score>=UNION and tie.trades>=4 and clock-tie.allied>=5*YEAR:
+		if not enemies.is_empty(): continue
+		if tie.score>=UNION and mini(a.living.size(),b.living.size())<18 and tie.trades>=4 and clock-tie.allied>=5*YEAR:
 			_union(a,b)
 
 func capture() -> Dictionary:

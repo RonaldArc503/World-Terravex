@@ -75,6 +75,10 @@ func click(g,pos:Vector2):
 		if not buttons[action].has_point(pos): continue
 		match action:
 			"list","report":
+				if action=="report" and g.sim.routes.strategy.serial>0:
+					game.toggle_politics("wars")
+					g.strategy_panel.history=g.sim.routes.strategy.wars.is_empty()
+					return
 				roster=action=="list"
 				g.queue_redraw()
 			"prev","next":
@@ -473,8 +477,8 @@ func _forts(g,o:Vector2):
 			label=p.first_name
 			g._bar(o+Vector2(10,317),222,1.-float(p.remaining)/w.LABOR[w.job],g.LEAF)
 		g._text(o+Vector2(164,306),label,g.GOLD,10)
-	elif w.alarm>=0 and net.leg==net.OUT:
-		g._text(o+Vector2(10,307),"Alerta   ·   %d defensores convocados"%net.campaign.defenders.size(),Color("ffac80"),11)
+	elif w.alarm>=0 and (net.leg==net.OUT or net.strategy.siege(t.number)):
+		g._text(o+Vector2(10,307),"Alerta   ·   %d defensores convocados"%(net.strategy.siege(t.number).get("defenders",net.campaign.defenders).size()),Color("ffac80"),11)
 	else: g._text(o+Vector2(10,307),"Sin obras en curso",g.DIM,11)
 	g._text(o+Vector2(10,339),"%d %s    ·    %d %s"%[w.sieges,"asedio" if w.sieges==1 else "asedios",w.breaches,"brecha" if w.breaches==1 else "brechas"],g.TEXT,11)
 	g._text(o+Vector2(10,357),"%d %s    ·    %d %s"%[w.repairs,"reparación" if w.repairs==1 else "reparaciones",w.sections.size(),"tramo propio" if w.sections.size()==1 else "tramos propios"],g.DIM,10)
@@ -684,12 +688,21 @@ func _roster(g,o:Vector2,cap:int):
 			if not p.service.unit: continue
 			units.append(p)
 			count[p.service.unit]+=1
-			if net.mode==net.WAR and p.id in net.party: deployed+=1
+			if net.strategy.deployed.has(p.id):
+				if net.strategy.deployed[p.id].dest==j: defense+=1
+				else: deployed+=1
+			elif net.mode==net.WAR and p.id in net.party: deployed+=1
 			elif p.id in net.campaign.defenders or p.service.post in [1,3,4,5]: defense+=1
 			elif p.service.health>=55: ready+=1
 	var active:bool=net.mode==net.WAR and net.leg!=net.BACK
 	var title:="En paz"
-	if active:
+	if net.strategy.at_war(cap):
+		active=true
+		var assigned:=PackedStringArray()
+		for w in net.strategy.wars.values():
+			if cap in net.strategy.members(w): assigned.append("#"+str(w.id))
+		title="En guerra   ·   "+", ".join(assigned)
+	elif active:
 		title=("Batalla" if net.campaign.battle_at>=0 else "Campaña")+" · "+Realms.place_name(net.origin)+" → "+Realms.place_name(net.dest)
 	g.draw_line(o+Vector2(10,101),o+Vector2(232,101),g.LINE)
 	g._text(o+Vector2(10,116),title,Color("ffac80") if active else g.LEAF,12)
@@ -713,7 +726,7 @@ func _roster(g,o:Vector2,cap:int):
 		buttons["unit"+str(p.id)]=box
 		g.draw_rect(box,Color("435f4a") if box.has_point(g.get_local_mouse_position()) else Color("263f39"))
 		g.draw_texture_rect(g.camp.art.portrait(p),Rect2(at+Vector2(1,3),Vector2(41,41)),false)
-		g._text(at+Vector2(43,14),p.first_name+" · "+Town.Army.UNITS[s.unit]+"  ›",g.TEXT,11)
+		g._text(at+Vector2(43,14),p.first_name+" · "+Town.Army.UNITS[s.unit]+("  #"+str(net.strategy.deployed[p.id].war) if net.strategy.deployed.has(p.id) else "  ›"),g.TEXT,11)
 		g._text(at+Vector2(43,29),s.pieces(p.gear).replace("coraza y casco","coraza/casco"),g.DIM,10)
 		g._text(at+Vector2(43,43),"%d exp.   Moral %d   Salud %d"%[s.xp,s.morale,s.health],g.GOLD,10)
 		g._bar(at+Vector2(5,44),32,s.condition*.01,g.LEAF)

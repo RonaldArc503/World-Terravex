@@ -22,6 +22,7 @@ var walls:Array[MeshInstance3D]=[]
 var grilles:Array[MeshInstance3D]=[]
 var stages:Array[int]=[]
 var road_count:=0
+var damage_revision:=-1
 var livery:=Color.TRANSPARENT
 var battle:=preload("res://render/battle.gd").new()
 var bridge:MeshInstance3D
@@ -66,6 +67,7 @@ var pool:Vector2
 func _object(position3:Vector3) -> MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.position=position3
+	node.set_instance_shader_parameter("banner",town.culture.livery)
 	node.material_override=material
 	add_child(node)
 	return node
@@ -317,7 +319,7 @@ func _defenses():
 
 func gates(net,blend:float):
 	for i in grilles.size():
-		var lowered:bool=town.works.alarm==i and net.leg==net.OUT
+		var lowered:bool=town.works.alarm==i and not town.works.gates[i].damaged and (net.leg==net.OUT or net.strategy.siege(town.number))
 		grilles[i].visible=lowered
 		if lowered:
 			var start:=town.works.closed_at
@@ -381,22 +383,18 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				figure.scale=Vector3.ONE*height
 				var tool:=town.trades.specialty(town,p.task)
 				var tier:=town.tech.era() if tool>=0 and town.trades.knows(p,tool) else 0
+				var resting:=p.current.distance_squared_to(p.previous)<.000025 and p.service.joined<0 and not p.sheltered
+				mat.set_shader_parameter("breath",fposmod(p.id*2.4,TAU) if resting else -1.)
 				var sprite:=art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier)
 				if mat.get_shader_parameter("atlas")!=sprite: mat.set_shader_parameter("atlas",sprite)
 	_workshops()
-	if sails and not far: sails.rotation.z=fposmod((town.tick+blend)*.063,TAU)
+	if sails and not far and town.damage.available(Town.Damage.MILL): sails.rotation.z=fposmod((town.tick+blend)*.063,TAU)
 	if last_tick==town.tick and livery==town.culture.livery: return
 	last_tick=town.tick
 	if livery!=town.culture.livery:
 		livery=town.culture.livery
-		silhouettes.clear()
-		detail_meshes.clear()
-		signatures.fill(Vector3i(-1,-1,-1))
-		stages.fill(-1)
-		for tower in towers: tower.mesh=works.tower(town)
-		if yard: yard.mesh=works.yard(town)
-		if dock: dock.mesh=civic.pier(town)
-		if statue: statue.mesh=civic.idol(town)
+		for obj in meshes+walls+towers+workshops+[yard,dock,statue]:
+			if obj: obj.set_instance_shader_parameter("banner",livery)
 		if vessel: vessel.reflag(town)
 	_landmarks()
 	_defenses()
@@ -443,7 +441,17 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			if f.worker>=0:
 				var worker:=town.people[f.worker]
 				if worker.task==Town.REAP: show_rows=ceili(worker.remaining*9./38.)
-			crops[i].visible_instance_count=show_rows*15
+			crops[i].visible_instance_count=show_rows*15 if town.damage.available(Town.Damage.CROP,i) else 0
+	if damage_revision!=town.damage.revision:
+		damage_revision=town.damage.revision
+		var groups:=[meshes,plots,workshops,towers,[yard],[bridge],walls]
+		for kind in groups.size():
+			for index in groups[kind].size():
+				var obj=groups[kind][index]
+				if not obj: continue
+				var d=town.damage.sites.get(Vector2i(kind,index))
+				obj.set_instance_shader_parameter("decay",1.-float(d.hp)*.01 if d else 0.)
+		if sails: sails.visible=not far and town.damage.available(Town.Damage.MILL)
 	if not far and last_food!=town.pantry:
 		last_food=town.pantry
 		basket.mesh=builder.basket(last_food)
