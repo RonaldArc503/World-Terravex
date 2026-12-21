@@ -1,0 +1,54 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Batalla original intacta
+Caminos iniciales [(0, 1), (0, 2), (1, 2)] · pasos previos [112, 70, 14]
+0 · plaza (-4, 8) · almacén (0, 4) · población 30
+1 · plaza (-25, 60) · almacén (22, 12) · población 36
+2 · plaza (-23, -40) · almacén (26, 8) · población 32
+3 · plaza (7, 41) · almacén (13, 13) · población 24
+Avance 0 · firme 0 · guerras 8
+camino · 106123 · aldea 2 · pavimento 0 · []
+OK · camino · restauración en 106123
+OK · camino · 640 pasos y balance
+Avance 1800 · firme 28 · guerras 8
+obra · 107986 · aldea 1 · pavimento 28 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 0, "damaged": false }]
+OK · obra · restauración en 107986
+madera · 108116 · aldea 1 · pavimento 28 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 1, "damaged": false }]
+OK · obra · 640 pasos y balance
+Avance 3600 · firme 87 · guerras 8
+piedra · 109884 · aldea 1 · pavimento 97 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+muralla · 109884 · aldea 1 · pavimento 97 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+alerta · 109936 · aldea 1 · pavimento 97 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+OK · alerta · restauración en 109936
+frente · 110127 · aldea 1 · pavimento 107 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+OK · frente · restauración en 110127
+OK · Reapertura del frente de 1
+regreso · 110327 · aldea 1 · pavimento 107 · [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }]
+OK · regreso · restauración en 110327
+OK · alerta · 640 pasos y balance
+OK · frente · 640 pasos y balance
+muralla · 110841 · aldea 0 · pavimento 110 · [{ "cell": (-20, -13), "face": (-1, 0), "left": 10, "right": 2, "level": 2, "damaged": false }]
+OK · regreso · 640 pasos y balance
+OK · Reapertura del frente de 1
+Avance 5400 · firme 117 · guerras 9
+OK · Reapertura del frente de 1
+Avance 7200 · firme 181 · guerras 9
+Avance 9000 · firme 191 · guerras 9
+Avance 10800 · firme 191 · guerras 9
+Avance 12600 · firme 191 · guerras 9
+Avance 14400 · firme 191 · guerras 10
+OK · Reapertura del frente de 0
+OK · Reapertura del frente de 2
+reparacion · 121372 · aldea 2 · pavimento 191 · [{ "cell": (-23, -16), "face": (1, 0), "left": 5, "right": 7, "level": 2, "damaged": true }]
+OK · reparacion · restauración en 121372
+OK · reparacion · 640 pasos y balance
+Pasos 16138 · campañas 2 · firme 191
+Aldea 0 · puertas [{ "cell": (-20, -13), "face": (-1, 0), "left": 10, "right": 2, "level": 2, "damaged": false }] · tramos 2 · reparaciones 0
+Aldea 1 · puertas [{ "cell": (-21, 44), "face": (1, 0), "left": 6, "right": 3, "level": 2, "damaged": false }] · tramos 8 · reparaciones 0
+Aldea 2 · puertas [{ "cell": (-23, -16), "face": (1, 0), "left": 5, "right": 7, "level": 2, "damaged": false }] · tramos 13 · reparaciones 1
+Aldea 3 · puertas [{ "cell": (26, 37), "face": (1, 0), "left": 4, "right": 4, "level": 2, "damaged": false }] · tramos 0 · reparaciones 0
+OK · Caminos y dos etapas de muralla
+OK · Asedio y retirada
+OK · Reparación tras un ataque
+OK · Continuidad final
+FORTIFICACIONES | errores 0

@@ -300,11 +300,13 @@ func _defenses():
 			shutter.rotation.y=obj.rotation.y
 			grilles.append(shutter)
 			stages.append(-1)
-			for c in w.wall(gate): _clear_brush(c)
-		var state:=int(gate.level)+int(far)*4+int(gate.damaged)*8
+		var portal:=w.portal(i)
+		var state:=int(gate.level)+int(far)*4+int(gate.damaged)*8+int(portal)*16+w.length(gate)*32
 		if stages[i]==state: continue
+		if stages[i]/32!=state/32:
+			for c in w.wall(gate): _clear_brush(c)
 		stages[i]=state
-		walls[i].mesh=mason.build_wall(town,gate,far)
+		walls[i].mesh=mason.build_wall(town,gate,far,portal)
 		grilles[i].mesh=mason.grille(far)
 		grilles[i].visible=false
 	if town.number!=0 or road_count==town.nav.paved.size(): return
@@ -317,9 +319,9 @@ func _defenses():
 		paths.set_pixelv(pos,color)
 	painted=true
 
-func gates(net,blend:float):
+func gates(_net,blend:float):
 	for i in grilles.size():
-		var lowered:bool=town.works.alarm==i and not town.works.gates[i].damaged and (net.leg==net.OUT or net.strategy.siege(town.number))
+		var lowered:bool=town.works.alarm==i and not town.works.gates[i].damaged and town.nav.barred.has(town.works.gates[i].cell)
 		grilles[i].visible=lowered
 		if lowered:
 			var start:=town.works.closed_at
@@ -362,7 +364,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 					continue
 			figure.visible=not p.sheltered
 			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else position3
-			if not p.sheltered and p.task!=Town.SAIL and not p.walking():
+			if not p.sheltered and p.task!=Town.SAIL and not p.walking() and p.service.joined<0 and p.task not in [Town.MARCH,Town.WITHDRAW]:
 				if p.task==Town.BAKE: figure.position+=Vector3(-.57,0.,.63)
 				elif p.task==Town.GRIND: figure.position+=Vector3(0.,0.,.22)
 				var seat:int=standing.get(p.cell,0)

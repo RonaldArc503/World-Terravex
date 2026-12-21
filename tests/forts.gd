@@ -25,6 +25,7 @@ func _initialize():
 	var tick:=sim.tick
 	var count:=net.campaign.wars
 	var siege:=-1
+	var closed:={}
 	var best:=0
 	print("Caminos iniciales ",net.links," · pasos previos ",net.uses)
 	for t in net.towns: print(t.number," · plaza ",t.site.store," · almacén ",t.stock," · población ",t.living.size())
@@ -58,7 +59,28 @@ func _initialize():
 						best=length
 						captured.erase("muralla")
 						snap(sim,t.number,"muralla")
+			# Since 16.4 each strategic front has its own path and shutter.
+			# The global leg may describe a merchant in a different town.
+			if closed.has(t.number) and w.alarm<0:
+				check(not sim.nav.barred.has(closed[t.number]),"Reapertura del frente de "+str(t.number))
+				closed.erase(t.number)
+				snap(sim,t.number,"regreso",true)
 			if w.alarm<0: continue
+			var front:Dictionary=net.strategy.siege(t.number)
+			if not front.is_empty():
+				var door:Vector2i=w.gates[w.alarm].cell
+				if front.phase==net.strategy.OCCUPY:
+					if sim.nav.barred.has(door): check(false,"Puerta cerrada tras capitular")
+					continue
+				if not sim.nav.barred.has(door): check(false,"Rastrillo abierto en el frente")
+				closed[t.number]=door
+				if front.phase==net.strategy.MARCH:
+					snap(sim,t.number,"alerta",true)
+					for id in front.party:
+						var path:=t.people[id].path
+						if path.has(Vector2(door)) or path[-1]==Vector2(t.site.store): check(false,"La columna cruzó el rastrillo")
+				else: snap(sim,t.number,"frente",true)
+				continue
 			if net.leg==net.OUT:
 				if sim.nav.barred.size()!=3: check(false,"Rastrillo abierto durante el ataque")
 				if net.campaign.battle_at<0:

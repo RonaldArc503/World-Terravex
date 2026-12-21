@@ -62,7 +62,9 @@ func _call(t,ids:Array,f:Dictionary):
 		var goal:Vector2i=t.site.store
 		if t.works.alarm>=0 and t.number==f.dest:
 			var g:Dictionary=t.works.gates[t.works.alarm]
-			goal=g.cell-g.face
+			# The guard sallies out before taking its post. The archer
+			# approaches the stairs from the protected side.
+			goal=g.cell-g.face if p.gear&4 and g.level==2 and i<2 and t.works.portal(t.works.alarm) else g.cell+g.face*2
 		elif t.wards.yard!=t.Site.NONE and t.damage.available(t.Damage.BARRACKS): goal=t.wards.post(i%6)
 		var offset:Vector2i=t.wards._neighbour(t,goal,p.id)
 		if offset!=t.Site.NONE: goal=offset
@@ -84,6 +86,7 @@ func mobilize(net,i:int,j:int,quota:int) -> bool:
 		"autonomy":net.campaign.autonomy,"round":0,"spent":0}
 	fronts.append(f)
 	_call(a,ids,f)
+	net.protect_roads(false)
 	w.mustered+=ids.size()
 	_event(net,w,"%s reúne %d soldados hacia %s"%[Realms.place_name(i),ids.size(),Realms.place_name(j)])
 	return true
@@ -135,12 +138,13 @@ func _march(net,f:Dictionary):
 		p.remaining=(idx/3)*2 if f.party.size()>12 else 0
 		p.objective=Vector2i(prefix[-1])
 	_stage(f,MARCH,a.tick)
-	net.protect_roads()
+	net.protect_roads(false)
 
 func _demob(net,t,p,w:Dictionary):
 	var s=p.service
 	var fallen:bool=s.alert==Army.DOWN
 	deployed.erase(p.id)
+	if not fallen: Combat.land(t,p)
 	if s.unit or fallen:
 		p.booked=false
 		Army.interrupt(t,p)
@@ -199,6 +203,7 @@ func withdraw(net,f:Dictionary,reason:String):
 	w.fatigue[f.crown]+=8+lost*2
 	_stage(f,RETURN,a.tick)
 	if f.party.is_empty(): fronts.erase(f)
+	net.protect_roads(false)
 
 func _reinforce(net,f:Dictionary,b:Town):
 	# Local relief must physically reach the defensive line before taking part.
@@ -207,6 +212,7 @@ func _reinforce(net,f:Dictionary,b:Town):
 	if relief.is_empty(): return
 	_call(b,relief,f)
 	f.defenders.append_array(relief)
+	net.protect_roads(false)
 	wars[f.war].mustered+=relief.size()
 	_event(net,wars[f.war],"%s envía refuerzos · %d"%[Realms.place_name(f.dest),relief.size()])
 
@@ -215,7 +221,7 @@ func _strength(t,ids:Array) -> int:
 	for id in ids:
 		var p=t.people[id]
 		var s=p.service
-		if s.alert in [Army.DOWN,Army.RALLY] or s.health<23: continue
+		if p.walking() or s.joined<0 or s.alert in [Army.DOWN,Army.RALLY] or s.health<23: continue
 		total+=1+int(s.health*.045+s.morale*.04+s.rank+p.energy*2.)+int((p.gear&13)>0)*2
 	return total
 
@@ -266,6 +272,10 @@ func _assault(net,f:Dictionary,elapsed:int):
 				s.alert=Army.RALLY
 				s.target=-1
 				s.strike=-100
+		f.shots.clear()
+		if b.works.alarm>=0:
+			var door:Dictionary=b.works.gates[b.works.alarm]
+			for j in range(-1,2): b.nav.barred.erase(door.cell+b.works.side(door)*j)
 		_stage(f,OCCUPY,a.tick)
 		_event(net,w,"Capitulación de "+Realms.place_name(b.number))
 	else:
@@ -275,6 +285,29 @@ func _assault(net,f:Dictionary,elapsed:int):
 		f.control=mini(100,f.control+clampi((attack-defense)/3,9,25))
 		if f.control>=100:
 			transfer(net,w,f.dest,f.crown)
+
+func _occupy(net,f:Dictionary,elapsed:int):
+	var b:Town=net.towns[f.dest]
+	for id in f.party+f.defenders:
+		var p:=b.people[id]
+		var s:=p.service
+		if p.walking() or s.alert==Army.DOWN: continue
+		var holding:=p.village!=b.number
+		if s.joined<0:
+			s.joined=b.tick
+			s.position=p.current
+		s.alert=Army.ENGAGE if holding else Army.RALLY
+		s.previous=s.position
+		s.strike=-100
+		s.target=-1
+		var post:=b.site.store if holding or b.wards.yard==b.Site.NONE else b.wards.yard
+		var angle:float=TAU*(id%12)/12.+(elapsed/50)*.52
+		var c:=post+Vector2i((Vector2.from_angle(angle)*(3.+id%3)).round())
+		if not b.nav.walkable(c): c=post
+		var goal:=b.point(c)
+		if goal.distance_squared_to(s.position)>.4:
+			s.face=(goal-s.position).normalized()
+			Combat._approach(b,p,goal,.16)
 
 func _tick(net,f:Dictionary):
 	var a:Town=net.towns[f.origin]
@@ -286,9 +319,12 @@ func _tick(net,f:Dictionary):
 			return
 		if f.phase!=ASSEMBLE: Town.Evac.update(Theatre.new(net,f))
 	if f.phase in [ASSEMBLE,MARCH,RETURN]:
+		var arrived:=0
 		for id in f.party:
 			var p:=a.people[id]
-			if not p.walking(): continue
+			if not p.walking(): arrived+=1
+		# The vanguard can fight while the rest of the column is en route.
+		if arrived<(1 if f.phase==MARCH else f.party.size()):
 			if elapsed<6*YEAR: return
 			if f.phase!=RETURN:
 				withdraw(net,f,"Ruta interrumpida")
@@ -300,6 +336,7 @@ func _tick(net,f:Dictionary):
 				p.booked=false
 				deployed.erase(id)
 			fronts.erase(f)
+			net.protect_roads(false)
 		elif f.phase==ASSEMBLE: _march(net,f)
 		else:
 			for id in f.party:
@@ -320,7 +357,12 @@ func _tick(net,f:Dictionary):
 				Town.Evac.rehouse(net,b)
 			return
 		f.shots.clear()
-	elif elapsed%20!=0: return
+	elif f.phase==SIEGE:
+		Combat.advance(Theatre.new(net,f),a.tick-f.battle_at)
+		if elapsed%20!=0: return
+	elif f.phase==OCCUPY:
+		_occupy(net,f,elapsed)
+		if elapsed%20!=0: return
 	_assault(net,f,elapsed)
 
 # One assessment per settlement, shared by all diplomatic and military decisions.
@@ -560,7 +602,7 @@ func restore(net,data) -> bool:
 				p.booked=true
 				deployed[id]=f
 		for shot in f.shots:
-			if f.phase!=BATTLE or not shot is Array or shot.size()!=8: return false
+			if f.phase not in [BATTLE,SIEGE] or not shot is Array or shot.size()!=8: return false
 			for j in [0,1,4,5,7]:
 				if not shot[j] is int: return false
 			for j in [0,1]:

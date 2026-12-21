@@ -82,7 +82,59 @@ func _section(x:int,y:float,stone:bool,far:bool):
 			_box(Vector3(x,y+height,.145),Vector3(1.,.15,.139),DARK)
 			_box(Vector3(x,y+height,.224),Vector3(.086,.086,.04),IRON)
 
-func build_wall(t:Town,g:Dictionary,far:bool) -> ArrayMesh:
+# Reuse the timber posts, stone courses and distant silhouettes on both axes.
+# Bake turns into the same surface as the wing, without a node per metre.
+var turn:=Transform3D.IDENTITY
+var bending:=false
+
+func _tri(a:Vector3,b:Vector3,c:Vector3,normal:Vector3,tint:Color):
+	if bending: super._tri(turn*a,turn*b,turn*c,turn.basis*normal,tint)
+	else: super._tri(a,b,c,normal,tint)
+
+func _lintel(at:Vector3,width:float,stone:bool):
+	_box(at+Vector3.UP*2.24,Vector3(width,.38,.84),MORTAR if stone else DARK)
+	_box(at+Vector3.UP*2.47,Vector3(width,.12,.94),CAP if stone else WOOD[2])
+	for j in roundi(width):
+		_box(at+Vector3(j+.5-width*.5,2.68,0),Vector3(.55,.36,.72),ASHLAR[1] if stone else WOOD[1])
+
+func _link(t:Town,g:Dictionary,far:bool,height:float):
+	var axis:=t.works.side(g)
+	var stone:bool=g.level==2
+	var points:=PackedVector3Array()
+	for c in g.link:
+		var d:=Vector2(c-g.cell)
+		points.append(Vector3(d.dot(Vector2(axis)),t.point(c).y-height,d.dot(Vector2(g.face))))
+	for i in range(1,points.size()-1):
+		var at:=points[i]
+		var before:Vector3=(at-points[i-1])*Vector3(1,0,1)
+		var after:Vector3=(points[i+1]-at)*Vector3(1,0,1)
+		var corner:=before!=after
+		var along:=after if not corner else before
+		var basis:=Basis(along,Vector3.UP,along.cross(Vector3.UP))
+		turn=Transform3D(basis,at-along*i)
+		bending=true
+		if g.link[i] in g.over:
+			_lintel(Vector3(i,0.,0.),1.04,stone)
+		elif g.level==0:
+			_box(Vector3(i,.29,0),Vector3(.21,1.46,.21),WOOD[0])
+			_box(Vector3(i,.65,0),Vector3(1.02,.115,1.02 if corner else .11),WOOD[2])
+		elif corner:
+			_box(Vector3(i,1.,0),Vector3(1.06,3.06,1.06),ASHLAR[4] if stone else WOOD[0])
+			_box(Vector3(i,2.58,0),Vector3(1.18,.18,1.18),CAP if stone else WOOD[2])
+		else:
+			_section(i,0.,stone,far)
+		bending=false
+	# Square corner posts close the half-cell where a thin palisade turns.
+	for i in [0,points.size()-1]:
+		var j:int=1 if i==0 else i-1
+		if i!=0 and g.level==0: continue
+		if i==0 and points[i].z==points[j].z: continue
+		var p:Vector3=points[i]
+		var h:=2.47 if stone else (2.13 if g.level else .72)
+		_box(p+Vector3.UP*(h-.47)*.5,Vector3(1.01,h+.47,1.01),ASHLAR[3] if stone else WOOD[1])
+		_box(p+Vector3.UP*h,Vector3(1.07,.14,1.07),CAP if stone else WOOD[2])
+
+func build_wall(t:Town,g:Dictionary,far:bool,portal:=true) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tint:Color=Color(t.culture.livery.darkened(.18),.5)
 	var stone:bool=g.level==2
@@ -94,13 +146,19 @@ func build_wall(t:Town,g:Dictionary,far:bool) -> ArrayMesh:
 		if g.level==0:
 			_box(Vector3(i,y+.29,0),Vector3(.21,1.46,.21),WOOD[0])
 			_box(Vector3(i,y+.65,0),Vector3(1.,.115,.11),WOOD[2])
-		elif absi(i)==2: _tower(i,y*.45,stone,tint,far)
+		elif absi(i)==2 and portal: _tower(i,y*.45,stone,tint,far)
 		elif g.damaged and i==(3 if g.right>=3 else -3):
 			_box(Vector3(i,y+.3,0),Vector3(1.,1.35,.88),MORTAR)
 			for j in 6: _rock(Vector3(i+sin(j*2.)*.48,y,.47+j*.14),.24)
 		else: _section(i,y,stone,far)
+	if g.has("link"): _link(t,g,far,height)
 	if g.level==0:
 		for j in 4: _box(Vector3(.8,.12+j*.21,.7),Vector3(1.26,.197,.24),WOOD[j])
+		return st.commit()
+	if not portal:
+		_lintel(Vector3.ZERO,3.1,stone)
+		for x in [-1.46,1.46]:
+			_box(Vector3(x,1.,0.),Vector3(.19,2.4,.81),ASHLAR[3] if stone else TIMBER)
 		return st.commit()
 	_box(Vector3(0,2.75,0),Vector3(3.12,1.02,1.32),MORTAR if stone else DARK)
 	if far: return st.commit()

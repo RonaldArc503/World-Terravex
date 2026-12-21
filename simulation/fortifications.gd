@@ -4,7 +4,9 @@ extends RefCounted
 # actual road. A section is claimed from one end, including during a save.
 const NONE:=Vector2i(999,999)
 const SECTION:=10
-const LIMIT:=3
+const Curtain=preload("res://simulation/curtain.gd")
+const PORTALS:=2
+const LEGACY_LIMIT:=3
 const REACH:=10
 const FIELDS:=[&"sections",&"gates",&"job",&"section",&"index",&"site",&"worker",&"repairs",&"sieges",&"breaches",&"alarm",&"closed_at"]
 enum {IDLE, ROAD, TIMBER, STONE, REPAIR}
@@ -78,8 +80,36 @@ func _finish(t,net):
 static func side(g:Dictionary) -> Vector2i:
 	return Vector2i(g.face.y,-g.face.x)
 
-static func wall(g:Dictionary) -> Array[Vector2i]:
+# In older villages the third approach is a simple covered passage.
+# Keep all indices stable for alarms, workers, damage and saved camera targets.
+func hub() -> int:
+	if gates.size()<3: return 0
+	var center:=0
+	var longest:=-1
+	for i in 3:
+		var d:int=gates[(i+1)%3].cell.distance_squared_to(gates[(i+2)%3].cell)
+		if d>longest:
+			longest=d
+			center=i
+	return center
+
+func portal(i:int) -> bool:
+	# Adjacent lanes of the same entrance share one guardhouse.
+	if gates.size()==2 and i==1 and gates[0].cell.distance_squared_to(gates[1].cell)<64: return false
+	return gates.size()<=PORTALS or i!=hub()
+
+static func length(g:Dictionary) -> int:
+	return g.left+g.right+1+(g.link.size()-2 if g.has("link") else 0)
+
+static func infill(g:Dictionary) -> Array[Vector2i]:
 	var cells:Array[Vector2i]=[]
+	if g.has("link"):
+		for i in range(1,g.link.size()-1):
+			if g.link[i] not in g.over: cells.append(g.link[i])
+	return cells
+
+static func wall(g:Dictionary) -> Array[Vector2i]:
+	var cells:=infill(g)
 	var axis:=side(g)
 	for i in range(-g.left,g.right+1):
 		if absi(i)>1: cells.append(g.cell+axis*i)
@@ -89,6 +119,8 @@ static func protect(layout,g:Dictionary):
 	var axis:=side(g)
 	for i in range(-g.left,g.right+1):
 		layout.add(g.cell+axis*i,Vector2i.ONE,layout.SHORE)
+	if g.has("link"):
+		for c in g.link: layout.add(c,Vector2i.ONE,layout.SHORE)
 
 func _space(t,c:Vector2i) -> bool:
 	var n=t.nav
@@ -113,9 +145,8 @@ func _consider(t,c:Vector2i,face:Vector2i,score:float,choices:Array):
 	var g:={"cell":c,"face":face,"left":left,"right":right,"level":0,"damaged":false}
 	choices.append([score+left+right-absf(14.-c.distance_to(t.site.store))*.7,g])
 
-func _claim(t,g:Dictionary) -> bool:
+func _secure(t,g:Dictionary,cells:Array[Vector2i]) -> bool:
 	var n=t.nav
-	var cells:=wall(g)
 	var before:int=n.sizes[n.regions[n.index(g.cell)]]
 	for c in cells: n.block(c,true)
 	# A wall may redirect traffic, but must never cut the only way to a farm,
@@ -125,10 +156,28 @@ func _claim(t,g:Dictionary) -> bool:
 		return false
 	for c in cells: n.clearings.erase(c)
 	for i in range(-1,2): n.clearings[g.cell+side(g)*i]=true
+	for c in g.get("over",[]): n.clearings[c]=true
 	protect(n.layout,g)
+	return true
+
+func _claim(t,g:Dictionary) -> bool:
+	if gates.size()>=PORTALS or (not gates.is_empty() and not g.has("link")): return false
+	if not _secure(t,g,wall(g)): return false
 	gates.append(g)
 	_order(t,TIMBER,g.cell,gates.size()-1)
 	return true
+
+# Reuse the stock already spent on the old independent curtains. Never
+# replace an active siege, a street or a building when stitching a save.
+func _stitch(t,net):
+	var middle:=hub()
+	var planner
+	for i in gates.size():
+		if i==middle or gates[i].has("link"): continue
+		if not planner: planner=Curtain.new(t,net)
+		var proposal:=gates[i].duplicate()
+		if planner.plan(proposal,gates[middle],true) and _secure(t,proposal,infill(proposal)):
+			gates[i]=proposal
 
 func _new_gate(t,net,edges:Array[int]) -> bool:
 	var choices:=[]
@@ -158,8 +207,12 @@ func _new_gate(t,net,edges:Array[int]) -> bool:
 					if t.nav.regions[t.nav.index(c)]==t.nav.regions[t.nav.index(t.site.store)]:
 						_consider(t,c,dir,0.,choices)
 	choices.sort_custom(func(a,b): return a[0]>b[0])
+	var planner
+	if not gates.is_empty() and not choices.is_empty(): planner=Curtain.new(t,net)
 	for i in mini(choices.size(),5):
-		if _claim(t,choices[i][1]): return true
+		var candidate:Dictionary=choices[i][1]
+		if planner and not planner.plan(candidate,gates[0]): continue
+		if _claim(t,candidate): return true
 	return false
 
 func _road(t,net,edges:Array[int]) -> bool:
@@ -184,6 +237,8 @@ func _road(t,net,edges:Array[int]) -> bool:
 
 func develop(t,net):
 	if done: _finish(t,net)
+	if gates.size()>1 and alarm<0 and (t.tick+t.number)%90==0 and not net.strategy.siege(t.number) and not (net.mode==net.WAR and net.dest==t.number):
+		_stitch(t,net)
 	if job!=IDLE or t.tick%180!=0 or t.lodge<0 or t.living.size()<8: return
 	if t.family.expected(t)>t.family.beds(t) or t.completed<t.huts.size(): return
 	if t.number>=net.realms.seats.size() or net.realms.seats[t.number].leader<0: return
@@ -205,7 +260,7 @@ func develop(t,net):
 	var urgent:bool=risk or net.realms.joined(t.number)
 	if not urgent and (sections.is_empty() or t.tick%360==0) and _road(t,net,edges): return
 	if t.wards.yard!=NONE and t.tech.known(t.tech.LAMELLAR):
-		if gates.size()<LIMIT and free.x>=COST[TIMBER].x and free.y>=COST[TIMBER].y:
+		if gates.size()<PORTALS and free.x>=COST[TIMBER].x and free.y>=COST[TIMBER].y:
 			if _new_gate(t,net,edges): return
 		if t.tech.known(t.tech.DRILL) and free.x>=COST[STONE].x and free.y>=COST[STONE].y:
 			for i in gates.size():
@@ -250,7 +305,7 @@ func started() -> bool:
 	return job!=IDLE or not sections.is_empty() or not gates.is_empty()
 
 func valid(t,net,used:Dictionary) -> bool:
-	if job<0 or job>REPAIR or gates.size()>LIMIT or worker< -1: return false
+	if job<0 or job>REPAIR or gates.size()>LEGACY_LIMIT or worker< -1: return false
 	if started() and t.lodge<0: return false
 	if repairs<0 or breaches<0 or sieges<0 or maxi(repairs,breaches)>sieges: return false
 	if alarm< -1 or alarm>=gates.size(): return false
@@ -271,7 +326,7 @@ func valid(t,net,used:Dictionary) -> bool:
 	var damage:=0
 	for i in gates.size():
 		var g:=gates[i]
-		if g.size()!=6 or not g.get("cell") is Vector2i or not g.get("face") is Vector2i or not g.get("damaged") is bool: return false
+		if g.size()!=(8 if g.has("link") else 6) or not g.get("cell") is Vector2i or not g.get("face") is Vector2i or not g.get("damaged") is bool: return false
 		for key in ["level","left","right"]:
 			if not g.get(key) is int: return false
 		if g.face not in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP,Vector2i.DOWN]: return false
@@ -290,6 +345,10 @@ func valid(t,net,used:Dictionary) -> bool:
 				if not t.nav.walkable(c) or not t.nav.clearings.has(c) or t.nav.regions[t.nav.index(c)]!=t.nav.regions[t.nav.index(t.site.store)]: return false
 			elif not t.nav.obstacles.has(c) or t.eco.trees.has(c) or t.eco.stones.has(c): return false
 			used[c]=true
+	var middle:=hub()
+	for i in gates.size():
+		if not gates[i].has("link"): continue
+		if i==middle or not Curtain.valid(t,gates[i],gates[middle],used): return false
 	if damage+repairs>sieges: return false
 	if alarm>=0:
 		var f:Dictionary=net.strategy.siege(t.number)
@@ -304,7 +363,9 @@ func valid(t,net,used:Dictionary) -> bool:
 # Rebuild the shared surface only after the road coordinates have passed
 # validation. Repeated claims (including another town's pending work) fail.
 func restore_roads(t,net) -> bool:
-	if alarm>=0 and (net.leg==net.OUT or net.strategy.siege(t.number)): shut(t.nav)
+	if alarm>=0:
+		var front:Dictionary=net.strategy.siege(t.number)
+		if (not front.is_empty() and front.phase!=net.strategy.OCCUPY) or (front.is_empty() and net.leg==net.OUT): shut(t.nav)
 	var all:=sections.duplicate()
 	if job==ROAD: all.append(section)
 	for k in all:

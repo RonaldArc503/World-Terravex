@@ -1,5 +1,7 @@
 # Fase 16.4 · Guerras estratégicas
 
+La [fase 16.4.1](MUROS-Y-TROPAS.md) actualiza la marcha, el asedio, la ocupación, la retirada y el trazado de las murallas. Las mediciones de este documento corresponden a la fase 16.4 original.
+
 En el [ensayo de campaña](pruebas/estrategia/campana-validada.txt), Olmeda reunió diez soldados en el paso 116052. Sauceda resistió el primer ataque. Hubo varias expediciones, dos combates simultáneos y refuerzos. Sauceda capituló en el paso 120691. El cambio de soberanía ocurrió en el 120771, tras sostener el control. Cinco militares se incorporaron con su identidad y el segundo conflicto siguió abierto.
 
 Para ver las dos guerras en el juego, abre **Partida → Dos guerras** y quita la pausa. En **Reinos → Guerras**, selecciona una columna o una ciudad. Usa **Diplomacia** para cambiar de gobierno y **Crónica** para recorrer acuerdos y conquistas. Las capas de alianzas, enemigos, conflictos, áreas disputadas y ejércitos son opcionales. Los nombres y las espadas de guerra siguen disponibles sin dibujar rutas.

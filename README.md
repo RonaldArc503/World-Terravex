@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4.1 · Murallas continuas y movimiento de tropas
+
+Las aldeas conectan sus defensas con lienzos de madera o piedra. Los caminos próximos comparten un portón principal y el resto de pasos conservan su altura libre. Las partidas anteriores se adaptan al reanudar la simulación donde lo permite el terreno.
+
+La vanguardia entra en combate mientras llegan los refuerzos. Los soldados siguen moviéndose durante el asedio y la ocupación, y comienzan la retirada donde terminaron de luchar.
+
+[Ver la corrección y las pruebas](docs/MUROS-Y-TROPAS.md) · [Olmeda](docs/pruebas/muros/olmeda.png) · [Combate](docs/pruebas/muros/combate.png)
+
 ## Fase 16.4 · Guerras estratégicas y diplomacia
 
 ![Dos campañas simultáneas vistas desde Sauceda](docs/pruebas/estrategia/guerras.png)
@@ -48,7 +56,7 @@ El resultado de cada batalla influye en la guerra. Las tropas pueden retirarse, 
 
 - En **Partida → Asedio de la muralla**, pulsa **▶** a ×1 para ver a los arqueros en las torres, el combate al pie del muro y la retirada.
 - En **Aldea → Caminos y murallas** puedes visitar cada puerta, seguir al constructor y consultar el avance de los caminos. El pavimento acelera el paso un 25 %. Las líneas de rutas se siguen mostrando solo al abrir su vista.
-- Las aldeas eligen hasta tres accesos para defender. Levantan empalizadas, las refuerzan con piedra y reparan las brechas con sus propias reservas. Las puertas se cierran al acercarse una columna enemiga por el camino protegido.
+- Las aldeas sitúan hasta dos portones principales en los extremos de la defensa. Levantan empalizadas, las refuerzan con piedra y reparan las brechas con sus propias reservas. Las puertas se cierran al acercarse una columna enemiga por el camino protegido.
 
 [Reglas y pruebas de la fase 16](docs/MURALLAS.md) · [Camino](docs/pruebas/murallas/road.png) · [Empalizada](docs/pruebas/murallas/madera.png) · [Reparación](docs/pruebas/murallas/reparacion.png)
 
@@ -138,7 +146,7 @@ En el [ejecutable local para Windows](build/CuencaDelAmbar.exe) o en la escena p
 
 [Reglas, pruebas y rendimiento](docs/REINOS.md) · [Menú](docs/pruebas/reinos/menu.png) · [Territorios](docs/pruebas/reinos/atlas.png) · [Gobernante](docs/pruebas/reinos/gobernante.png)
 
-Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas. La etiqueta `fase-16.4` incorpora los frentes simultáneos, la ocupación y las animaciones de combate.
+Para jugar desde el repositorio, importa `project.godot` en Godot 4.6.3 y ejecuta la escena principal. La carpeta local `build/` se excluye de Git. Con las plantillas de exportación instaladas, crea esa carpeta y usa el preajuste **Windows**. Las etiquetas `fase-8`, `fase-9`, `fase-10`, `fase-11`, `fase-12` y `fase-13` identifican las versiones de aldeas, reinos, guerras, tecnología, culturas y navegación. Las etiquetas `fase-14`, `fase-15`, `fase-15.1` y `fase-16` corresponden a barrios, urbanismo y molinos, edad y fundación de aldeas, y fortificaciones. La etiqueta `fase-16.1` incorpora los territorios dinámicos y `fase-16.2` añade el ejército permanente, la defensa civil y el combate táctico. La etiqueta `fase-16.3` reúne los cambios de rendimiento, guardado y Atlas. La etiqueta `fase-16.4` incorpora los frentes simultáneos, la ocupación y las animaciones de combate. La revisión `fase-16.4.1` conecta los muros y corrige el movimiento en campaña.
 
 ![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
 

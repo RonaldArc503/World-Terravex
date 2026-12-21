@@ -31,7 +31,7 @@ Cada obra descuenta materiales al encargarla. Un habitante se desplaza al lugar 
 
 ## Qué protege una muralla
 
-La defensa cubre **hasta tres accesos por aldea**. El perímetro puede quedar abierto entre ellos. Una ruta sin puerta sigue expuesta. Si no encuentra una entrada viable en la red y todavía carece de murallas, una aldea con al menos 16 vecinos puede proteger un paso local transitado.
+Desde la [revisión 16.4.1](MUROS-Y-TROPAS.md), las aldeas levantan **hasta dos portones principales** y solo añaden un segundo acceso cuando pueden unirlo al primero. Los pasos intermedios conservan el camino bajo un dintel. Las rutas fuera de la defensa siguen expuestas. Si no encuentra una entrada viable en la red y todavía carece de murallas, una aldea con al menos 16 vecinos puede proteger un paso local transitado.
 
 Cada puerta deja tres metros de paso. Los laterales se ajustan al terreno, las calles y los solares. La obra respeta dos metros de separación y cuatro junto a los molinos. Si al colocar los muros quedara aislada una parte del terreno transitable, la aldea descarta el emplazamiento.
 

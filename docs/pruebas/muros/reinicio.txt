@@ -1,0 +1,4 @@
+Perfil aislado con una copia de la aldea de prueba (murallas).
+Inicio 1 y cierre normal de Windows. Estados manual y automático idénticos.
+Inicio 2 y cierre normal de Windows. Estados manual y automático idénticos.
+Reapertura en un segundo proceso, pausa, rotación y continuidad correctas.

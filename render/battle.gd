@@ -18,12 +18,18 @@ var dust:Dictionary[int,float]={}
 var fighters:=PackedInt32Array()
 var last:=-1
 
+# New columns already walked to the engagement. Only the old staged battle
+# and archers climbing to the parapet need a separate approach animation.
+static func _weight(p,now:float,remaining:float) -> float:
+	var s=p.service
+	if is_inf(remaining) and s.position.y<p.current.y+2.: return 1.
+	return smoothstep(0.,APPROACH,now-s.joined)*smoothstep(0.,Combat.RETREAT,remaining)
+
 static func location(p,now:float,remaining:float) -> Vector3:
 	var s=p.service
 	var pos:Vector3=p.previous.lerp(p.current,fposmod(now,1.))
 	if s.joined<0: return pos
-	var progress:=smoothstep(0.,APPROACH,now-s.joined)
-	return pos.lerp(s.previous.lerp(s.position,fposmod(now,1.)),progress*smoothstep(0.,Combat.RETREAT,remaining))
+	return pos.lerp(s.previous.lerp(s.position,fposmod(now,1.)),_weight(p,now,remaining))
 
 func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bool):
 	var s:=p.service
@@ -32,7 +38,7 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 	var age:=now-s.strike
 	var hit:=now-s.hit
 	var contact:int=Combat.CONTACT[s.style]
-	var front:=smoothstep(0.,APPROACH,now-s.joined)*smoothstep(0.,Combat.RETREAT,remaining)
+	var front:=_weight(p,now,remaining)
 	var attacking:bool=age>=0. and age<Combat.RECOVER[s.style] and s.alert!=Army.DOWN
 	var action:=s.style if attacking else 8
 	var frame:=0
@@ -123,7 +129,6 @@ func sync(camp,net,right:Vector3,blend:float,listen:bool,focus:=Vector3.ZERO,rad
 	for f in net.strategy.fronts:
 		if f.battle_at<0: continue
 		var center:=Combat.arena(net.towns[f.dest])
-		if focus.distance_to(center)>radius+28.: continue
 		var near:bool=audible and focus.distance_to(center)<radius
 		if near and f.phase==net.strategy.SIEGE and tick/20!=last/20: sound.cue(Sound.BREACH,f.dest)
 		_front(camp,net.strategy.Theatre.new(net,f),right,now,near)
@@ -131,7 +136,7 @@ func sync(camp,net,right:Vector3,blend:float,listen:bool,focus:=Vector3.ZERO,rad
 
 func _front(camp,net,right:Vector3,now:float,audible:bool):
 	var remaining:float=net.campaign.BATTLE-(now-net.campaign.battle_at)
-	if net.campaign is Dictionary: remaining=50.
+	if net.campaign is Dictionary: remaining=INF
 	var ids:Array=net.party.duplicate()
 	for id in net.campaign.defenders: ids.append(id)
 	for p in net.towns[net.dest].living:

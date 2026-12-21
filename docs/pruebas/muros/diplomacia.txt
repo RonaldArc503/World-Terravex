@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Consejo adicional 0
+OK · Consejo adicional 1
+OK · Tres aliados intervienen contra un invasor
+OK · Los aliados conservan su bandera y no se atacan
+OK · Paz individual sin cerrar otros frentes
+OK · Paz colectiva
+OK · Protección bilateral tras el alto el fuego
+OK · Uno contra tres independientes
+OK · Triángulo de hostilidades
+OK · Se incorpora un neutral
+OK · Un reino en dos guerras diferentes
+OK · División de fuerzas sin duplicados
+OK · Conflicto mundial con seis participantes
+OK · Dos guerras, seis consejos, dos ejércitos y crónica
+OK · Se rechaza el soldado duplicado
+OK · Conflicto independiente continúa
+OK · Dos alianzas enfrentadas
+OK · Una capital cambia de soberano sin perder recursos ni edificios
+OK · Color y fronteras del ocupante
+OK · Supervivientes mantienen nombre, edad, arma, experiencia y especialización
+OK · Extinción con historia y guerra de aliados aún abierta
+OK · Parcela destruida
+Reconstrucción · stock (29, 10) libre (29, 10)
+OK · Reconstrucción gradual con materiales reales
+OK · Archivo y fin de hostilidades
+DIPLOMACIA | errores 0

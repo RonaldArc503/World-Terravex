@@ -67,11 +67,11 @@ func note(text:String):
 func road(a:int,b:int) -> int:
 	return links.find(Vector2i(mini(a,b),maxi(a,b)))
 
-func protect_roads():
+func protect_roads(refresh_layout:=true):
 	var nav:=towns[0].nav
 	var streets:=nav.streets
 	streets.clear()
-	nav.layout.rebuild(towns)
+	if refresh_layout: nav.layout.rebuild(towns)
 	for t in towns:
 		t.wards.protect(t)
 		for i in t.mill.sites.size(): streets[t.mill.door(i)]=true

@@ -456,13 +456,14 @@ func _forts(g,o:Vector2):
 	for i in w.gates.size():
 		var gate:=w.gates[i]
 		var title:String=["En obra","Empalizada","Muralla"][gate.level]
+		if not w.portal(i): title="Paso cubierto"
 		var status:="Abierta"
 		if gate.level==0: status="Cimientos"
 		elif gate.damaged: status="Dañada"
-		elif w.alarm==i and net.leg==net.OUT: status="Cerrada"
+		elif w.alarm==i and t.nav.barred.has(gate.cell): status="Cerrada"
 		var pt:=o+Vector2(10,203+i*26)
 		_button(g,"gate"+str(i),Rect2(pt,Vector2(222,23)),str(i+1)+"   "+title+"   ›",i==gate_index)
-		g._text(pt+Vector2(125,15),"%d m"%(gate.left+gate.right+1),g.DIM,10)
+		g._text(pt+Vector2(125,15),"%d m"%w.length(gate),g.DIM,10)
 		g._text(pt+Vector2(164,15),status,g.LEAF if status=="Abierta" else g.GOLD,10)
 	if w.gates.is_empty():
 		g._text(o+Vector2(10,219),"Todavía sin murallas",g.TEXT,11)

@@ -7,6 +7,8 @@ const FIELD:=2
 const MILL:=4
 const SHORE:=8
 const TYPES:=[HOUSE,FIELD,MILL,SHORE]
+# A curtain survey only needs the SHORE mask in the vicinity of its anchors.
+var survey:=Rect2i()
 var reserved:Dictionary[Vector2i,int]={}
 
 static func gap(a:int,b:int) -> int:
@@ -16,7 +18,9 @@ static func gap(a:int,b:int) -> int:
 
 func add(origin:Vector2i,size:Vector2i,kind:=HOUSE):
 	var box:=Rect2i(origin,size)
+	if survey.has_area() and not survey.intersects(box.grow(4)): return
 	for other:int in TYPES:
+		if survey.has_area() and other!=SHORE: continue
 		var buffer:=box.grow(gap(kind,other))
 		for y in range(buffer.position.y,buffer.end.y):
 			for x in range(buffer.position.x,buffer.end.x):
@@ -35,14 +39,15 @@ func bridge(ends:Vector2i,z:int,place:=false) -> bool:
 	if place: add(start,size,SHORE)
 	return fits(start,size,SHORE) if not place else true
 
-func rebuild(towns:Array):
+func rebuild(towns:Array,skip_walls:=-1):
 	reserved.clear()
 	for t in towns:
 		if t.site.store==t.Site.NONE: continue
 		add(t.site.store,Vector2i.ONE,SHORE)
 		add(t.site.water,Vector2i.ONE,SHORE)
 		if t.crossing.span!=Vector2i.ZERO: bridge(t.crossing.span,t.crossing.row,true)
-		for g in t.works.gates: t.works.protect(self,g)
+		if t.number!=skip_walls:
+			for g in t.works.gates: t.works.protect(self,g)
 		for h in t.huts: add(h.origin,t.Plan.SIZES[h.kind])
 		for f in t.fields: add(f.origin,t.Plan.SIZES[t.Plan.FIELD],FIELD)
 		for c in [t.culture.fire,t.culture.statue]+t.wards.wells+t.wards.towers:

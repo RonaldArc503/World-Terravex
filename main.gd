@@ -926,7 +926,7 @@ func _view(delta:float):
 		var r:=sim.routes
 		if p.service.joined>=0:
 			var now:=r.towns[0].tick+(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
-			focus=camp.battle.location(p,now,r.campaign.BATTLE-now+r.campaign.battle_at if r.campaign.battle_at>=0 else 50.)+Vector3.UP*.85
+			focus=camp.battle.location(p,now,r.campaign.BATTLE-now+r.campaign.battle_at if r.campaign.battle_at>=0 else INF)+Vector3.UP*.85
 	elif follow>=0:
 		focus=sim.interpolated(follow,_fraction())+Vector3.UP*.45
 	elif not camp_view:
