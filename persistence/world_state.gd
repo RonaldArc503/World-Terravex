@@ -68,7 +68,10 @@ static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
 	if s.eco.map.version>1:
 		var records:=[]
 		if main:
-			for p in s.people: records.append(_row(p,MEMBER))
+			for p in s.people:
+				var entry:=_row(p,MEMBER)
+				if p.birthday>=0: entry.append(p.birthday)
+				records.append(entry)
 		village.family={"version":1,"members":records,"history":_row(s.family,FAMILY),"rng":s.family.rng.state,"extra_seed":s.extra_seed}
 		var training:=[]
 		if main:
@@ -118,7 +121,9 @@ static func capture(sim:Sim) -> Dictionary:
 			var r:=sim.routes
 			var area:={"version":1,"state":_row(r,REGION),"charter":_row(r.charter,CHARTER),"villages":[],"local":[],"residents":[]}
 			for t in r.towns:
-				area.local.append(_row(t,LOCAL))
+				var local:=_row(t,LOCAL)
+				if t.pioneer: local.append(true)
+				area.local.append(local)
 				if t!=sim.town: area.villages.append(_capture_town(t,[],false))
 			for p in sim.town.people: area.residents.append(_row(p,RESIDENCE))
 			area.realms=r.realms.capture()
@@ -364,7 +369,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		if area.get("version")!=1: return false
 		for key in ["state","charter","local","villages","residents"]:
 			if not area.get(key) is Array: return false
-		if area.villages.size()>=Sim.Routes.LIMIT or area.local.size()!=area.villages.size()+1 or area.residents.size()!=count: return false
+		if area.villages.size()>count or area.local.size()!=area.villages.size()+1 or area.residents.size()!=count: return false
 		if not _assign(r,REGION,area.state) or not _assign(r.charter,CHARTER,area.charter): return false
 		if area.has("campaign"):
 			var war=area.campaign
@@ -377,13 +382,22 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		for t in r.towns:
 			var local=area.local[t.number]
 			if not local is Array or not _assign(t,LOCAL,local) or t.imports.size()!=5: return false
+			if local.size()>LOCAL.size():
+				if t.number==0 or local.size()!=LOCAL.size()+1 or not local[-1] is bool or not local[-1]: return false
+				t.pioneer=true
+		if r.automatic_count()>Sim.Routes.LIMIT: return false
 	if d.has("family"):
 		if not d.family is Dictionary or not d.family.get("members") is Array or d.family.members.size()!=count: return false
 		first.living.clear()
 		for i in count:
 			if i>=first.people.size(): first.people.append(Town.Person.new())
 			var p:=first.people[i]
-			if not d.family.members[i] is Array or not _assign(p,MEMBER,d.family.members[i]): return false
+			var member=d.family.members[i]
+			if not member is Array or not _assign(p,MEMBER,member): return false
+			p.birthday=-1
+			if member.size()>MEMBER.size():
+				if member.size()!=MEMBER.size()+1 or not member[-1] is int or member[-1]<0: return false
+				p.birthday=member[-1]
 			if not area.is_empty():
 				if not area.residents[i] is Array or not _assign(p,RESIDENCE,area.residents[i]): return false
 				if p.village<0 or p.village>=r.towns.size(): return false
@@ -600,9 +614,16 @@ static func _valid_family(s:Town) -> bool:
 	for p in s.people:
 		if p.village!=s.number: continue
 		if not p.alive: deaths+=1
-		if p.style<0 or p.style>=6 or p.born>book.clock or p.lifespan<70 or p.lifespan>84: return false
+		if p.style<0 or p.style>=6 or p.born>book.clock or p.age<0: return false
+		if p.birthday<0:
+			if p.lifespan<70 or p.lifespan>84: return false
+			if p.alive and p.age!=(book.clock-p.born)/Town.Family.YEAR: return false
+		else:
+			if p.lifespan<Town.Family.MIN_LIFE or p.lifespan>Town.Family.MAX_LIFE or p.age>p.lifespan: return false
+			var reference:=book.clock if p.alive else p.died
+			if p.birthday<=reference or p.birthday>reference+Town.Family.interval(p.age): return false
 		if p.alive:
-			if p.died!=-1 or p.age!=(book.clock-p.born)/Town.Family.YEAR: return false
+			if p.died!=-1: return false
 			if p.home< -1 or p.home>=s.huts.size(): return false
 			if p.home==-1:
 				if p.age<Town.Family.ADULT or p.due>0: return false
@@ -642,7 +663,7 @@ static func _restore_farms(s:Town,d:Dictionary,count:int) -> bool:
 	for k in ["ledger","survey","fields","workers","buildings"]:
 		if not d[k] is Array: return false
 	if count<s.huts.size() or d.buildings.size()!=count or d.workers.size()!=(s.people.size() if s.number==0 else 0): return false
-	if count+d.fields.size()>s.nav.area.get_area() or s.extra_seed>maxi(0,d.fields.size()-Town.SEED_BAGS): return false
+	if count+d.fields.size()>s.nav.area.get_area() or s.extra_seed>maxi(0,d.fields.size()-(1 if s.pioneer else Town.SEED_BAGS)): return false
 	if not _assign(s,AGRICULTURE,d.ledger) or not _assign(s.plan,SURVEY,d.survey): return false
 	if s.grain<s.held_grain or s.held_grain<0 or s.grain>s.grain_capacity() or s.seeds<0: return false
 	if s.stock.x<0 or s.stock.y<0 or s.stock.x>Town.DEPOT_LIMIT.x or s.stock.y>Town.DEPOT_LIMIT.y: return false
@@ -676,11 +697,23 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 			var c:=Vector2i(path[j])
 			if not first.nav.clearings.has(c) or path[j].distance_squared_to(path[j-1])>2.01: return false
 			if not first.nav.edge_clear(Vector2i(path[j-1]),c): return false
+	# A remote settlement can send its own overland colonists. Those colonies
+	# need a road to an earlier town on their bank, not necessarily to Ámbar.
+	var roots:=PackedInt32Array()
 	for i in n:
-		for j in i:
-			if r.road(j,i)>=0: continue
-			var t:=r.towns[i]
-			if t.port.parent<0 and r.towns[j].port.parent<0 and not (r.by_river() and r.mode==r.FOUND and i==r.dest): return false
+		var t:=r.towns[i]
+		var pending:=r.mode==r.FOUND and r.leg==r.OUT and i==r.dest
+		if t.settled()==pending: return false
+		var root:=i
+		if i>0 and not t.pioneer and t.port.parent<0 and not (pending and r.by_river()):
+			for j in i:
+				if r.road(j,i)>=0:
+					root=roots[j]
+					break
+			if root==i: return false
+			for j in i:
+				if roots[j]==root and r.road(j,i)<0: return false
+		roots.append(root)
 	if r.mode<0 or r.mode>r.WAR or r.leg<0 or r.leg>r.BACK: return false
 	var survey:=r.charter
 	if survey.attempt<0 or survey.attempt>survey.shortlist.size() or survey.shortlist.size()!=survey.scores.size(): return false
@@ -694,9 +727,9 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 	else:
 		if r.origin<0 or r.origin>=n or r.party.is_empty() or r.party.size()>6: return false
 		if scanning:
-			if r.dest!=-1 or n>=r.LIMIT: return false
+			if r.dest!=-1 or r.automatic_count()>=r.LIMIT: return false
 		elif r.dest<0 or r.dest>=n or r.origin==r.dest: return false
-		if r.mode==r.FOUND and (r.party.size()<4 or (not scanning and (r.dest!=n-1 or r.towns[r.dest].founded!=0))): return false
+		if r.mode==r.FOUND and (r.party.size()<4 or (not scanning and r.towns[r.dest].settled())): return false
 		if r.mode==r.TRADE and r.party.size()!=1: return false
 		if r.leg==r.BACK and r.mode not in [r.TRADE,r.WAR]: return false
 	var trading:=r.mode==r.TRADE and r.leg!=r.GATHER

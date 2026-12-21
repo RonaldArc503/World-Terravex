@@ -2,13 +2,14 @@ extends RefCounted
 
 const Network=preload("res://simulation/routes.gd")
 const Town=Network.Town
-const COLORS:=Network.Realms.COLORS
 const GOODS:=["","Fruta","Madera","Piedra","Grano"]
 var cards:Dictionary[int,Rect2]={}
 var traveler:=Rect2()
 var close:=Rect2()
 var example:=Rect2()
 var box:=Rect2()
+var page:=0
+var pages:Dictionary[int,Rect2]={}
 
 func click(g,pos:Vector2) -> bool:
 	var game=g.get_parent()
@@ -18,6 +19,11 @@ func click(g,pos:Vector2) -> bool:
 	if close.has_point(pos):
 		game._camp_focus()
 		return true
+	for index in pages:
+		if pages[index].has_point(pos):
+			page=index
+			g.queue_redraw()
+			return true
 	for id in cards:
 		if cards[id].has_point(pos):
 			game.visit_town(id)
@@ -57,14 +63,14 @@ func map(g):
 
 func _card(g,t:Town,o:Vector2):
 	var id:=t.number
-	var accent:Color=COLORS[id]
+	var accent:Color=Network.Realms.tint(id)
 	var card:=Rect2(o,Vector2(206,53))
 	cards[id]=card
 	var hover:=card.has_point(g.get_local_mouse_position())
 	g.draw_rect(card,Color("3a5549") if hover else Color("293f39"))
 	g.draw_rect(Rect2(o,Vector2(3,53)),accent)
-	g._text(o+Vector2(10,16),"%d   %s"%[id+1,Network.NAMES[id]],accent,12)
-	var title:="En fundación" if t.number>0 and t.founded==0 else "%d hab.   ·   %d casas"%[t.living.size(),_homes(t)]
+	g._text(o+Vector2(10,16),"%d   %s"%[id+1,Network.Realms.place_name(id)],accent,12)
+	var title:="En fundación" if not t.settled() else "%d hab.   ·   %d casas"%[t.living.size(),_homes(t)]
 	g._text(o+Vector2(102,16),title,g.TEXT,10)
 	g._text(o+Vector2(10,33),"Grano  %d    Fruta  %d"%[t.grain,t.pantry],g.TEXT,10)
 	g._text(o+Vector2(10,46),"Madera  %d    Piedra  %d"%[t.stock.x,t.stock.y],g.DIM,10)
@@ -94,7 +100,7 @@ func _journey(g,r:Network,o:Vector2):
 	var title:String=["","Fundación","Mudanza","Trueque","Guerra"][r.mode]
 	title+=" por río" if r.by_river() else "   ·   "+p.first_name
 	g._text(o+Vector2(0,13),title,g.GOLD,12)
-	var route:String=Network.NAMES[a]+" → "+(Network.NAMES[b] if b>=0 else "Buscando tierras")
+	var route:String=Network.Realms.place_name(a)+" → "+(Network.Realms.place_name(b) if b>=0 else "Buscando tierras")
 	g._text(o+Vector2(0,31),route,g.TEXT,11)
 	var status:="Reunión en el puerto" if r.by_river() else "Reunión en la plaza"
 	var progress:=0.
@@ -127,15 +133,26 @@ func draw(g):
 	g._text(close.position+Vector2(6,14),"V  Salir",g.TEXT,11)
 	g._text(o+Vector2(10,40),"Año %d   ·   %d habitantes   ·   ×%d"%[1+g.town.family.clock/Network.YEAR,r.total(),g.speed],g.LEAF,11)
 	cards.clear()
-	var height:=55 if r.towns.size()==4 else 58
-	for t in r.towns: _card(g,t,o+Vector2(10,49+height*t.number))
-	var y:=49+r.towns.size()*height
+	pages.clear()
+	var last:=(r.towns.size()-1)/4
+	page=clampi(page,0,last)
+	for delta in [-1,1]:
+		var index:int=page+delta
+		if index<0 or index>last: continue
+		var tab:=Rect2(o+Vector2(181+delta*12,28),Vector2(22,18))
+		pages[index]=tab
+		g.draw_rect(tab,Color("415d46"))
+		g._text(tab.position+Vector2(8,13),"‹" if delta<0 else "›",g.GOLD,12)
+	var height:=55 if r.towns.size()>=4 else 58
+	var count:=mini(4,r.towns.size()-page*4)
+	for i in count: _card(g,r.towns[page*4+i],o+Vector2(10,49+height*i))
+	var y:=49+count*height
 	_journey(g,r,o+Vector2(10,y+4))
-	y+=70 if r.towns.size()==4 else 77
+	y+=70 if r.towns.size()>=4 else 77
 	g.draw_line(o+Vector2(10,y),o+Vector2(216,y),g.LINE)
 	g._text(o+Vector2(10,y+18),"Trueques  %d   ·   Rutas  %d"%[r.swaps,r.links.size()],g.GOLD,12)
 	g._text(o+Vector2(10,y+34),"Colonos  %d   ·   Migrantes  %d"%[r.settlers,r.migrants],g.DIM,11)
-	if r.towns.size()==4: return
+	if r.towns.size()>=4: return
 	g._text(o+Vector2(10,y+51),"Últimos sucesos",g.LEAF,11)
 	if r.towns.size()==1 and g.get_parent().saves.enabled:
 		example=Rect2(o+Vector2(10,366),Vector2(206,27))

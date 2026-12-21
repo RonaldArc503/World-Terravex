@@ -72,7 +72,7 @@ func _layer(k:int):
 					var cap:=_realm(c)
 					var shade:=Color("485956")
 					if cap>=0:
-						shade=colors[cap]
+						shade=Sim.Routes.Realms.tint(cap)
 						for dir:Vector2i in model.nav.DIRS:
 							if _realm(c+dir)!=cap:
 								shade=shade.darkened(.50)
@@ -178,7 +178,7 @@ func _draw():
 	for camp in model.routes.towns:
 		if camp.people.is_empty(): continue
 		var detail:=_village(camp,c)
-		var title:String=Sim.Routes.NAMES[camp.number]
+		var title:String=Sim.Routes.Realms.place_name(camp.number)
 		if not detail.is_empty(): lot=title+" · "+detail
 		elif c.distance_to(camp.site.store)<12.: lot=title+" · "+str(camp.living.size())+" habitantes"
 		var pin:=_pin(camp.site.store)
@@ -188,7 +188,7 @@ func _draw():
 		draw_rect(Rect2(tag,Vector2(59,15)),Color("19302cf0"))
 		var ink:=GOLD
 		if selected==8 and camp.number<model.routes.realms.seats.size():
-			ink=Sim.Routes.Realms.COLORS[model.routes.realms.seats[camp.number].capital]
+			ink=Sim.Routes.Realms.tint(model.routes.realms.seats[camp.number].capital)
 		_text(int(tag.x+4),int(tag.y+11),title,ink,10)
 	_text(388,34,"Atlas del valle",GOLD,18)
 	draw_rect(Rect2(572,15,64,27),Color("354f46"))
@@ -205,9 +205,12 @@ func _draw():
 		var x:=389
 		for i in model.routes.realms.seats.size():
 			if model.routes.realms.seats[i].capital!=i: continue
-			var tint:Color=Sim.Routes.Realms.COLORS[i]
+			if x>=569 and model.routes.realms.seats.size()>4:
+				_text(x,285,"…",DIM,11)
+				break
+			var tint:Color=Sim.Routes.Realms.tint(i)
 			draw_rect(Rect2(x,276,9,9),tint)
-			_text(x+13,285,Sim.Routes.NAMES[i],tint,11)
+			_text(x+13,285,Sim.Routes.Realms.place_name(i),tint,11)
 			x+=60 if model.routes.realms.seats.size()>3 else 76
 		_text(389,301,LEGENDS[selected],DIM,10)
 	else: _text(389,286,LEGENDS[selected],GOLD,12)
@@ -222,6 +225,6 @@ func _draw():
 		lot="Sin reclamar"
 		if cap>=0:
 			var local:=owners[model.nav.index(c)]
-			lot=model.routes.realms.title(cap)+" · "+Sim.Routes.NAMES[local]
+			lot=model.routes.realms.title(cap)+" · "+Sim.Routes.Realms.place_name(local)
 	if not lot.is_empty(): _text(389,348,lot,GOLD,11)
 	_text(389,365,"Clic para ir   ·   Rueda para cambiar capa",DIM,11)

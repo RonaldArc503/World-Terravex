@@ -27,7 +27,8 @@ func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var pose:=Town.ROAM if p.walking() else p.task
 	if pose in [Town.SHIPWRIGHT,Town.RAISE]: pose=Town.BUILD
 	var frame:=((tick+2*p.id)/2)%4
-	if pose==Town.IDLE or pose==Town.REST: frame=0
+	if pose==Town.REST: pose=Town.IDLE
+	if pose==Town.IDLE: frame=0
 	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
 
 func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) -> Texture2D:
@@ -37,7 +38,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 	var job:=p.trade if phase>=3 else -1
 	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1400+pose*40+cargo*4+frame
 	key+=tier<<22
-	if military: key+=((1+p.village+p.gear*4)<<25)
+	if military: key+=((1+p.village%4+p.gear*4)<<25)
 	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
 	if cache.has(key): return cache[key]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
@@ -239,7 +240,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 	_box(13,17+y,4,4,cloth.lightened(.12))
 	_box(hand_x,hand_y,3,3,skin)
 	if military:
-		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.village]
+		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.village%4]
 		_box(9,7+y,14,2,heraldry)
 		_box(9,15+y,12,2,heraldry)
 		if p.gear&4:
@@ -319,11 +320,6 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 	elif phase==4 and not p.female:
 		_box(14,14+y,7,3,hair)
 		_box(16,17+y,4,2,hair.lightened(.18))
-	if pose==Town.REST:
-		img.rotate_90(CLOCKWISE)
-		var lying:=Image.create(32,32,false,Image.FORMAT_RGBA8)
-		lying.blit_rect(img,Rect2i(0,0,32,24),Vector2i(0,8))
-		img=lying
 	var tex:=ImageTexture.create_from_image(img)
 	cache[key]=tex
 	return tex

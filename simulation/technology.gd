@@ -77,7 +77,7 @@ func research(t,realms):
 	if project<0: return
 	progress[project]=mini(100,progress[project]+8+mini(16,expertise[project]/10)+mini(4,t.trades.lessons/4))
 	if known(project):
-		realms.record(t.family.clock,"%s · %s"%[realms.NAMES[t.number],NAMES[project]])
+		realms.record(t.family.clock,"%s · %s"%[realms.place_name(t.number),NAMES[project]])
 		t._event("Avance · "+NAMES[project])
 		project=-1
 

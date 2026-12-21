@@ -14,6 +14,23 @@ func _banner(at:Vector3,color:Color):
 		if i>1 and i<6:
 			_box(p,Vector3(.11,.3-.11*absf(i-3.5),.069),GOLD)
 
+func spring() -> ArrayMesh:
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_pole(Vector3.DOWN*.13,Vector3.UP*.045,.69,Color("5a5343"),12)
+	_pole(Vector3.UP*.044,Vector3.UP*.075,.57,Color("329997"),12)
+	_pole(Vector3.UP*.075,Vector3.UP*.082,.35,Color("337a8c"),12)
+	for i in 15:
+		var a:=TAU*i/15.
+		var c:=Vector3(cos(a),0.,sin(a))*(.62+.05*sin(i*12.))
+		_pole(c-Vector3.UP*.08,c+Vector3.UP*(.12+.06*(i%3)),.15+.02*(i%4),STONE[i%4],6)
+		if i in [7,8,9,11,14]:
+			var tip:=c*1.16+Vector3.UP*(.29+.13*(i%3))
+			_pole(c,tip,.034,Color("83a152"),4)
+			_pole(tip,tip+Vector3.UP*.11,.052,WOOD[2],5)
+	for i in 3:
+		_box(Vector3(.24-.17*i,.087,.14*i-.14),Vector3(.15,.009,.044),Color("a3ead7"))
+	return st.commit()
+
 func well() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_pole(Vector3.DOWN*.22,Vector3.UP*.16,.72,STONE[1],12)

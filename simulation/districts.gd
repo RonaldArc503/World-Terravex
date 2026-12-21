@@ -199,7 +199,7 @@ func develop(t,net):
 	else: return
 	t.stock-=cost
 	t._event(title)
-	net.realms.record(t.family.clock,net.NAMES[t.number]+" · "+title)
+	net.realms.record(t.family.clock,net.realms.place_name(t.number)+" · "+title)
 
 func valid(t,net,used:Dictionary) -> bool:
 	if draws<0 or irrigated<0 or drills<0 or volleys<0: return false

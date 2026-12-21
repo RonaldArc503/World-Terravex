@@ -7,6 +7,20 @@ const HISTORY:=80
 const NAMES:=["Ámbar","Sauceda","Olmeda","Ribera"]
 const PEOPLES:=["Albares","Sálvaros","Olmedanos","Ribereños"]
 const COLORS:=[Color("ffce78"),Color("91e6c5"),Color("ffab85"),Color("cdb4ff")]
+const PLACES:=["Fresno","Encina","Bruma","Alba","Pinar","Loma","Cedro","Sierra","Lago","Valle","Prado","Roca"]
+const LOCALS:=["Fresnenses","Encineros","Brumenses","Albenses","Pinariegos","Lomeros","Cedrenses","Serranos","Lacustres","Vallenses","Pradenses","Roqueños"]
+
+static func place_name(i:int) -> String:
+	if i<NAMES.size(): return NAMES[i]
+	var k:=i-NAMES.size()
+	return PLACES[k%PLACES.size()]+(" "+str(1+k/PLACES.size()) if k>=PLACES.size() else "")
+
+static func demonym(i:int) -> String:
+	return PEOPLES[i] if i<PEOPLES.size() else LOCALS[(i-PEOPLES.size())%LOCALS.size()]
+
+static func tint(i:int) -> Color:
+	return COLORS[i] if i<COLORS.size() else Color.from_hsv(fposmod((i-4)*.618+.22,1.),.44,1.)
+
 const PACT:=18
 const ALLY:=36
 const UNION:=60
@@ -35,7 +49,7 @@ func crown(i:int) -> bool:
 func title(i:int) -> String:
 	if i>=seats.size(): return "En fundación"
 	var cap:int=seats[i].capital
-	return ("Reino de " if joined(i) else "Concejo de ")+NAMES[cap]
+	return ("Reino de " if joined(i) else "Concejo de ")+place_name(cap)
 
 func tier(score:int) -> String:
 	if score>=ALLY: return "Alianza"
@@ -79,11 +93,11 @@ func _office(t:Town):
 		label=p.first_name
 		if winner==old: reason="reelección"
 		elif royal and old>=0 and old in [p.mother,p.father]: reason="herencia"
-	record(clock,"%s · %s (%s)"%[NAMES[i],label,reason])
+	record(clock,"%s · %s (%s)"%[place_name(i),label,reason])
 
 func sync(towns:Array):
 	for t:Town in towns:
-		if t.number>0 and t.founded==0: continue
+		if not t.settled() and t==towns.back(): continue
 		var i:=t.number
 		if i==seats.size():
 			seats.append({"capital":i,"leader":-1,"since":t.family.clock})
@@ -97,7 +111,7 @@ func _change(key:Vector2i,clock:int,delta:int,why:String):
 	tie.score=clampi(tie.score+delta,-100,100)
 	if before==tier(tie.score): return
 	tie.allied=clock if tie.score>=ALLY else -1
-	record(clock,"%s y %s · %s (%s)"%[NAMES[key.x],NAMES[key.y],tier(tie.score),why])
+	record(clock,"%s y %s · %s (%s)"%[place_name(key.x),place_name(key.y),tier(tie.score),why])
 
 func contact(a:int,b:int,clock:int,trade:bool):
 	var key:=pair(a,b)
@@ -127,7 +141,7 @@ func _union(a:Town,b:Town):
 		y=temp
 	for s in seats:
 		if s.capital==y: s.capital=x
-	record(a.family.clock,"%s se une a %s · alianza estable"%[NAMES[y],NAMES[x]])
+	record(a.family.clock,"%s se une a %s · alianza estable"%[place_name(y),place_name(x)])
 
 func advance(towns:Array,truce:=PackedInt32Array()):
 	sync(towns)
@@ -155,7 +169,7 @@ func restore(data,network) -> bool:
 	var towns:Array=network.towns
 	var clock:int=towns[0].family.clock
 	var count:=towns.size()
-	if count>1 and towns[-1].founded==0: count-=1
+	if count>1 and not towns[-1].settled(): count-=1
 	if data.seats.size()!=count or data.ties.size()!=count*(count-1)/2 or data.history.size()>HISTORY: return false
 	for message in data.history:
 		if message.length()>128: return false

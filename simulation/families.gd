@@ -6,6 +6,28 @@ const YEAR:=360
 const TERM:=YEAR*3/4
 const ADULT:=18
 const SENIOR:=60
+const MIN_LIFE:=84
+const MAX_LIFE:=90
+
+# Personal years in simulation steps, independent of the regional YEAR.
+const CHILD_YEAR:=180
+const ADULT_YEAR:=1440
+const SENIOR_YEAR:=1800
+
+static func interval(age:int) -> int:
+	if age<ADULT: return CHILD_YEAR
+	return ADULT_YEAR if age<SENIOR else SENIOR_YEAR
+
+static func months(p,now:int) -> int:
+	if p.birthday<0: return (now-p.born)*12/YEAR
+	return clampi((interval(p.age)+now-p.birthday)*12/interval(p.age),0,11)
+
+func _resume_age(p):
+	# Keep the fraction of the old year, with no extra draw from the family RNG.
+	var left:int=YEAR-posmod(clock-1-p.born,YEAR)
+	p.birthday=clock-1+ceili(float(left)*interval(p.age)/YEAR)
+	p.lifespan=maxi(mini(MAX_LIFE,p.age+1),MIN_LIFE+(p.lifespan-70)*(MAX_LIFE-MIN_LIFE)/14)
+
 const DAUGHTERS:=["Vera","Sol","Nora","Inés","Alma","Eva","Luna","Iria","Aina","Lía","Clara","Aroa","Mía","Ada","Vega","Noa","Alda","Ema"]
 const SONS:=["Teo","Bruno","Gael","Leo","Dani","Noel","Raúl","Hugo","Iván","Eric","Luis","Ciro","Omar","Ariel","Axel","Saúl","Roque","Nil"]
 var clock:=0
@@ -22,7 +44,8 @@ func start(town):
 	for p in town.living:
 		p.female=p.id%2==0
 		p.born=-p.age*YEAR-rng.randi_range(0,YEAR-1)
-		p.lifespan=rng.randi_range(70,84)
+		p.lifespan=rng.randi_range(MIN_LIFE,MAX_LIFE)
+		p.birthday=interval(p.age)-posmod(-p.born,YEAR)*interval(p.age)/YEAR
 		p.home=p.id%2
 		p.style=p.id
 
@@ -164,7 +187,8 @@ func _newcomer(town,female:bool,age:int,home:int):
 	p.female=female
 	p.age=age
 	p.born=clock-age*YEAR
-	p.lifespan=rng.randi_range(70,84)
+	p.lifespan=rng.randi_range(MIN_LIFE,MAX_LIFE)
+	p.birthday=clock+interval(age)
 	p.style=2*rng.randi_range(0,2)+(0 if female else 1)
 	p.pace=rng.randf_range(1.51,1.89)
 	p.rate=rng.randf_range(.88,1.1)
@@ -243,8 +267,10 @@ func advance(town):
 	var changed:=false
 	for p in town.living.duplicate():
 		if p.due==clock: _birth(town,p)
-		if (clock-p.born)%YEAR==0:
-			p.age+=1
+		if p.birthday<0: _resume_age(p)
+		if clock==p.birthday:
+			if p.age<p.lifespan: p.age+=1
+			p.birthday=clock+interval(p.age)
 			if p.age==ADULT:
 				changed=true
 				record(town,p.first_name+" ya es mayor de edad")

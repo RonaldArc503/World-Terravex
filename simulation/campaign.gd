@@ -28,7 +28,7 @@ func _breakaway(r:Politics,i:int,clock:int):
 	var key:=r.pair(i,cap)
 	r._change(key,clock,-55-r.ties[key].score,"ruptura")
 	r.ties[key].contact=clock
-	r.record(clock,"%s se independiza de %s"%[NAMES[i],NAMES[cap]])
+	r.record(clock,"%s se independiza de %s"%[Politics.place_name(i),Politics.place_name(cap)])
 
 func yearly(net):
 	var r:Politics=net.realms
@@ -102,7 +102,7 @@ func muster(net) -> bool:
 			var force:=recruits(a,count)
 			if force.size()<3: continue
 			net._plan(net.WAR,i,j,force)
-			net.note("%s moviliza a %d vecinos"%[NAMES[i],force.size()])
+			net.note("%s moviliza a %d vecinos"%[Politics.place_name(i),force.size()])
 			return true
 	return false
 
@@ -123,7 +123,7 @@ func launch(net):
 	a.tech.issue(a,net.party)
 	b.tech.issue(b,defenders)
 	wars+=1
-	net.realms.record(a.family.clock,"%s ataca a %s · %d tropas"%[NAMES[a.number],NAMES[b.number],net.party.size()])
+	net.realms.record(a.family.clock,"%s ataca a %s · %d tropas"%[Politics.place_name(a.number),Politics.place_name(b.number),net.party.size()])
 	net.note(net.realms.history[-1])
 	net._dispatch()
 
@@ -145,7 +145,7 @@ func clash(net):
 		return
 	if battle_at<0:
 		battle_at=a.tick
-		net.note("Batalla en "+NAMES[b.number])
+		net.note("Batalla en "+Politics.place_name(b.number))
 		return
 	if a.tick-battle_at<BATTLE: return
 	var attack:=0
@@ -208,7 +208,7 @@ func clash(net):
 	r.ties[key].contact=clock
 	truce[a.number]=clock+10*YEAR
 	truce[b.number]=clock+10*YEAR
-	last_result=("%s conquista %s"%[NAMES[a.number],NAMES[b.number]] if won else "%s resiste a %s"%[NAMES[b.number],NAMES[a.number]])
+	last_result=("%s conquista %s"%[Politics.place_name(a.number),Politics.place_name(b.number)] if won else "%s resiste a %s"%[Politics.place_name(b.number),Politics.place_name(a.number)])
 	last_result+=" · %d/%d · %d "%[attack,defense,losses]+("baja" if losses==1 else "bajas")
 	r.record(clock,last_result)
 	net.note(last_result)
@@ -235,7 +235,7 @@ func _casualties(t:Town,group:Array[int],victory:bool,enemy_armed:bool,net) -> i
 		t.retire(p)
 		t.family.deaths+=1
 		t.family.record(t,"%s cayó en combate · %d años"%[p.first_name,p.age])
-		net.realms.record(t.family.clock,"%s · %s cayó en batalla"%[NAMES[t.number],p.first_name])
+		net.realms.record(t.family.clock,"%s · %s cayó en batalla"%[Politics.place_name(t.number),p.first_name])
 		losses+=1
 		if losses==2: break
 	if losses>0: t.family.house(t)

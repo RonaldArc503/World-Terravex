@@ -52,11 +52,11 @@ func _chart(g,t:Town,o:Vector2):
 		var x:=o.x+6+roundf((z+w.limit)*scale)
 		for j in 3: g.draw_rect(Rect2(x-2+j*2,o.y+29+j%2*3,1,16),Color("f6ae75"))
 	for local in g.sim.routes.towns:
-		if local.port.lane(local)!=h.lane(t): continue
+		if local.inland() or local.port.lane(local)!=h.lane(t): continue
 		var c:Vector2i=local.site.water
 		var pt:=o+Vector2(6+roundf((c.y+w.limit)*scale),39+roundf((c.x-w.origin)*.85))
 		g.draw_rect(Rect2(pt-Vector2.ONE*3,Vector2.ONE*7),g.INK)
-		g.draw_rect(Rect2(pt-Vector2.ONE*2,Vector2.ONE*5),Network.Realms.COLORS[local.number])
+		g.draw_rect(Rect2(pt-Vector2.ONE*2,Vector2.ONE*5),Network.Realms.tint(local.number))
 	if h.built==h.LABOR:
 		var p:=h.sample(t,h.fraction())
 		var at:=o+Vector2(6+roundf((p.z+w.limit)*scale),39+roundf((p.x-w.origin)*.85))
@@ -87,24 +87,31 @@ func draw(g):
 	g._text(o+Vector2(10,23),"Navegación fluvial",g.TEXT,15)
 	g._text(o+Vector2(157,22),"Año %d"%(1+t.family.clock/Network.YEAR),g.DIM,10)
 	_button(g,"close",Rect2(o+Vector2(214,6),Vector2(20,23)),"×")
-	var width:=floori(224./r.towns.size())
-	for local in r.towns:
-		var i:=local.number
-		_button(g,i,Rect2(o+Vector2(10+i*width,34),Vector2(width-2,23)),Network.NAMES[i],i==t.number)
+	var count:=r.towns.size()
+	var start:=clampi(t.number-1,0,count-3) if count>4 else 0
+	var width:=58 if count>4 else floori(224./count)
+	var left:=35 if count>4 else 10
+	if start>0: _button(g,start-1,Rect2(o+Vector2(10,34),Vector2(23,23)),"‹")
+	if count>4 and start+3<count: _button(g,start+3,Rect2(o+Vector2(209,34),Vector2(23,23)),"›")
+	for i in range(start,start+3 if count>4 else count):
+		_button(g,i,Rect2(o+Vector2(left+(i-start)*width,34),Vector2(width-2,23)),Network.Realms.place_name(i),i==t.number)
 	var at:=o+Vector2(10,65)
 	g.draw_rect(Rect2(at,Vector2(222,74)),Color("203d38"))
-	var tint:Color=Network.Realms.COLORS[t.number]
+	var tint:Color=Network.Realms.tint(t.number)
 	for y in 11:
 		g.draw_rect(Rect2(at+Vector2(10,7+2*y),Vector2(2*y+1,2)),g.TEXT if y%4 else tint)
 		if y>2: g.draw_rect(Rect2(at+Vector2(35-y,7+2*y),Vector2(y,2)),tint)
 	for j in 4: g.draw_rect(Rect2(at+Vector2(5+2*j,31+j*2),Vector2(34-j*4,2)),Color("cd884b") if j%2 else Color("92532d"))
 	g.draw_rect(Rect2(at+Vector2(7,40),Vector2(32,1)),AQUA)
 	var dock:=t.culture.dock!=Town.Site.NONE
-	var title:String="La "+h.NAMES[t.number] if h.built>0 else ("Astillero" if dock else "Sin muelle")
+	var title:String="La "+h.boat_name(t.number) if h.built>0 else ("Astillero" if dock else "Sin muelle")
 	g._text(at+Vector2(49,18),title,g.GOLD,14)
 	var info:="Hace falta un muelle en la orilla."
 	var status:="Esperando la obra de la aldea"
 	var progress:=0.
+	if t.inland():
+		info="Agua de manantial"
+		status="Sin acceso al río desde la aldea"
 	if dock:
 		info="Madera libre  %d   ·   Coste  8"%t.trades._free(t).x
 		status="La aldea conserva 4 de madera"
@@ -127,18 +134,23 @@ func draw(g):
 					status="Recogiendo la red"
 				elif h.job==h.BARTER:
 					var p:=t.people[h.crew[0]]
-					status="%d de %s a %s"%[p.load_count,Town.GOODS[p.cargo],Network.NAMES[r.origin if h.phase==h.BACK else r.dest]]
+					status="%d de %s a %s"%[p.load_count,Town.GOODS[p.cargo],Network.Realms.place_name(r.origin if h.phase==h.BACK else r.dest)]
 				elif h.job==h.COLONY:
-					status=("%d colonos hacia %s" if r.mode==Network.FOUND else "%d vecinos hacia %s")%[h.crew.size()-1,Network.NAMES[r.dest]]
+					status=("%d colonos hacia %s" if r.mode==Network.FOUND else "%d vecinos hacia %s")%[h.crew.size()-1,Network.Realms.place_name(r.dest)]
 				elif h.catch_size>0: status="Regreso con %d peces"%h.catch_size
 				else: status="Al timón · "+t.people[h.crew[0]].first_name
 		if h.job==h.REST:
-			if r.towns.size()<Network.LIMIT: status=_foundation(t)
+			if r.automatic_count()<Network.LIMIT: status=_foundation(t)
 			elif h.limits(t)==h.reach: status="Tramo navegable explorado"
 	g._text(at+Vector2(49,36),info,AQUA,11)
 	g._bar(at+Vector2(9,48),204,progress,AQUA)
 	g._text(at+Vector2(9,67),status,g.TEXT,11)
-	_chart(g,t,o+Vector2(10,146))
+	if t.inland():
+		g.draw_rect(Rect2(o+Vector2(10,146),Vector2(222,68)),DEEP)
+		g._text(o+Vector2(18,169),"Aldea de interior",AQUA,12)
+		g._text(o+Vector2(18,187),"El manantial sirve para beber",g.TEXT,11)
+		g._text(o+Vector2(18,202),"y regar los cultivos.",g.TEXT,11)
+	else: _chart(g,t,o+Vector2(10,146))
 	g._text(o+Vector2(10,235),"Pesca",g.GOLD,13)
 	g._text(o+Vector2(120,235),"Despensa  %d / %d"%[h.fish,h.CAPACITY],AQUA,11)
 	g._text(o+Vector2(10,252),"Capturas  %d    ·    Consumo  %d"%[h.caught,h.eaten],g.TEXT,11)
@@ -146,11 +158,11 @@ func draw(g):
 	g._text(o+Vector2(10,281),"Actividad del puerto",g.GOLD,13)
 	g._text(o+Vector2(10,299),"Trueques  %d    ·    Colonias  %d"%[h.sales,h.colonies],g.TEXT,11)
 	var news:=h.last
-	if news.is_empty() and h.parent>=0: news="Colonos de "+Network.NAMES[h.parent]
+	if news.is_empty() and h.parent>=0: news="Colonos de "+Network.Realms.place_name(h.parent)
 	if news.is_empty(): news="Sin viajes completados"
 	g._text(o+Vector2(10,317),news,g.DIM,10)
 	_button(g,"port",Rect2(o+Vector2(10,331),Vector2(108,28)),"Ver muelle" if dock else "Ver aldea")
 	_button(g,"routes",Rect2(o+Vector2(124,331),Vector2(108,28)),"Aldeas y rutas")
 	var button:=Rect2(o+Vector2(10,366),Vector2(222,29))
-	if h.built>0: _button(g,"follow",button,"Siguiendo a la "+h.NAMES[t.number] if tracking else "Seguir barco  ›",true)
+	if h.built>0: _button(g,"follow",button,"Siguiendo a la "+h.boat_name(t.number) if tracking else "Seguir barco  ›",true)
 	else: g._text(o+Vector2(16,386),"Aún no hay barco para seguir",g.DIM,11)

@@ -32,6 +32,12 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Fundación manual y edad personal
+
+`simulation/walkers.gd` comprueba la conectividad y la distancia al núcleo y a las puertas antes de asignar un vecino. `world/pioneer_site.gd` busca dos refugios y agua en la misma región transitable. Conserva como plaza la casilla elegida. `simulation/routes.gd` comparte el registro de personas con estas aldeas y cuenta por separado las fundaciones automáticas. Los concejos y los paneles admiten nuevas aldeas incluso durante una expedición.
+
+En `simulation/families.gd`, cada habitante tiene un próximo cumpleaños en pasos de simulación. La edad determina el intervalo hasta el siguiente. El año regional conserva 360 pasos y sigue marcando la investigación, la diplomacia y los mandatos. [Reglas y mediciones](PIONEROS.md).
+
 ## Urbanismo y producción de alimentos
 
 `world/layout.gd` reserva por casilla los tipos de obra que invadirían el margen de un solar. Los asentamientos comparten este registro en la red de navegación. `world/expansion.gd` examina hasta 56 candidatos por paso y búsqueda, valora pendiente, alineación y distancias, y vuelve a comprobar el solar ganador antes de cerrar el terreno. Si se pierde conectividad, revierte el bloqueo. Al cargar una partida se reconstruyen los márgenes a partir de las obras y sus accesos.
@@ -137,6 +143,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6e · Navegación | [Fase 13](NAVEGACION.md) con barcos construidos en los muelles, pesca compartida, trueque por río, exploración y fundación de una cuarta aldea. |
 | 6f · Barrios y defensa | [Fase 14](BARRIOS.md) con expansión periférica, pozos, patios de armas, torres, arqueros y caballeros según la tecnología de la aldea. |
 | 6g · Urbanismo y alimentos | [Fase 15](MOLINOS.md) con separación de obras, molienda, panadería, silos, nombres permanentes y animación de los impactos en combate. |
+| 6g · Ajustes de población | [Fase 15.1](PIONEROS.md) con aldeas fundadas por el jugador, descanso de pie al aire libre y cumpleaños independientes del año regional. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

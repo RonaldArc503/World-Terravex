@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Aldeas y cumpleaños en la fase 15.1
+
+Los registros de `village.family.members` admiten un dato adicional al final de la fila, el paso del próximo cumpleaños. La edad actual y el paso de nacimiento se conservan. Al reanudar una partida antigua, el primer paso asigna a cada persona viva el tiempo proporcional que le faltaba y adapta su longevidad al intervalo de 84 a 90 años. La conversión conserva el generador aleatorio y el historial de fallecidos. Un guardado antiguo abierto en pausa puede volver a guardarse antes de esta conversión.
+
+La marca opcional de `region.local` identifica las aldeas creadas al colocar personas. Permite fundar en el paso cero, conservar un concejo independiente y tener comunidades sin enlace por tierra. La plaza, la fuente de agua, los caminos, la población, los inventarios y los talleres usan los mismos registros que las demás aldeas. El límite de cuatro asentamientos de origen automático se comprueba por separado.
+
+[Pruebas de migración y edades](pruebas/pioneros/edades.txt) · [Nueve partidas anteriores](pruebas/pioneros/partidas.txt) · [Dos reinicios en Windows](pruebas/pioneros/reinicio.txt)
+
 ## Urbanismo y molinos en la fase 15
 
 **Partida → Ejemplo de molino** y **Partida → Batalla de arqueros** abren copias independientes en pausa del [molino de Ámbar](../examples/molinos.sav) y de la [batalla entre Sauceda y Ámbar](../examples/batalla.sav). Para volver a tu mundo, elige **Partida → Cargar, copiar o crear**.

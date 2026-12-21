@@ -38,6 +38,7 @@ var builder:=HutArt.new()
 var meshes:Array[MeshInstance3D]=[]
 var figures:Dictionary[int,MeshInstance3D]={}
 var last_population:=Vector2i(-1,-1)
+var spring:MeshInstance3D
 var basket:MeshInstance3D
 var signatures:Array[Vector3i]=[]
 var material:=ShaderMaterial.new()
@@ -76,7 +77,13 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 	if not primary:
 		paths.resize(extent*2,extent*2)
 		path_tex.set_image(paths)
-	pool=Vector2(town.eco.map.shoreline(tap.x,tap.y,.61),tap.y)
+	if town.inland():
+		spring=_object(town.point(tap))
+		spring.mesh=works.spring()
+		spring.visible=not far
+		_clear_brush(tap)
+		pool=Vector2(-500,-500)
+	else: pool=Vector2(town.eco.map.shoreline(tap.x,tap.y,.61),tap.y)
 	basket=_object(town.point(town.site.store)+Vector3(.27,0,.18))
 	basket.visible=not far
 	path_tex.update(paths)
@@ -109,6 +116,7 @@ func set_far(value:bool):
 		for figure in figures.values(): figure.visible=false
 	for plot in plots: plot.get_child(0).visible=not far
 	if basket: basket.visible=not far
+	if spring: spring.visible=not far
 	if hearth: hearth.visible=not far
 	if vessel: vessel.visible=not far
 	if yard: yard.visible=not far

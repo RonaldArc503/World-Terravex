@@ -69,7 +69,7 @@ func restore(t) -> bool:
 	return true
 
 func advance(t,net):
-	if span!=Vector2i.ZERO or t.lodge<0 or t.living.size()<9: return
+	if span!=Vector2i.ZERO or t.lodge<0 or t.living.size()<9 or t.inland(): return
 	var free:Vector2i=t.trades._free(t)
 	if free.x<12 or free.y<2: return
 	var n:Trails=t.nav
@@ -99,4 +99,4 @@ func advance(t,net):
 	t.stock-=materials()
 	_deck(t,false)
 	n.layout.bridge(span,row,true)
-	net.realms.record(t.family.clock,net.NAMES[t.number]+" tendió un puente")
+	net.realms.record(t.family.clock,net.realms.place_name(t.number)+" tendió un puente")

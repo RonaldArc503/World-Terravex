@@ -6,6 +6,9 @@ enum {REST, BUILD, SURVEY, FISH, BARTER, COLONY, FERRY}
 enum {WAIT, OUT, NET, BACK}
 const JOBS:=["Amarrada","Construcción","Exploración","Pesca","Comercio","Colonización","Regreso al puerto"]
 const NAMES:=["Alondra","Garza","Mirlo","Gaviota"]
+func boat_name(i:int) -> String:
+	return NAMES[i] if i<NAMES.size() else "Garza "+str(i+1)
+
 const COST:=Vector2i(8,0)
 const LABOR:=120
 const CAPACITY:=12
@@ -243,8 +246,8 @@ func advance(t,net):
 			built+=1
 			if built==LABOR:
 				t.trades.learn(t,worker,t.Trades.BUILD,6)
-				last="Botadura de la "+NAMES[t.number]
-				net.realms.record(t.family.clock,net.NAMES[t.number]+" · "+last)
+				last="Botadura de la "+boat_name(t.number)
+				net.realms.record(t.family.clock,net.realms.place_name(t.number)+" · "+last)
 				reach=Vector2i(t.site.water.y,t.site.water.y)
 				_release(t)
 				next=t.tick+24
@@ -277,7 +280,7 @@ func advance(t,net):
 			reach.x=mini(reach.x,int(target.y))
 			reach.y=maxi(reach.y,int(target.y))
 			last="Explorados %d m de río"%(reach.y-reach.x)
-			net.realms.record(t.family.clock,net.NAMES[t.number]+" · "+last)
+			net.realms.record(t.family.clock,net.realms.place_name(t.number)+" · "+last)
 			turn()
 		else:
 			phase=NET

@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Seis meses de edad
+Edad 0 a 1 · pasos 180 · segundos a ×4 4.5 · año del mundo 1
+Edad 17 a 18 · pasos 180 · segundos a ×4 4.5 · año del mundo 10
+Edad 18 a 19 · pasos 1440 · segundos a ×4 36.0 · año del mundo 14
+Edad 59 a 60 · pasos 1440 · segundos a ×4 36.0 · año del mundo 178
+Edad 60 a 61 · pasos 1800 · segundos a ×4 45.0 · año del mundo 183
+Edad 89 a 90 · pasos 1800 · segundos a ×4 45.0 · año del mundo 328
+OK · Reloj regional sin ralentización
+OK · Muerte natural a los 84
+OK · Muerte natural a los 85
+OK · Muerte natural a los 86
+OK · Muerte natural a los 87
+OK · Muerte natural a los 88
+OK · Muerte natural a los 90
+OK · Conserva las edades y asigna los nuevos cumpleaños a 164 vecinos
+OK · Guardar tras migrar
+OK · Rechaza un cumpleaños caducado
+VIDA | errores 0

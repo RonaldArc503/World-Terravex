@@ -126,7 +126,7 @@ func _build(t,net) -> String:
 				if fire==NONE: continue
 				title="Fogata"
 			1:
-				if dock!=NONE or t.lodge<0: continue
+				if dock!=NONE or t.lodge<0 or t.inland(): continue
 				var water:Vector2i=t.site.water
 				var blocked:=false
 				for other in net.towns:
@@ -147,7 +147,7 @@ func _build(t,net) -> String:
 func advance(t,net):
 	if t.completed<2 or t.living.is_empty(): return
 	var now:int=t.family.clock
-	var prefix:String=net.NAMES[t.number]+" · "
+	var prefix:String=net.realms.place_name(t.number)+" · "
 	if group<0:
 		group=_choose(t,net,false)
 		net.realms.record(now,prefix+nombre())

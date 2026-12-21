@@ -96,6 +96,7 @@ class Person:
 	var female:=false
 	var generation:=1
 	var born:=0
+	var birthday:=-1
 	var lifespan:=0
 	var partner:=-1
 	var mother:=-1
@@ -144,6 +145,16 @@ class Person:
 
 var number:=0
 var founded:=0
+var pioneer:=false
+
+func settled() -> bool:
+	return number==0 or founded>0 or pioneer
+
+func inland() -> bool:
+	if not pioneer: return false
+	var c:=site.water
+	return eco.map.distance_to_bank(c.x,c.y)>=3.1 or absf(nav.heights[nav.index(c)]-eco.map.water_at(c.x,c.y))>=1.28
+
 var immigrants:=0
 var emigrants:=0
 var arrivals_due:=0
@@ -323,6 +334,7 @@ func _resource(p:Person,good:int,site_id:int,from_plaza:=false) -> bool:
 	var score:=INF
 	var i:=0
 	var budget:=420 if eco.map.version>1 else 220
+	if pioneer and good!=FRUIT and depot<0: budget=1800
 	if from_plaza or (granary>=0 and good!=FRUIT): budget=1000
 	# Before looking across the whole region, favour timber within a short
 	# walk. Trees across a river may be close as the crow flies but require
@@ -556,7 +568,7 @@ func _deliver(p:Person):
 		delivered_food+=p.load_count
 	elif p.cargo==GRAIN:
 		# One bag from each actual delivery is kept back as seed.
-		var extra:=mini(p.load_count-2,maxi(0,fields.size()-SEED_BAGS-extra_seed))
+		var extra:=mini(p.load_count-2,maxi(0,fields.size()-(1 if pioneer else SEED_BAGS)-extra_seed))
 		extra_seed+=extra
 		grain+=p.load_count-1-extra
 		seeds+=1+extra
@@ -798,7 +810,14 @@ func _farm(p:Person) -> bool:
 func _field_work(p:Person):
 	var f:=fields[p.plot]
 	match p.task:
-		PLOW: f.stage=Field.TILLED
+		PLOW:
+			f.stage=Field.TILLED
+			# Founders without a convoy gather the first seed on the first
+			# tilling. Later sowings come only from delivered grain.
+			if pioneer and p.plot==0 and harvested==0 and sown==0 and seeds==0:
+				harvested+=1
+				seeds+=1
+				_event("Primera semilla de cereal silvestre")
 		GET_SEED:
 			seeds-=1
 			p.cargo=SEED

@@ -36,10 +36,10 @@ func _initialize():
 		verify(old.town.huts[5].owner>=0 and old.town.huts[6].owner>=0,"Titulares de viviendas anteriores")
 		compare(old,"Migración")
 	else: verify(false,"Migración del registro familiar")
-	var sim:=Sim.new(Basin.new(31415),60,true)
+	var sim:=Sim.new(Basin.new(31415,{"size":192}),60,true)
 	var t:=sim.town
 	var book:=t.trades
-	while sim.tick<20200:
+	while sim.tick<120000:
 		sim.advance()
 		if book.crafter>=0: compare(sim,"Fabricación")
 		if not checked.has("Clase"):
@@ -47,9 +47,10 @@ func _initialize():
 				if p.task==Town.TEACH and p.remaining<20:
 					compare(sim,"Clase")
 					break
-		if book.inherited_homes==0 and not checked.has("Sucesión"):
+		# War casualties can pass on their property before the first natural death.
+		if not checked.has("Sucesión"):
 			for p in t.living:
-				var until:=p.born+p.lifespan*Town.Family.YEAR-t.family.clock
+				var until:=p.birthday-t.family.clock if p.age==p.lifespan-1 else -1
 				if until>0 and until<45 and not book.titles(t,p.id).is_empty():
 					compare(sim,"Sucesión")
 					# Death waits for any last assignment and its delivery to finish.
@@ -62,7 +63,7 @@ func _initialize():
 					t.retire(p)
 					verify(once==var_to_bytes(State.capture(sim)),"Segunda baja sin duplicar la herencia")
 					break
-		if book.inherited_homes>0 and book.inherited_tools>0:
+		if checked.has("Sucesión") and book.inherited_homes>0 and book.inherited_tools>0:
 			compare(sim,"Patrimonio heredado")
 			break
 	for label in ["Migración","Fabricación","Clase","Sucesión","Patrimonio heredado"]:

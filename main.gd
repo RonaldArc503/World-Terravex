@@ -270,6 +270,7 @@ func show_routes(political:=false):
 	_camp_focus()
 	guide.routes_open=true
 	guide.realms_open=political
+	guide.route_panel.page=guide.town.number/4
 	_frame_routes()
 
 func _frame_routes():
@@ -504,12 +505,18 @@ func _place_creature(pos:Vector2):
 	if not sim.nav.walkable(cell):
 		guide.notify("Busca tierra transitable")
 		return
+	var before:=sim.routes.towns.size()
 	if not sim.place(guide.creature,cell):
-		guide.notify("Necesita un camino a la aldea" if guide.creature==Walkers.HUMAN else "Busca tierra transitable")
+		guide.notify("Falta espacio para dos refugios" if guide.creature==Walkers.HUMAN else "Busca tierra transitable")
 		return
 	population=sim.animals.size()
 	guide.placed+=1
 	guide.timeout=0.
+	if guide.creature==Walkers.HUMAN:
+		var id:=sim.town.people[-1].village
+		guide.select_town(id)
+		guide.creature=Walkers.HUMAN
+		if before<sim.routes.towns.size(): guide.notify("Nueva aldea · "+Walkers.Routes.Realms.place_name(id))
 
 # Wheel zoom keeps the world point under the cursor fixed throughout the ease.
 # A horizontal displacement is projected through the orthographic camera pitch.

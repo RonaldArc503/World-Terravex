@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 15.1 · Aldeas independientes y edad de los habitantes
+
+En **Criaturas → Humano**, apunta lejos de una aldea y comprueba el aviso de fundación. El primer clic en un sitio viable crea una aldea con un habitante y concejo propio. Sigue haciendo clic en la misma zona para sumar vecinos. Puedes hacerlo en pausa.
+
+El mundo conserva su ritmo de investigación. A ×4 pasan 9 segundos por año del mundo, mientras que un adulto cumple años cada 36 segundos y a partir de los 60 cumple años cada 45. Los habitantes que descansan al aire libre permanecen de pie.
+
+[Reglas y pruebas de la fase 15.1](docs/PIONEROS.md) · [Primeros vecinos](docs/pruebas/pioneros/fundacion.png) · [La aldea 25 años después](docs/pruebas/pioneros/independiente.png)
+
 ## Fase 15 · Urbanismo, molinos y combate
 
 ![Luis trabaja junto al molino de Ámbar](docs/pruebas/molinos/aspas.png)
@@ -64,7 +72,7 @@ En **Partida → Ejemplo de tecnología**, pulsa **Ejércitos → Seguir a Fran*
 ![Ejército de Ámbar camino de Sauceda](docs/pruebas/guerras/campana.png)
 
 - Abre **Partida → Ejemplo de guerra**. El juego guarda tu mundo y abre una copia en pausa. Pulsa **Seguir a Sofía** y reanuda el tiempo para ver el combate. En **Reinos → Ejércitos** puedes consultar la autonomía, las tropas y las treguas de cada aldea. **Ver fronteras** muestra quién controla cada territorio.
-- Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Los adultos se integran en la aldea conectada más cercana, aunque falten camas. Pulsa **Terminar** o usa el botón derecho para salir.
+- Abre **Criaturas**, elige una especie o **Humano** y haz clic en tierra transitable. Cada clic válido añade un individuo, incluso en pausa. Los adultos se incorporan a una aldea accesible a 24 m o menos de su plaza o a 10 m de una puerta. Más lejos pueden fundar la suya. Pulsa **Terminar** o usa el botón derecho para salir.
 
 [Reglas y pruebas de la fase 10](docs/GUERRAS.md) · [Criaturas](docs/pruebas/guerras/criaturas.png) · [Batalla](docs/pruebas/guerras/batalla.png) · [Conquista](docs/pruebas/guerras/conquista.png)
 
@@ -90,7 +98,7 @@ Abre **[CuencaDelAmbar.exe](build/CuencaDelAmbar.exe)**. Pulsa **V** para ver la
 
 Con **F8** puedes guardar el mundo actual y crear una copia jugable del ejemplo de tres aldeas. Empieza en pausa en el año 113, con 55 habitantes. Pulsa **Y** y después **Espacio** para acompañar a Joel. **F9** permite volver al mundo anterior. Cada uso de **F8** crea una partida nueva.
 
-En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. Cada región admite hasta cuatro aldeas desde la fase 13. Desde la fase 12 la población de cada una puede superar las 24 personas.
+En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. Hay hasta cuatro asentamientos de origen automático. Desde la fase 15.1 puedes fundar más aldeas con el menú **Criaturas** si hay terreno adecuado. Desde la fase 12 la población de cada una puede superar las 24 personas.
 
 [Reglas, capturas y pruebas en cinco semillas](docs/ALDEAS.md) · [Expedición](docs/pruebas/aldeas/fundacion.png) · [Mercader](docs/pruebas/aldeas/mercader.png) · [Olmeda](docs/pruebas/aldeas/olmeda.png)
 

@@ -1,0 +1,149 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Mapa 192 m
+31416 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 6, 12, (25, 9)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 6, 6, 16, 5, (8, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 8, 8, 21, 5, (9, 4)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[27, 9, 10, 31, 5, (14, 2)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 paso 16506 Expedición fluvial de Ámbar hacia Sauceda
+31416 paso 16818 Aroa y su grupo fundaron Sauceda
+31416 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[22, 10, 11, 35, 0, (25, 8)], [6, 2, 1, 0, 11, (0, 0)]] trueques 0 colonos 6 mudanzas 0 estado 0/0
+31416 paso 21513 Expedición fluvial de Ámbar hacia Olmeda
+31416 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[27, 10, 11, 29, 0, (15, 7)], [6, 4, 2, 0, 10, (17, 2)], [0, 0, 0, 0, 0, (0, 0)]] trueques 0 colonos 6 mudanzas 0 estado 1/1
+31416 paso 21824 Clara y su grupo fundaron Olmeda
+31416 paso 23720 Luna se muda de Ámbar a Olmeda
+31416 paso 24474 Ámbar ↔ Sauceda · 4 madera por 4 fruta
+31416 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[31, 10, 12, 28, 0, (20, 10)], [11, 6, 5, 14, 11, (12, 0)], [5, 4, 2, 4, 8, (2, 0)]] trueques 1 colonos 10 mudanzas 1 estado 3/1
+31416 paso 25651 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31416 paso 26469 Teo se muda de Ámbar a Olmeda
+31416 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 10, 12, 11, 0, (20, 13)], [18, 7, 7, 4, 3, (5, 0)], [9, 5, 4, 13, 0, (7, 7)]] trueques 4 colonos 10 mudanzas 2 estado 3/1
+31416 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[36, 11, 13, 24, 1, (22, 13)], [21, 8, 9, 22, 12, (17, 6)], [9, 5, 4, 17, 0, (23, 8)]] trueques 7 colonos 10 mudanzas 2 estado 3/2
+31416 paso 33560 Expedición fluvial de Sauceda hacia Ribera
+31416 paso 33905 Hugo y su grupo fundaron Ribera
+31416 paso 35838 Elena se muda de Ámbar a Olmeda
+31416 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[35, 11, 13, 22, 0, (22, 13)], [20, 8, 9, 26, 11, (23, 10)], [12, 6, 5, 34, 0, (19, 8)], [5, 2, 1, 0, 10, (0, 0)]] trueques 8 colonos 15 mudanzas 3 estado 0/0
+31416 paso 38047 Iris se muda de Ámbar a Ribera
+31416 paso 39128 Olmeda moviliza a 4 vecinos
+31416 paso 39582 110  ·  Olmeda ataca a Ámbar · 4 tropas
+31416 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[37, 12, 14, 43, 0, (28, 11)], [24, 8, 9, 28, 10, (11, 11)], [16, 7, 6, 26, 0, (23, 15)], [7, 5, 4, 7, 8, (5, 0)]] trueques 10 colonos 15 mudanzas 4 estado 4/1
+31416 paso 40677 Batalla en Ámbar
+31416 paso 40797 Ámbar resiste a Olmeda · 91/139 · 1 baja
+31416 paso 42298 Martín se muda de Ámbar a Olmeda
+31416 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[42, 13, 16, 21, 0, (24, 10)], [29, 9, 11, 8, 10, (13, 11)], [19, 7, 7, 36, 0, (16, 12)], [13, 6, 5, 14, 0, (4, 0)]] trueques 10 colonos 15 mudanzas 5 estado 3/0
+31416 paso 44244 Eva 89 se muda de Ámbar a Olmeda
+31416 paso 46538 Olmeda moviliza a 4 vecinos
+31416 paso 46757 130  ·  Olmeda ataca a Ámbar · 4 tropas
+31416 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[41, 13, 16, 27, 0, (24, 10)], [33, 10, 11, 5, 4, (22, 11)], [23, 8, 9, 23, 0, (22, 16)], [14, 6, 6, 16, 0, (26, 7)]] trueques 10 colonos 15 mudanzas 6 estado 4/1
+31416 paso 47700 Batalla en Ámbar
+31416 paso 47820 Ámbar resiste a Olmeda · 83/139 · 0 bajas
+31416 paso 49419 2 se mudan de Ámbar a Olmeda
+31416 año 140 aldeas [pob., edificios, campos, grano, fruta, materiales] [[43, 13, 16, 42, 0, (24, 10)], [35, 11, 13, 24, 6, (23, 11)], [29, 9, 11, 19, 0, (22, 12)], [18, 8, 7, 26, 0, (16, 8)]] trueques 10 colonos 15 mudanzas 8 estado 0/0
+31416 paso 51164 3 se mudan de Ámbar a Ribera
+31416 paso 52232 Ámbar moviliza a 5 vecinos
+31416 paso 53025 148  ·  Ámbar ataca a Olmeda · 5 tropas
+31416 paso 53947 Batalla en Olmeda
+31416 año 150 aldeas [pob., edificios, campos, grano, fruta, materiales] [[42, 13, 16, 31, 0, (24, 10)], [38, 11, 13, 0, 2, (23, 11)], [29, 10, 11, 20, 0, (20, 14)], [28, 9, 11, 14, 0, (11, 7)]] trueques 10 colonos 15 mudanzas 11 estado 4/1
+31416 industria 0 obras 3 molido 346 panes 346 consumidos 343
+31416 barrio 0 camas 49 pozos 3 patio (-11, 4) torres 2 armas (4, 3) pérdidas (1, 0) salvas 4 prácticas 180
+31416 puerto 0 barco 120 exploración (-26, 86) capturas 156 consumo 155 trueques fluviales 10 colonias 2 origen -1
+31416 aldea 0 cultura Manos de roca · Ancestros de piedra · 144 ritos · Torres y tejas · fogata (-12, -2) · muelle (-8, -11) · estatua (-22, -8) · puente (-8, 7)
+31416 aldea 0 avances [100, 100, 100, 100, 100] fabricación (6, 7) pérdidas (0, 1) bajas 1
+31416 industria 1 obras 3 molido 169 panes 169 consumidos 169
+31416 barrio 1 camas 39 pozos 2 patio (42, 52) torres 1 armas (3, 3) pérdidas (0, 0) salvas 0 prácticas 109
+31416 puerto 1 barco 120 exploración (-26, 86) capturas 117 consumo 117 trueques fluviales 0 colonias 1 origen 0
+31416 aldea 1 cultura Espigas de oro · Sol de la siega · 84 ritos · Torres y tejas · fogata (30, 67) · muelle (25, 62) · estatua (31, 58) · puente (1, 11)
+31416 aldea 1 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+31416 industria 2 obras 3 molido 211 panes 208 consumidos 208
+31416 barrio 2 camas 34 pozos 2 patio (-22, 56) torres 1 armas (3, 3) pérdidas (0, 0) salvas 4 prácticas 52
+31416 puerto 2 barco 120 exploración (-26, 86) capturas 108 consumo 108 trueques fluviales 0 colonias 0 origen 0
+31416 aldea 2 cultura Pueblo del junco · Espíritu del río · 76 ritos · Torres y tejas · fogata (-12, 75) · muelle (-9, 74) · estatua (-22, 70) · puente (-8, 6)
+31416 aldea 2 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+31416 industria 3 obras 3 molido 90 panes 90 consumidos 87
+31416 barrio 3 camas 29 pozos 2 patio (27, -31) torres 1 armas (3, 3) pérdidas (0, 0) salvas 0 prácticas 28
+31416 puerto 3 barco 120 exploración (-26, 86) capturas 48 consumo 48 trueques fluviales 0 colonias 0 origen 1
+31416 aldea 3 cultura Gente del aliso · Árbol de la vida · 45 ritos · Torres y tejas · fogata (14, -25) · muelle (7, -21) · estatua (11, -15) · puente (-1, 8)
+31416 aldea 3 avances [100, 100, 100, 100, 100] fabricación (6, 6) pérdidas (0, 0) bajas 0
+31416 guerras 3 conquistas 0 independencias 1
+31416 gobiernos [{ "capital": 0, "leader": 3, "since": 51121 }, { "capital": 1, "leader": 14, "since": 51378 }, { "capital": 2, "leader": 6, "since": 53504 }, { "capital": 3, "leader": 44, "since": 51185 }] relaciones { (0, 1): { "score": -65, "trades": 10, "allied": -1, "contact": 42480 }, (0, 2): { "score": -17, "trades": 0, "allied": -1, "contact": 49419 }, (1, 2): { "score": 0, "trades": 0, "allied": -1, "contact": 21824 }, (0, 3): { "score": -5, "trades": 0, "allied": -1, "contact": 51164 }, (1, 3): { "score": 0, "trades": 0, "allied": -1, "contact": 33905 }, (2, 3): { "score": 0, "trades": 0, "allied": -1, "contact": 33905 } }
+87  ·  Sauceda · Aroa (fin de mandato)
+88  ·  Sauceda · Formaciones
+89  ·  Ámbar · Ivo (reelección)
+89  ·  Trueque fluvial · Ámbar y Sauceda
+90  ·  Sauceda se une a Ámbar · alianza estable
+90  ·  Olmeda · Surcos de riego
+90  ·  Sauceda · Pozo 2
+91  ·  Trueque fluvial · Ámbar y Sauceda
+93  ·  Olmeda · Eric (fin de mandato)
+95  ·  Olmeda · Poleas
+95  ·  Olmeda · Torres y tejas
+95  ·  Sauceda · Fundación de Ribera por río
+95  ·  Ribera · Iván (elección)
+95  ·  Sauceda · Aroa (reelección)
+99  ·  Ribera · Gente del aliso
+100  ·  Olmeda · Formaciones
+101  ·  Olmeda · Eric (reelección)
+103  ·  Ribera · Vera (fin de mandato)
+103  ·  Sauceda · Aroa (reelección)
+104  ·  Ribera · Árbol de la vida
+104  ·  Trueque fluvial · Ámbar y Sauceda
+107  ·  Ribera · Fogata
+107  ·  Ribera · Noche de las brasas
+108  ·  Ribera · Pozo 1
+109  ·  Ámbar y Olmeda · Rivalidad (frontera)
+109  ·  Trueque fluvial · Ámbar y Sauceda
+109  ·  Olmeda · Eric (reelección)
+110  ·  Olmeda ataca a Ámbar · 4 tropas
+111  ·  Ribera · Vigas talladas
+111  ·  Ribera · Hugo (fin de mandato)
+111  ·  Sauceda · Aroa (reelección)
+113  ·  Ámbar · Pozo 3
+114  ·  Ámbar · Torre de vigía 2
+114  ·  Ribera tendió un puente
+114  ·  Ámbar · Elio cayó en batalla
+114  ·  Ámbar y Olmeda · Neutral (batalla)
+114  ·  Ámbar resiste a Olmeda · 91/139 · 1 baja
+115  ·  Ribera · Talla de sílex
+115  ·  Ribera · Patio de armas
+117  ·  Olmeda · Eric (reelección)
+118  ·  Ribera · Muelle
+118  ·  Ribera · Botadura de la Gaviota
+119  ·  Ámbar y Sauceda · Rivalidad (ruptura)
+119  ·  Sauceda se independiza de Ámbar
+119  ·  Ámbar · Ivo (reelección)
+119  ·  Ribera · Hugo (reelección)
+119  ·  Sauceda · Aroa (reelección)
+120  ·  Ribera · Ensamblaje
+120  ·  Ribera · Estatua
+120  ·  Ribera · Explorados 56 m de río
+124  ·  Olmeda · Pozo 2
+124  ·  Ribera · Surcos de riego
+125  ·  Ribera · Explorados 107 m de río
+125  ·  Olmeda · Mía (fin de mandato)
+127  ·  Ribera · Torre de vigía 1
+127  ·  Ámbar · Ivo (reelección)
+127  ·  Ribera · Hugo (reelección)
+127  ·  Sauceda · Aroa (reelección)
+128  ·  Ribera · Formaciones
+129  ·  Ámbar y Ribera · Rivalidad (frontera)
+129  ·  Ribera · Explorados 112 m de río
+130  ·  Ámbar y Olmeda · Rivalidad (frontera)
+130  ·  Olmeda ataca a Ámbar · 4 tropas
+132  ·  Ribera · Poleas
+132  ·  Ribera · Torres y tejas
+133  ·  Olmeda · Mía (reelección)
+133  ·  Ámbar y Olmeda · Neutral (batalla)
+133  ·  Ámbar resiste a Olmeda · 83/139 · 0 bajas
+135  ·  Ámbar · Ivo (reelección)
+135  ·  Ribera · Hugo (reelección)
+135  ·  Sauceda · Aroa (reelección)
+140  ·  Ámbar y Ribera · Neutral (tregua)
+141  ·  Olmeda · Mía (reelección)
+142  ·  Ribera · Pozo 2
+143  ·  Ámbar · Ivo (reelección)
+143  ·  Ribera · Hugo (reelección)
+143  ·  Sauceda · Aroa (reelección)
+146  ·  Ámbar y Olmeda · Rivalidad (frontera)
+148  ·  Ámbar ataca a Olmeda · 5 tropas
+149  ·  Olmeda · Mía (reelección)
+31416 pico (µs) 102644 en 46849 intercambios 10 entregas [0, 38, 14, 0, 23] visitas [28, 4, 0, 0]
+COMUNIDADES | errores 0

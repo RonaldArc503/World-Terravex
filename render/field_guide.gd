@@ -97,6 +97,7 @@ func clear():
 	harbor.tracking=false
 	realms_open=false
 	realm_panel.offset=0
+	realm_panel.relations_page=0
 	realm_panel.military=false
 	realm_panel.technology=false
 	realm_panel.culture=false
@@ -388,7 +389,7 @@ func _draw_group():
 	if family_open or trades_open: height=377
 	_panel(Rect2(o,Vector2(189,height+26)))
 	var living:=town.living.size()
-	var title:String="Oficios" if trades_open else "Familias" if family_open else (Network.NAMES[town.number] if sim.map.version>1 else "Campamento")
+	var title:String="Oficios" if trades_open else "Familias" if family_open else (Network.Realms.place_name(town.number) if sim.map.version>1 else "Campamento")
 	_text(o+Vector2(10,21),title,TEXT,14)
 	_text(o+Vector2(138,20),"×%d  F4"%speed,GOLD,11)
 	var food:="%d hab.    ·    %d de fruta"%[living,town.pantry]
@@ -409,6 +410,7 @@ func _draw_group():
 		_text(at+Vector2(36,14),p.first_name,TEXT,11)
 		var label:=p.activity()
 		if p.task==Town.EAT and p.reserved==2: label="Come pan"
+		if p.task==Town.DRINK and p.walking() and p.objective==town.site.water and town.inland(): label="Va al manantial"
 		if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: label="Va al patio" if p.walking() else "En el patio"
 		if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: label="Va al pozo"
 		if p.task==Town.TRAIN and p.gear!=0: label=town.tech.role(p.gear)
@@ -688,17 +690,18 @@ func _draw_details(o:Vector2):
 	var activity:=p.activity()
 	if p.task==Town.EAT and p.reserved==2: activity="Come pan"
 	if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: activity="Va al pozo"
+	if p.task==Town.DRINK and p.walking() and p.objective==town.site.water and town.inland(): activity="Va al manantial"
 	if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: activity="Va al patio" if p.walking() else "En el patio"
 	if p.task==Town.CRAFT and town.tech.order>=0: activity="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
 	_text(o+Vector2(66,19),"%s  ·  %s  ·  %s"%[p.first_name,age,activity],LEAF,12)
 	var info:=Town.Family.stage(p.age)+"   ·   Generación "+str(p.generation) if sim.map.version>1 else "Viajes completados  %d"%p.trips
 	if p.trade>=0 and p.age>=18: info=Town.Trades.title(p)+"   ·   "+Town.Trades.rank_name(p)
 	if p.peer>=0: info=("Enseña a " if p.task==Town.TEACH else "Aprende de ")+town.people[p.peer].first_name
-	if p.age<1: info="Bebé   ·   %d meses"%((town.family.clock-p.born)*12/Town.Family.YEAR)
+	if p.age<1: info="Bebé   ·   %d meses"%Town.Family.months(p,town.family.clock)
 	if p.cargo!=Town.EMPTY:
 		var destination:="Despensa" if p.hut<0 else town.huts[p.hut].title(p.hut)
 		if p.plot>=0: destination="Campo "+str(p.plot+1)
-		if p.task>=Town.MIGRATE: destination=Network.NAMES[sim.routes.origin if p.task==Town.RETURNING or (p.task==Town.SAIL and sim.routes.leg==Network.BACK) else sim.routes.dest]
+		if p.task>=Town.MIGRATE: destination=Network.Realms.place_name(sim.routes.origin if p.task==Town.RETURNING or (p.task==Town.SAIL and sim.routes.leg==Network.BACK) else sim.routes.dest)
 		info="%d de %s  →  "%[p.load_count,Town.GOODS[p.cargo]]+destination
 	elif p.task==Town.BUILD: info=town.huts[p.hut].title(p.hut)+" · "+Town.STAGES[town.huts[p.hut].stage+1]
 	var kind:=town.trades.specialty(town,p.task)
@@ -711,7 +714,7 @@ func _draw_details(o:Vector2):
 	if armed:
 		var weapon:="Espada" if p.gear&8 else ("Arco" if p.gear&4 else ("Lanza" if p.gear&1 else "Sin arma"))
 		info=town.tech.role(p.gear)+" · "+weapon+(" y coraza" if p.gear&2 else "")
-		if p.task==Town.MARCH: info+="    ·    1 grano  →  "+Network.NAMES[sim.routes.dest]
+		if p.task==Town.MARCH: info+="    ·    1 grano  →  "+Network.Realms.place_name(sim.routes.dest)
 	_text(o+Vector2(66,35),info,GOLD,11)
 	for i in 3:
 		var at:=o+Vector2(66+85*i,52)
@@ -809,7 +812,11 @@ func _draw_placement():
 	_text(pt+Vector2(10,20),name_tag+"  ·  "+str(placed),GOLD,11)
 	var hint:="Un clic por criatura"
 	if timeout>0.: hint=message
-	elif creature==Walkers.HUMAN: hint="Necesita acceso a una aldea"
+	elif creature==Walkers.HUMAN:
+		if preview==NONE or not sim.can_place(creature,preview): hint="Busca terreno libre"
+		else:
+			var host:=sim.host(preview)
+			hint="Se unirá a "+Network.Realms.place_name(host.number) if host else "Fundará una aldea independiente"
 	_text(pt+Vector2(118,20),hint,TEXT,10)
 	cancel_placement=Rect2(pt+Vector2(337,4),Vector2(80,22))
 	draw_rect(cancel_placement,Color("466450"))

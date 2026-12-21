@@ -132,15 +132,23 @@ func _add_animal(a:Animal,i:int,count:int):
 
 
 const HUMAN:=6
+const PioneerSite=preload("res://world/pioneer_site.gd")
+const JOIN_RADIUS:=24
+const STREET_RADIUS:=10
 func host(c:Vector2i) -> Settlement:
 	if map.version<2 or not nav.walkable(c) or not town: return null
 	var nearest:Settlement
 	var best:=INF
 	for t in routes.towns:
 		# A party preparing a new destination has no settlement there yet.
-		if t.huts.is_empty() or (t.number>0 and t.founded==0): continue
+		if t.huts.is_empty() or not t.settled(): continue
 		if nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: continue
 		var distance:=c.distance_squared_to(t.site.store)
+		if distance>JOIN_RADIUS*JOIN_RADIUS:
+			var closest:=INF
+			for h in t.huts: closest=minf(closest,c.distance_squared_to(h.door))
+			if closest>STREET_RADIUS*STREET_RADIUS: continue
+			distance=roundi(closest)
 		if distance<best:
 			nearest=t
 			best=distance
@@ -148,14 +156,25 @@ func host(c:Vector2i) -> Settlement:
 
 func can_place(kind:int,c:Vector2i) -> bool:
 	if not nav.walkable(c): return false
-	if kind==HUMAN: return host(c)!=null
+	if kind==HUMAN:
+		if map.version<2 or not town or town.huts.is_empty(): return false
+		return host(c)!=null or nav.sizes[nav.regions[nav.index(c)]]>=PioneerSite.MIN_AREA
 	return kind>=0 and kind<SPECIES.size()
 
 func place(kind:int,c:Vector2i) -> bool:
 	if not can_place(kind,c): return false
 	if kind==HUMAN:
 		var t:=host(c)
-		var p:Settlement.Person=t.family._newcomer(t,t.family.rng.randi_range(0,1)==1,t.family.rng.randi_range(18,36),0)
+		var founding:=t==null
+		if founding:
+			if nav.streets.is_empty(): routes.protect_roads()
+			var site:=PioneerSite.survey(eco,c)
+			if not site: return false
+			t=routes.found_here(site)
+		var female:=t.family.rng.randi_range(0,1)==1
+		if t.pioneer and t.living.size()==1: female=not t.living[0].female
+		var p:Settlement.Person=t.family._newcomer(t,female,t.family.rng.randi_range(18,36),0)
+		if t.pioneer: p.moved_at=t.tick
 		t.family.arrivals+=1
 		nav.occupied[nav.index(p.cell)]-=1
 		p.cell=c
@@ -168,6 +187,11 @@ func place(kind:int,c:Vector2i) -> bool:
 		if t.completed>=2 and t.family.expected(t)<=t.family.beds(t): t.family.house(t)
 		t.family.record(t,p.first_name+" llegó al valle")
 		routes.realms.sync(routes.towns)
+		routes.campaign.sync(routes.realms)
+		if founding:
+			var news:=p.first_name+" fundó "+Routes.Realms.place_name(t.number)
+			routes.note(news)
+			routes.realms.record(t.family.clock,news)
 	else:
 		var a:=Animal.new()
 		a.cell=c

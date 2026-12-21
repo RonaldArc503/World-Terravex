@@ -1,0 +1,12 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Fundación 2 en (43, 44) · agua (41, 44) · interior true · ms 16.078
+OK · Un fundador en el punto elegido
+OK · Concejo independiente
+OK · Un humano por clic en la misma aldea
+OK · Sin materiales ni grano regalados
+OK · Fundación simultánea · restauración en 20177
+OK · Fundación simultánea · 640 pasos y balance
+OK · La expedición llegó a su destino original
+OK · Carga tras la expedición
+EXPEDICIÓN | errores 0

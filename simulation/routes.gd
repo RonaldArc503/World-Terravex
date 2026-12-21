@@ -240,24 +240,24 @@ func _settle():
 	if mode==FOUND:
 		if by_river():
 			a.port.deliver(a,b)
-			a.port.last="Fundación de "+NAMES[dest]+" por río"
-			realms.record(a.family.clock,NAMES[origin]+" · "+a.port.last)
+			a.port.last="Fundación de "+Realms.place_name(dest)+" por río"
+			realms.record(a.family.clock,Realms.place_name(origin)+" · "+a.port.last)
 		b.founded=a.tick
 		b.seeds=Town.SEED_BAGS
 		b.grain=KIT[0].y-b.seeds
 		b.huts[0].delivered=Vector2i(KIT[1].y,KIT[2].y)
 		settlers+=party.size()
 		next_found=a.tick+12*YEAR
-		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,NAMES[dest]])
+		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,Realms.place_name(dest)])
 	else:
 		if by_river():
 			a.port.deliver(a,b,false)
-			a.port.last="Nuevos vecinos en "+NAMES[dest]
-			realms.record(a.family.clock,"Mudanza fluvial a "+NAMES[dest])
+			a.port.last="Nuevos vecinos en "+Realms.place_name(dest)
+			realms.record(a.family.clock,"Mudanza fluvial a "+Realms.place_name(dest))
 		realms.contact(origin,dest,a.family.clock,false)
 		migrants+=party.size()
 		var who:=a.people[party[0]].first_name+" se muda" if party.size()==1 else "%d se mudan"%party.size()
-		note("%s de %s a %s"%[who,NAMES[origin],NAMES[dest]])
+		note("%s de %s a %s"%[who,Realms.place_name(origin),Realms.place_name(dest)])
 	next_move=a.tick+3*YEAR
 	for id in party:
 		var p:=a.people[id]
@@ -278,21 +278,40 @@ func _settle():
 		var heirs:=a.trades._heirs(a,a.people[h.owner])
 		h.owner=a.trades._successor(a,heirs,i,-1)
 		if h.owner<0: a.trades.grant(a,i)
-	a.family.record(a,"%d salieron hacia %s"%[party.size(),NAMES[dest]])
-	b.family.record(b,"%d llegaron de %s"%[party.size(),NAMES[origin]])
+	a.family.record(a,"%d salieron hacia %s"%[party.size(),Realms.place_name(dest)])
+	b.family.record(b,"%d llegaron de %s"%[party.size(),Realms.place_name(origin)])
 	_finish()
 	a.family.house(a)
 	if b.completed>=2: b.family.house(b)
 
-func _launch(site:Town.Site):
-	var t:=towns[origin]
+func automatic_count() -> int:
+	var n:=0
+	for t in towns:
+		if not t.pioneer: n+=1
+	return n
+
+func _settlement(t:Town,site:Town.Site) -> Town:
 	var b:=Town.new(t.eco,site)
 	register(b)
-	dest=b.number
 	b.tick=t.tick
 	b.family.clock=t.family.clock
 	b.family.rng.seed=t.eco.map.world_seed+86491+b.number*317
 	b.rng.seed=t.eco.map.world_seed+1729+b.number*713
+	return b
+
+func found_here(site:Town.Site) -> Town:
+	var b:=_settlement(towns[0],site)
+	b.pioneer=true
+	b.founded=b.tick
+	b.specialty=Town.GRAIN
+	for older in b.number: _connect(older,b.number)
+	protect_roads()
+	return b
+
+func _launch(site:Town.Site):
+	var t:=towns[origin]
+	var b:=_settlement(t,site)
+	dest=b.number
 	# The first valley supplies grain. A new orchard and a timber or stone
 	# producer complement it, depending on the third site's local resources.
 	towns[0].specialty=Town.GRAIN
@@ -310,7 +329,7 @@ func _launch(site:Town.Site):
 		p.load_count=KIT[i].y
 		_add(t,p.cargo,-p.load_count)
 	charter.begin(-1)
-	note(("Expedición fluvial" if by_river() else "Expedición")+" de %s hacia %s"%[NAMES[origin],NAMES[dest]])
+	note(("Expedición fluvial" if by_river() else "Expedición")+" de %s hacia %s"%[Realms.place_name(origin),Realms.place_name(dest)])
 	_dispatch()
 
 func _reinforce() -> bool:
@@ -512,14 +531,14 @@ func _exchange():
 		return
 	if by_river():
 		a.port.deliver(a,b)
-		realms.record(a.family.clock,"Trueque fluvial · %s y %s"%[NAMES[origin],NAMES[dest]])
+		realms.record(a.family.clock,"Trueque fluvial · %s y %s"%[Realms.place_name(origin),Realms.place_name(dest)])
 	p.cargo=Town.EMPTY
 	p.load_count=0
 	p.trips+=1
 	a.trades.learn(a,p,Town.Trades.HAUL,6)
 	swaps+=1
 	realms.contact(origin,dest,a.family.clock,true)
-	note("%s ↔ %s · %d %s por %d %s"%[NAMES[origin],NAMES[dest],give.y,Town.GOODS[give.x],take.y,Town.GOODS[take.x]])
+	note("%s ↔ %s · %d %s por %d %s"%[Realms.place_name(origin),Realms.place_name(dest),give.y,Town.GOODS[give.x],take.y,Town.GOODS[take.x]])
 	_finish()
 
 func _progress():
@@ -597,14 +616,14 @@ func _decide(t:Town):
 		return
 	if t.tick<next_decision: return
 	next_decision=t.tick+60
-	if towns.size()<LIMIT and t.tick>=next_found:
+	if t.tick>=next_found and automatic_count()<LIMIT:
 		for a in towns:
 			if not _ready_to_found(a): continue
 			var group:=_pioneers(a)
 			if group.is_empty(): continue
 			var water:=a.port.ready() and a.port.reach.y-a.port.reach.x>=FOUND_REACH
 			if water: water=a.port.reserve(a,a.port.COLONY,group)
-			if not water and towns.size()>=3: continue
+			if not water and automatic_count()>=3: continue
 			_plan(FOUND,a.number,-1,group)
 			next_found=t.tick+YEAR
 			return

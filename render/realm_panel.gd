@@ -9,6 +9,7 @@ const SIGILS:=[
 const CLOTH:=[Color("924427"),Color("246459"),Color("824151"),Color("6b4d8a")]
 const PAGE:=5
 var offset:=0
+var relations_page:=0
 var military:=false
 var technology:=false
 var culture:=false
@@ -72,6 +73,9 @@ func click(g,pos:Vector2):
 				g.queue_redraw()
 			"follow": game.follow_party()
 			"close","visit": game._camp_focus()
+			"relations":
+				relations_page=(relations_page+1)%ceili((r.seats.size()-1)/3.)
+				g.queue_redraw()
 			"older": scroll(g,1)
 			"newer": scroll(g,-1)
 			"territory":
@@ -96,14 +100,14 @@ func click(g,pos:Vector2):
 
 func _flag(g,pos:Vector2,id:int):
 	g.draw_rect(Rect2(pos+Vector2(-1,-1),Vector2(22,24)),g.INK)
-	g.draw_rect(Rect2(pos,Vector2(20,22)),CLOTH[id])
-	g.draw_rect(Rect2(pos,Vector2(20,2)),Realms.COLORS[id])
+	g.draw_rect(Rect2(pos,Vector2(20,22)),CLOTH[id%CLOTH.size()])
+	g.draw_rect(Rect2(pos,Vector2(20,2)),Realms.tint(id))
 	for y in 7:
 		for x in 7:
-			if SIGILS[id][y]&(64>>x):
-				g.draw_rect(Rect2(pos+Vector2(3+x*2,4+y*2),Vector2(2,2)),Realms.COLORS[id])
+			if SIGILS[id%SIGILS.size()][y]&(64>>x):
+				g.draw_rect(Rect2(pos+Vector2(3+x*2,4+y*2),Vector2(2,2)),Realms.tint(id))
 	for x in 10:
-		g.draw_rect(Rect2(pos+Vector2(x*2,21),Vector2(2,mini(x,9-x)+1)),CLOTH[id])
+		g.draw_rect(Rect2(pos+Vector2(x*2,21),Vector2(2,mini(x,9-x)+1)),CLOTH[id%CLOTH.size()])
 
 func map(g):
 	if culture or districts: return
@@ -138,18 +142,23 @@ func draw(g):
 	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
 	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
 	_button(g,"close",Rect2(o+Vector2(221,6),Vector2(16,22)),"×")
-	var spacing:=56 if r.seats.size()>3 else 75
-	for j in r.seats.size():
-		_button(g,j,Rect2(o+Vector2(10+j*spacing,35),Vector2(spacing-2,22)),Realms.NAMES[j],i==j)
+	var count:=r.seats.size()
+	var start:=clampi(i-1,0,count-3) if count>4 else 0
+	var spacing:=58 if count>4 else (56 if count==4 else 75)
+	var left:=35 if count>4 else 10
+	if start>0: _button(g,start-1,Rect2(o+Vector2(10,35),Vector2(23,22)),"‹")
+	if count>4 and start+3<count: _button(g,start+3,Rect2(o+Vector2(209,35),Vector2(23,22)),"›")
+	for j in range(start,start+3 if count>4 else count):
+		_button(g,j,Rect2(o+Vector2(left+(j-start)*spacing,35),Vector2(spacing-2,22)),Realms.place_name(j),i==j)
 	if i>=r.seats.size():
 		g._text(o+Vector2(10,90),"Los colonos siguen en camino.")
 		return
 	var s:Dictionary=r.seats[i]
 	var cap:int=s.capital
-	var color:Color=Realms.COLORS[cap]
+	var color:Color=Realms.tint(cap)
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
-	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.PEOPLES[i],g.town.living.size()],g.DIM,11)
+	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.demonym(i),g.town.living.size()],g.DIM,11)
 	if milling:
 		_milling(g,o)
 		return
@@ -178,16 +187,21 @@ func draw(g):
 	else: g._text(o+Vector2(10,128),"Sin residentes adultos",g.DIM)
 	if cap!=i and r.seats[cap].leader>=0:
 		var ruler:Town.Person=g.town.people[r.seats[cap].leader]
-		_button(g,"monarch",Rect2(o+Vector2(10,150),Vector2(222,21)),"Corona · "+ruler.first_name+" en "+Realms.NAMES[cap]+"   ›")
+		_button(g,"monarch",Rect2(o+Vector2(10,150),Vector2(222,21)),"Corona · "+ruler.first_name+" en "+Realms.place_name(cap)+"   ›")
 	else:
 		g._text(o+Vector2(10,165),"Sucesión familiar o elección" if r.crown(i) else "Elecciones cada 8 años",g.DIM,11)
 	g._text(o+Vector2(10,190),"Diplomacia",g.GOLD,13)
 	g._text(o+Vector2(169,190),"Reputación",g.DIM,10)
 	var y:=204 if r.seats.size()>3 else 209
-	for j in r.seats.size():
-		if j==i: continue
+	var other:=range(count)
+	other.erase(i)
+	if count>4:
+		var total:=ceili(other.size()/3.)
+		relations_page=clampi(relations_page,0,total-1)
+		_button(g,"relations",Rect2(o+Vector2(102,174),Vector2(54,21)),"%d/%d  ›"%[relations_page+1,total])
+	for j in other.slice(relations_page*3,relations_page*3+3):
 		var link:Dictionary=r.ties[r.pair(i,j)]
-		g._text(o+Vector2(10,y),Realms.NAMES[j],Realms.COLORS[j],11)
+		g._text(o+Vector2(10,y),Realms.place_name(j),Realms.tint(j),11)
 		var status: String="Mismo reino" if r.seats[j].capital==cap else r.tier(link.score)
 		g._text(o+Vector2(78,y),status,g.TEXT,11)
 		g._text(o+Vector2(199,y),"%+d"%link.score,g.LEAF if link.score>=0 else Color("ff9278"),10)
@@ -416,10 +430,10 @@ func _army(g,o:Vector2,i:int):
 		var p:Town.Person=t.people[net.party[0]]
 		var a:int=net.origin
 		var b:int=net.dest
-		g._text(o+Vector2(10,216),"%s  →  %s"%[Realms.NAMES[a],Realms.NAMES[b]],g.TEXT,12)
+		g._text(o+Vector2(10,216),"%s  →  %s"%[Realms.place_name(a),Realms.place_name(b)],g.TEXT,12)
 		var force:="%d en marcha   ·   %d defensores"%[net.party.size(),war.defenders.size()]
 		if net.leg==net.GATHER: force="%d convocados en "%net.party.size()+("el patio" if net.towns[a].wards.yard!=Town.Site.NONE else "la plaza")
-		elif net.leg==net.BACK: force="%d regresan a %s"%[net.party.size(),Realms.NAMES[a]]
+		elif net.leg==net.BACK: force="%d regresan a %s"%[net.party.size(),Realms.place_name(a)]
 		g._text(o+Vector2(10,234),force,g.DIM,11)
 		var progress:=0.
 		if war.battle_at>=0: progress=float(t.tick-war.battle_at)/war.BATTLE
