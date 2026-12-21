@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 | lado 192 | % regiones [45.5, 26.9, 18.4, 9.2] | % plano 36.2 | solar 46x46 | meseta 203 | árboles 4328 antes 6254 reducción 30.8 % | ríos 1 lagos 1 saltos 1 | % orillas accesibles 43.9 | % proyección copas 46.5 | casas 2
+Semilla 31416 | lado 192 | % regiones [45.6, 22.4, 20.8, 11.2] | % plano 35.8 | solar 39x39 | meseta 235 | árboles 4357 antes 6020 reducción 27.6 % | ríos 1 lagos 1 saltos 2 | % orillas accesibles 37.0 | % proyección copas 47.1 | casas 2
+Semilla 414 | lado 192 | % regiones [45.5, 26.8, 18.4, 9.2] | % plano 38.2 | solar 46x46 | meseta 356 | árboles 4351 antes 6010 reducción 27.6 % | ríos 1 lagos 1 saltos 2 | % orillas accesibles 30.9 | % proyección copas 49.1 | casas 2
+Semilla 8765 | lado 192 | % regiones [46.8, 22.2, 19.7, 11.3] | % plano 35.9 | solar 39x39 | meseta 227 | árboles 4324 antes 6178 reducción 30.0 % | ríos 1 lagos 1 saltos 1 | % orillas accesibles 43.6 | % proyección copas 46.3 | casas 2
+Semilla 42 | lado 192 | % regiones [45.6, 22.4, 20.8, 11.1] | % plano 34.2 | solar 40x40 | meseta 242 | árboles 4225 antes 6199 reducción 31.8 % | ríos 1 lagos 1 saltos 1 | % orillas accesibles 57.4 | % proyección copas 47.5 | casas 2
+Semilla 1729 | lado 144 | % regiones [45.9, 26.5, 18.1, 9.5] | % plano 22.2 | solar 24x24 | meseta 28 | árboles 696 antes 0 reducción 0.0 % | ríos 3 lagos 3 saltos 3 | % orillas accesibles 55.4 | % proyección copas 24.3 | casas 2
+Semilla 73 | lado 240 | % regiones [35.2, 23.3, 18.2, 23.3] | % plano 28.5 | solar 45x45 | meseta 713 | árboles 8533 antes 0 reducción 0.0 % | ríos 2 lagos 2 saltos 3 | % orillas accesibles 21.2 | % proyección copas 51.4 | casas 2
+Semilla 912 | lado 144 | % regiones [100.0, 0.0, 0.0, 0.0] | % plano 84.0 | solar 39x39 | meseta 0 | árboles 2318 antes 0 reducción 0.0 % | ríos 1 lagos 0 saltos 0 | % orillas accesibles 69.2 | % proyección copas 42.9 | casas 2
+GEOGRAFÍA | errores 0

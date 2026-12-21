@@ -1,0 +1,45 @@
+
+ seed    fps p95_ms p99_ms over_16_67 video_mib generation_ms
+ ----    --- ------ ------ ---------- --------- -------------
+31415 657.23   2.27   2.93          0     76.85          1474
+
+
+Property        Average Maximum
+--------        ------- -------
+process_cpu_pct   12.14   22.54
+working_set_mib  678.94  725.50
+gpu_c             58.19   63.00
+gpu_pct           73.57   94.00
+total_gpu_mib    510.05  647.00
+zone_tz01_c       67.24   75.10
+
+
+ seed    fps p95_ms p99_ms over_16_67 video_mib generation_ms
+ ----    --- ------ ------ ---------- --------- -------------
+31416 682.77   2.06   2.56          0     77.06          1390
+
+
+Property        Average Maximum
+--------        ------- -------
+process_cpu_pct    9.94   11.80
+working_set_mib  521.73  541.90
+gpu_c             62.86   66.00
+gpu_pct           80.19   94.00
+total_gpu_mib    463.43  494.00
+zone_tz01_c       75.72   76.10
+
+
+seed    fps p95_ms p99_ms over_16_67 video_mib generation_ms
+----    --- ------ ------ ---------- --------- -------------
+ 414 620.03   2.49   3.33          0     94.87          2211
+
+
+Property        Average Maximum
+--------        ------- -------
+process_cpu_pct   10.57   13.10
+working_set_mib  537.70  578.40
+gpu_c             64.32   67.00
+gpu_pct           76.00   94.00
+total_gpu_mib    450.55  521.00
+zone_tz01_c       79.10   82.10
+

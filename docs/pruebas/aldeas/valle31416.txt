@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+31416 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 5, 4, 11, 11, (25, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[13, 6, 6, 16, 11, (13, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 7, 6, 39, 11, (18, 11)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 paso 14193 Expedición de Ámbar hacia Sauceda
+31416 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[18, 8, 8, 23, 10, (16, 9)], [0, 0, 0, 0, 0, (0, 0)]] trueques 0 colonos 0 mudanzas 0 estado 1/1
+31416 paso 14791 Lía y su grupo fundaron Sauceda
+31416 paso 17656 Iria se muda de Ámbar a Sauceda
+31416 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[11, 8, 8, 31, 0, (27, 12)], [5, 3, 1, 9, 9, (0, 0)]] trueques 0 colonos 4 mudanzas 1 estado 3/0
+31416 paso 19035 Ámbar ↔ Sauceda · 4 madera por 4 fruta
+31416 paso 19555 Dani se muda de Ámbar a Sauceda
+31416 paso 20904 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31416 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 8, 8, 32, 4, (28, 10)], [6, 5, 2, 17, 14, (25, 4)]] trueques 2 colonos 4 mudanzas 2 estado 3/2
+31416 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[20, 8, 9, 28, 0, (22, 11)], [14, 7, 6, 23, 7, (20, 10)]] trueques 5 colonos 4 mudanzas 2 estado 3/1
+31416 paso 28309 Axel se muda de Ámbar a Sauceda
+31416 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 35, 0, (22, 11)], [18, 7, 7, 5, 10, (23, 9)]] trueques 7 colonos 4 mudanzas 3 estado 3/0
+31416 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 33, 0, (23, 11)], [21, 8, 8, 21, 8, (18, 9)]] trueques 10 colonos 4 mudanzas 3 estado 1/0
+31416 paso 33111 Sol se muda de Ámbar a Sauceda
+31416 paso 35964 Julia se muda de Ámbar a Sauceda
+31416 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 21, 0, (23, 11)], [24, 8, 9, 23, 8, (20, 10)]] trueques 11 colonos 4 mudanzas 5 estado 0/0
+31416 paso 36282 Expedición de Sauceda hacia Olmeda
+31416 paso 36711 Pablo y su grupo fundaron Olmeda
+31416 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 21, 4, (23, 11)], [23, 8, 9, 14, 9, (21, 10)], [6, 3, 1, 9, 10, (0, 0)]] trueques 13 colonos 10 mudanzas 5 estado 3/0
+31416 paso 43200 Nina se muda de Ámbar a Olmeda
+31416 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[21, 8, 9, 24, 0, (23, 11)], [22, 8, 9, 2, 8, (23, 13)], [9, 5, 2, 10, 0, (19, 16)]] trueques 15 colonos 10 mudanzas 6 estado 0/0
+31416 paso 44942 Joel se muda de Sauceda a Ámbar
+31416 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 26, 0, (23, 11)], [24, 8, 9, 0, 1, (23, 11)], [9, 5, 4, 22, 0, (23, 15)]] trueques 17 colonos 10 mudanzas 7 estado 3/1
+31416 pico (µs) 62491 en 28699 intercambios 17 entregas [0, 58, 12, 0, 56] visitas [45, 1, 6]
+COMUNIDADES | errores 0

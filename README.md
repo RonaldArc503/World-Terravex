@@ -1,0 +1,130 @@
+# Cuenca del Ámbar
+
+Simulador de aldeas agrícolas con migraciones, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
+
+![Tres aldeas y un comerciante en camino](docs/pruebas/aldeas/rutas.png)
+
+## Visitar las aldeas y seguir un trueque
+
+Abre **[CuencaDelAmbar.exe](build/CuencaDelAmbar.exe)**. Pulsa **V** para ver las aldeas, las reservas de cada comunidad y las rutas. Pulsa **1–3** o elige una aldea con el ratón para visitarla. **Y** sigue al viajero activo y **M** abre el atlas. **B** vuelve a la aldea seleccionada.
+
+Con **F8** puedes guardar el mundo actual y crear una copia jugable del ejemplo de tres aldeas. Empieza en pausa en el año 113, con 55 habitantes. Pulsa **Y** y después **Espacio** para acompañar a Joel. **F9** permite volver al mundo anterior. Cada uso de **F8** crea una partida nueva.
+
+En un valle regional normal, las familias salen cuando hay suficiente población, provisiones y tierras conectadas. Las nuevas aldeas levantan sus edificios, producen, consumen y negocian con las demás. El límite actual es de tres aldeas de hasta 24 habitantes cada una.
+
+[Reglas, capturas y pruebas en cinco semillas](docs/ALDEAS.md) · [Expedición](docs/pruebas/aldeas/fundacion.png) · [Mercader](docs/pruebas/aldeas/mercader.png) · [Olmeda](docs/pruebas/aldeas/olmeda.png)
+
+## Observar los oficios y la herencia
+
+Abre **[CuencaDelAmbar.exe](build/CuencaDelAmbar.exe)** y pulsa **O**. El panel de oficios muestra agricultura, construcción, tala, minería, recolección y transporte. Haz clic en un habitante para ver sus conocimientos, herramientas y propiedades. Con **Esc** vuelves al resumen. Las marcas **R** y **V** abren los refugios y las viviendas en propiedad. En la ficha de un edificio, pulsa el nombre del titular para seguirlo.
+
+Cada trabajo terminado aporta experiencia. Los adultos pueden enseñar su especialidad a sus hijos de 8 a 17 años cuando coinciden junto a la vivienda. A los 18 pueden trabajar con la preparación adquirida. Los bienes personales pasan a los familiares al fallecer el titular. Una misma persona puede vivir en un edificio y ser titular de otro.
+
+Los guardados regionales anteriores siguen funcionando. Quienes ya vivían en la aldea conservan su edad, familia, inventarios comunes y tareas. La experiencia profesional se registra desde la actualización.
+
+[Reglas y pruebas](docs/OFICIOS.md) · [Clase en familia](docs/pruebas/oficios/clase.png) · [Maestría](docs/pruebas/oficios/maestro.png) · [Herencia](docs/pruebas/oficios/herencia.png) · [Titular de un inmueble](docs/pruebas/oficios/propiedad.png)
+
+## Seguir a una familia
+
+Los seis fundadores forman parejas y, una vez construida la casa comunal, pueden tener hijos si hay plazas y comida libre. La aldea abre más campos y construye viviendas familiares a medida que aumenta la población. Cada año dura 36 segundos de simulación. A ×4 transcurren nueve segundos reales por año.
+
+Pulsa **L** para abrir Familias. Selecciona una persona y haz clic en sus padres, pareja, hijos o vivienda. Usa **Re Pág / Av Pág** para cambiar de página y **1–6** para seguir a un habitante de la página actual. Con **U** puedes recorrer las viviendas familiares. Pulsa **B** para volver a la vista general. Si tienes un guardado regional de la fase agrícola, puedes seguir en tu aldea.
+
+[Cómo se forman los hogares y pruebas de 300 años](docs/FAMILIAS.md) · [Nacimiento](docs/pruebas/familias/bebe.png) · [Infancia](docs/pruebas/familias/infancia.png) · [Familia de Vega](docs/pruebas/familias/familia.png) · [Vivienda](docs/pruebas/familias/vivienda.png)
+
+## Ver crecer la aldea
+
+Después de terminar los dos refugios, los seis habitantes buscan una llanura fértil, preparan el suelo y cultivan trigo y cebada. Construyen el granero para guardar la cosecha, un almacén para la madera y la piedra y una casa comunal con tres plazas de descanso. La expansión depende del terreno, las entregas y el consumo.
+
+- Pulsa **G** dos veces desde ×1 para observar la simulación a ×4. Con la semilla inicial 31415 y los ajustes predeterminados, la primera entrega de grano tarda unos 43 segundos a esa velocidad y el primer nacimiento llega hacia el minuto y 47 segundos.
+- **B** encuadra la aldea y **J** recorre los campos. También puedes hacer clic en el terreno o en las filas del panel lateral para consultar las existencias, la fertilidad y el avance del trabajo.
+- **M** y luego **5** muestra el suelo alrededor de los cultivos. Los campos maduros aparecen en dorado. Pasa el cursor por una parcela para leer su estado.
+
+Los valles regionales ya guardados adoptan esta fase al continuar. Para cultivar si vienes de un valle clásico sin atlas, usa **F9 → Nueva partida**. Tu mundo anterior sigue disponible.
+
+[Cómo crece la aldea y pruebas](docs/AGRICULTURA.md) · [Siega](docs/pruebas/agricultura/siega.png) · [Granero](docs/pruebas/agricultura/granero.png) · [Almacén](docs/pruebas/agricultura/almacen.png) · [Casa comunal](docs/pruebas/agricultura/casa.png)
+
+## Crear y explorar el nuevo terreno
+
+Abre **F9 → Nueva partida**. Puedes ajustar el tamaño, la semilla, los ríos y lagos, la población de animales, la distribución del relieve, los bosques, los recursos y la fertilidad. El menú muestra la distribución estimada al cambiar los pesos o la semilla. Las partidas antiguas conservan su geografía y su fauna original.
+
+Pulsa **M** para abrir el atlas en los mundos nuevos. Elige una capa con la rueda o **1–8**, pasa el cursor por el mapa y haz clic para llevar la cámara a ese lugar. **Esc** vuelve a la partida.
+
+[Llanura del oeste](docs/pruebas/geografia/31415-valle.png) · [Configuración](docs/pruebas/geografia/nueva.png) · [Atlas](docs/pruebas/geografia/atlas-2.png) · [Pradera](docs/pruebas/geografia/31415-pradera.png) · [Lago](docs/pruebas/geografia/31415-lago.png) · [Generación y pruebas](docs/GEOGRAFIA.md)
+
+## Observar a los primeros habitantes
+
+Abre **`build/CuencaDelAmbar.exe`**. La primera vez, el grupo empieza desde cero. Al abrir el juego de nuevo se reanuda el último guardado disponible. Seis adultos buscan comida y agua, descansan, transportan materiales y levantan dos refugios. No hace falta asignarles tareas. El panel de la derecha muestra qué hace cada individuo y el avance de cada obra.
+
+Pulsa **B** para centrar el campamento. Selecciona un nombre o usa **1–6** para seguir a alguien. Verás su ruta, su carga y sus niveles de hambre, sed y energía. Haz clic sobre una obra para consultar las entregas y el material pendiente. Pulsa **G** para acelerar la simulación y **Espacio** para detenerla.
+
+[Terreno inicial](docs/pruebas/aldea/inicio.png) · [Transporte](docs/pruebas/aldea/transporte.png) · [Armazón](docs/pruebas/aldea/estructura.png) · [Techo](docs/pruebas/aldea/tejado.png) · [Refugio](docs/pruebas/aldea/refugio.png) · [Informe de pruebas](docs/ASENTAMIENTO.md)
+
+## Guardar y continuar
+
+**F5** guarda el mundo en juego. **F9** abre el menú de partidas y suspende la simulación. Selecciona un mundo y pulsa **Cargar** junto al punto manual o automático. Al volver al mismo mundo desde un punto anterior, confirma el cambio. El tiempo con el juego cerrado no se simula.
+
+Cada mundo mantiene un guardado manual, uno automático y un respaldo anterior por tipo. El guardado automático se realiza cada 60 segundos de juego activo, al cambiar de mundo y al cerrar normalmente la ventana. **Guardar copia** crea una partida independiente a partir del momento actual y la deja activa. **Nueva partida** permite elegir nombre y semilla.
+
+[Menú de partidas](docs/pruebas/guardado/mundos.png) · [Ubicación de los archivos, recuperación y pruebas](docs/PARTIDAS.md)
+
+## Probar el ecosistema
+
+Pulsa **F2** para ver el valle y la bolsa. Selecciona un manzano con fruta roja y pulsa **F** para recogerla. Cada manzana recogida da una semilla. También tienes seis semillas al empezar. Con **P**, elige suelo libre y húmedo y haz clic cuando el círculo sea verde. Sigue el progreso del árbol en la ficha inferior. Con **G** puedes acelerar la simulación hasta ×4. Los animales pueden reservar y comer fruta antes de que la recojas.
+
+Al seleccionar un árbol joven o adulto, **X** lo tala y añade madera a la bolsa. En una roca suelta, **X** extrae piedra. También puedes pulsar los botones de la ficha. Elige un animal con **Tab** para observar su recorrido y sus necesidades.
+
+[Siembra](docs/pruebas/eco/semilla.png) · [Crecimiento](docs/pruebas/eco/joven.png) · [Fructificación](docs/pruebas/eco/adulto.png) · [Seguimiento](docs/pruebas/eco/ruta.png)
+
+## Abrir
+
+Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5. La escena inicial se genera al ejecutar. El editor en reposo muestra el nodo raíz vacío. La ventana predeterminada mide 1536 × 864 y la resolución artística es 768 × 432 a 16:9. Otras proporciones amplían el área visible.
+
+| Control | Acción |
+|---|---|
+| WASD o arrastrar con botón central | Mover la cámara |
+| Q / E o arrastrar con botón derecho | Girar |
+| Rueda | Acercar y alejar |
+| Clic izquierdo en animal o Tab | Seguir un animal o recorrerlos |
+| M | Consultar las ocho capas del atlas en mundos nuevos |
+| V | Abrir Aldeas y rutas. En esta vista, usar 1–3 para visitar una aldea |
+| Y | Seguir a la persona que encabeza un viaje entre aldeas |
+| F8 | Guardar la partida y crear una copia independiente del valle con tres aldeas |
+| B / F4 | Encuadrar la aldea / alternar el panel de habitantes |
+| J o clic en un cultivo | Recorrer las parcelas y consultar suelo, trabajo y cosecha |
+| O | Ver los oficios, la experiencia, los bienes y las herencias |
+| L | Abrir Familias o volver al panel de recursos |
+| Re Pág / Av Pág | Cambiar de página de habitantes |
+| U | Recorrer las viviendas familiares |
+| 1–6 o clic en un habitante o en su nombre | Seguir a la persona de la página actual e inspeccionar sus necesidades |
+| Clic en un edificio | Ver etapa de la obra, entregas o existencias |
+| F2 | Mostrar u ocultar el resumen del ecosistema |
+| Clic en árbol o roca | Inspeccionar y mostrar acciones |
+| F / X | Recoger fruta / talar o extraer piedra |
+| P y clic | Sembrar un manzano. Esc cancela la siembra. |
+| G | Cambiar la velocidad del ecosistema entre ×1, ×2 y ×4 |
+| Esc / H | Soltar seguimiento / regresar a la vista de inicio |
+| T | Ocultar árboles cercanos al centro de la vista |
+| N / C | Alternar día y noche / activar o detener el ciclo solar de unos 80 segundos |
+| Espacio | Pausar la simulación, el ciclo solar y las animaciones ambientales. |
+| F5 / F9 | Guardar ahora / abrir o cerrar Partidas. Esc vuelve al nivel anterior del menú. |
+| R | Guardar el mundo actual y crear una partida independiente con la semilla siguiente. |
+| F1 / F3 / F11 | Ayuda / rendimiento / pantalla completa |
+
+Para iniciar una partida independiente con opciones explícitas desde PowerShell, ejecuta `.\build\CuencaDelAmbar.exe -- --seed=31416 --count=60 --zoom=49 --yaw=1.3`. El ángulo se expresa en radianes. Puedes agregar `--night` para arrancar de noche y `--eco` para abrir el panel del ecosistema. El parámetro `--wild` permite observar la cuenca sin el grupo humano. `--count` modifica únicamente la fauna.
+
+[Panorámica](docs/panorama.png) · [Vista nocturna](docs/noche.png) · [Plan de desarrollo](docs/ARQUITECTURA.md) · [Pruebas del ecosistema](docs/ECOSISTEMA.md) · [Pruebas de la primera versión](docs/RENDIMIENTO.md)
+
+## Alcance
+
+El terreno es una malla 3D continua. Riberas, lecho y superficie comparten perfiles de agua descendentes con anchura y profundidad variables. Las cascadas aparecen en los desniveles de los tramos altos. Los lagos se conectan al cauce. La erosión y la generación de redes completas de afluentes quedan para otra fase. El shader aproxima destellos, profundidad y espuma, sin reflejo especular de objetos individuales.
+
+Coníferas, frondosas, arbustos, flores y animales usan imágenes procedurales orientadas a cámara. Hay siete paletas con dos variantes de árbol por paleta. Las agrupaciones por zona permiten descarte gráfico. Los sectores se crean al inicio y permanecen en memoria. El terreno usa sombreado de contacto bajo las copas, oclusión ambiental y luz direccional con sombras.
+
+Los zorros cazan conejos y los lobos persiguen varias especies. Los ciervos, conejos, jabalíes y cabras monteses buscan alimento y pueden huir. El panel F2 muestra población viva y capturas. Las rutas locales evitan troncos, rocas, agua y pendientes pronunciadas. Pueden compartir paso con otros animales y atravesar hierba y arbustos decorativos. La altura se consulta sobre la función del terreno, con pequeñas diferencias posibles frente a los triángulos visibles. Los árboles se reproducen por semillas y los humanos forman familias. En la fauna se simula la llegada de nuevos animales. Las estaciones quedan para una fase posterior.
+
+## Producción artística
+
+El arte y los efectos se generan localmente. Para las luces nocturnas se consultó como referencia el concepto de [luciérnagas de pixelfx](https://github.com/patch-gg/pixelfx/blob/main/src/fx/weather/fireflies.js), que a su vez reconoce a Sprite Fusion. El shader de Godot es propio. El proyecto no necesita JavaScript, complementos ni archivos de Blender. Blender 5.3 queda disponible para modelar arquitectura modular y accesorios cuando llegue esa fase.
+
+Motor [Godot Engine](https://godotengine.org/license/).

@@ -1,0 +1,25 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+42 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 7, 9, (3, 10)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 6, 5, 10, 9, (21, 9)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[12, 6, 5, 27, 9, (22, 14)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 7, 7, 28, 9, (10, 8)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+42 paso 14664 Expedición de Ámbar hacia Sauceda
+42 paso 15117 Aroa y su grupo fundaron Sauceda
+42 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[13, 8, 7, 31, 0, (22, 13)], [6, 3, 1, 0, 9, (0, 0)]] trueques 0 colonos 6 mudanzas 0 estado 3/1
+42 paso 18767 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+42 paso 20031 Ámbar ↔ Sauceda · 4 madera por 4 fruta
+42 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[11, 8, 7, 34, 0, (25, 11)], [7, 5, 4, 13, 11, (21, 5)]] trueques 3 colonos 6 mudanzas 0 estado 3/2
+42 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[19, 8, 8, 29, 0, (25, 11)], [16, 7, 7, 9, 5, (24, 11)]] trueques 7 colonos 6 mudanzas 0 estado 3/1
+42 paso 26291 Axel se muda de Ámbar a Sauceda
+42 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 20, 0, (21, 12)], [20, 8, 8, 22, 11, (21, 11)]] trueques 9 colonos 6 mudanzas 1 estado 2/1
+42 paso 28822 Leo se muda de Ámbar a Sauceda
+42 paso 30443 Ema se muda de Ámbar a Sauceda
+42 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[20, 8, 9, 28, 0, (21, 12)], [24, 8, 9, 13, 9, (25, 13)]] trueques 11 colonos 6 mudanzas 3 estado 0/0
+42 paso 33300 Clara se muda de Sauceda a Ámbar
+42 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 25, 0, (21, 12)], [24, 8, 9, 18, 10, (28, 10)]] trueques 11 colonos 6 mudanzas 4 estado 3/2
+42 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 25, 0, (21, 12)], [24, 8, 9, 13, 8, (22, 11)]] trueques 14 colonos 6 mudanzas 4 estado 3/2
+42 año 120 aldeas [pob., edificios, campos, grano, fruta, materiales] [[23, 8, 9, 37, 0, (21, 12)], [24, 8, 9, 1, 3, (27, 12)]] trueques 17 colonos 6 mudanzas 4 estado 0/0
+42 año 130 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 29, 0, (21, 12)], [23, 8, 9, 0, 0, (27, 12)]] trueques 17 colonos 6 mudanzas 4 estado 1/0
+42 pico (µs) 65606 en 35156 intercambios 17 entregas [0, 57, 8, 0, 59] visitas [44]
+COMUNIDADES | errores 0

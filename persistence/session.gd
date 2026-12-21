@@ -1,0 +1,193 @@
+extends RefCounted
+
+const States=preload("res://persistence/world_state.gd")
+const Store=preload("res://persistence/save_store.gd")
+const Browser=preload("res://render/save_menu.gd")
+const PERIOD:=60.
+var store:Store
+var menu:Browser
+var game:Node
+var active_id:String
+var title:String
+var auto_elapsed:=0.
+var enabled:=false
+var exit_failed:=false
+var skip_frame:=false
+
+func start(owner:Node,folder:String,resume:bool) -> bool:
+	game=owner
+	enabled=true
+	store=Store.new(folder if folder else Store.ROOT)
+	menu=Browser.new()
+	game.add_child(menu)
+	menu.command.connect(_command)
+	active_id=store.new_id()
+	title="Valle %d"%game.world_seed
+	if not resume: return false
+	var entries:=store.list_worlds()
+	if entries.is_empty(): return false
+	var world:Dictionary=entries[0]
+	if world.latest!="" and _restore(world.id,world.latest): return true
+	# Never put a new world into the directory of an unreadable one.
+	game.call_deferred("_show_load_error")
+	return false
+
+func _notice(msg:String):
+	if menu.visible: menu.report(msg)
+	else: game.guide.notify(msg)
+
+func _begin(kind:String,id:String,label:String) -> bool:
+	var stamp:=Time.get_unix_time_from_system()
+	var people:int=game.sim.routes.total()
+	var completed:=0
+	for t in game.sim.routes.towns: completed+=t.completed
+	var meta:={"id":id,"name":label,"kind":kind,"time":int(stamp*1000.),
+		"date":Time.get_datetime_string_from_system(false,true).left(16),
+		"seed":game.world_seed,"seconds":int(game.sim.tick/10),"count":game.population,
+		"people":people,"huts":completed}
+	var snapshot:={"world":States.capture(game.sim),"view":States.capture_view(game)}
+	if store.begin(meta,snapshot): return true
+	_notice(store.last_error)
+	return false
+
+func flush(announce:=false) -> bool:
+	if not store.pending: return true
+	if not store.finish():
+		_notice(store.last_error)
+		return false
+	exit_failed=false
+	if announce:
+		_notice(("Guardado manual" if store.job_meta.kind=="manual" else "Autoguardado")+" · "+store.job_meta.name)
+	return true
+
+func update(delta:float):
+	if store.ready(): flush(true)
+	if menu.visible or game.paused: return
+	auto_elapsed+=delta
+	if auto_elapsed>=PERIOD and not store.pending:
+		auto_elapsed=0.
+		_begin("auto",active_id,title)
+
+func manual():
+	if not flush(): return
+	if _begin("manual",active_id,title):
+		if menu.visible:
+			if flush():
+				open_menu()
+				menu.report("Guardado manual · "+title)
+		else: _notice("Guardando…")
+
+func checkpoint() -> bool:
+	if not flush(): return false
+	if not _begin("auto",active_id,title) or not flush(): return false
+	auto_elapsed=0.
+	return true
+
+func close_request():
+	if exit_failed or checkpoint():
+		game.get_tree().quit()
+	else:
+		exit_failed=true
+		_notice("Error al guardar. Cierra otra vez para salir sin guardar.")
+
+func open_menu():
+	if not flush(): return
+	var entries:=store.list_worlds()
+	if not entries.any(func(row):return row.id==active_id):
+		entries.push_front({"id":active_id,"name":title,"manual":{},"auto":{},"latest":"","time":0})
+	menu.open(entries,active_id,title,game.world_seed,game.options)
+
+func _command(action:String,a:String,b:String):
+	match action:
+		"manual": manual()
+		"load": load_slot(a,b)
+		"new": new_world(a,int(b),menu.generation)
+		"copy": fork(a)
+
+func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
+	if not checkpoint(): return false
+	if not generation.is_empty():
+		game.options=generation.duplicate()
+		game.population=game.options.fauna
+		game.founders=true
+	game.world_seed=seed_value
+	active_id=store.new_id()
+	title=label
+	game.yaw=.37
+	game.zoom=23.
+	game.target_zoom=23.
+	game.hour=0.
+	game.visual_time=0.
+	game.paused=false
+	game.help=false
+	game.stats=false
+	game.cycling=false
+	game.guide.opened=false
+	game.guide.speed=1
+	game._generate()
+	game._sync_visuals(0.)
+	menu.hide()
+	skip_frame=true
+	# Make the new world discoverable before its first minute.
+	if checkpoint(): _notice("Nueva partida · "+title)
+	return true
+
+const DEMO:="res://examples/aldeas.sav"
+
+# Start from a real, unmodified valley. Never reuse the example's slot ID.
+func open_example() -> bool:
+	var item:=Store._read(DEMO,true)
+	if not item.has("snapshot"):
+		_notice("Ejemplo de aldeas no disponible")
+		return false
+	var candidate:=States.restore(item.snapshot.world)
+	if not candidate or not States.valid_view(item.snapshot.view,candidate):
+		_notice("No se pudo leer el valle de ejemplo")
+		return false
+	if not checkpoint(): return false
+	active_id=store.new_id()
+	title="Tres aldeas · Ejemplo"
+	game._generate(candidate,item.snapshot.view)
+	game.hint=0.
+	game._sync_visuals(0.)
+	skip_frame=true
+	if not checkpoint(): return false
+	_notice("Copia independiente   ·   Espacio para continuar")
+	return true
+
+func fork(label:String) -> bool:
+	if not checkpoint(): return false
+	var id:=store.new_id()
+	if not _begin("manual",id,label) or not flush(): return false
+	active_id=id
+	title=label
+	open_menu()
+	menu.report("Copia activa · "+title)
+	return true
+
+func load_slot(id:String,kind:String) -> bool:
+	if not flush(): return false
+	if id!=active_id and not checkpoint(): return false
+	return _restore(id,kind)
+
+func _restore(id:String,kind:String) -> bool:
+	for backup in [false,true]:
+		var item:=store.read(id,kind,true,backup)
+		if not item.has("snapshot"): break
+		var candidate:=States.restore(item.snapshot.world)
+		if candidate and (candidate.map.world_seed!=item.meta.seed or candidate.animals.size()!=item.meta.count): continue
+		if candidate and States.valid_view(item.snapshot.view,candidate):
+			active_id=id
+			title=item.meta.name
+			auto_elapsed=0.
+			exit_failed=false
+			menu.hide()
+			game._generate(candidate,item.snapshot.view)
+			game._sync_visuals(0.)
+			skip_frame=true
+			var source:="Respaldo recuperado" if item.meta.recovered else ("Manual" if kind=="manual" else "Automático")
+			_notice(source+" · "+title)
+			return true
+		if item.meta.recovered: break
+	_notice("No se pudo cargar esa partida ni su respaldo.")
+	return false

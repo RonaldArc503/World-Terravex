@@ -1,0 +1,113 @@
+extends RefCounted
+# Survey a bounded number of footprints per town tick. The best candidate and
+# scan cursor are saved, because occupants may move during a survey.
+const Eco=preload("res://simulation/ecosystem.gd")
+const Site=preload("res://world/settlement_site.gd")
+const NONE:=Site.NONE
+const FIELD:=4
+const SIZES:=[Vector2i(2,2),Vector2i(3,3),Vector2i(3,2),Vector2i(4,3),Vector2i(4,3),Vector2i(3,3)]
+var project:=-1
+var cursor:=0
+var best:=NONE
+var score:=-INF
+var radius:=13
+var retry:=0
+var reviewed:=0
+
+static func door(anchor:Vector2i,kind:int) -> Vector2i:
+	var size:Vector2i=SIZES[kind]
+	return anchor+Vector2i((size.x-1)/2,size.y)
+
+func _rating(town,origin:Vector2i) -> float:
+	var eco:Eco=town.eco
+	var nav:=eco.trails
+	var size:Vector2i=SIZES[project]
+	var gate:=door(origin,project)
+	var store:Vector2i=town.site.store
+	if not nav.walkable(gate) or nav.regions[nav.index(gate)]!=nav.regions[nav.index(store)]: return -INF
+	var rect:=Rect2i(origin,size)
+	# Leave a full lane around the entrances and between buildings.
+	for h in town.huts:
+		if rect.grow(1).intersects(Rect2i(h.origin,SIZES[h.kind])): return -INF
+	for f in town.fields:
+		if rect.grow(1).intersects(Rect2i(f.origin,SIZES[FIELD])): return -INF
+	var lo:=INF
+	var hi:=-INF
+	var soil:=0.
+	var distance:=0.
+	var tolerance:=.12 if project==FIELD else .24
+	for dy in size.y:
+		for dx in size.x:
+			var c:=origin+Vector2i(dx,dy)
+			if not nav.site(c): return -INF
+			var index:=nav.index(c)
+			var j:=eco.map.index(c.x,c.y)
+			if eco.map.margin[j]<2.9 or nav.grade_at[index]>.34: return -INF
+			lo=minf(lo,nav.heights[index])
+			hi=maxf(hi,nav.heights[index])
+			if hi-lo>tolerance: return -INF
+			soil+=eco.map.fertility[j]
+			distance+=eco.map.margin[j]
+	soil/=rect.get_area()
+	distance/=rect.get_area()
+	var quality:=-gate.distance_to(store)-34.*(hi-lo)
+	if project==FIELD:
+		if soil<.37*minf(1.,eco.map.settings.fertility*.01): return -INF
+		quality+=soil*34.-gate.distance_to(town.site.water)*.48-distance*.18
+	else:
+		quality-=soil*3.
+	return quality
+
+func _reserve(town,origin:Vector2i) -> bool:
+	var eco:Eco=town.eco
+	var nav:=eco.trails
+	var store:Vector2i=town.site.store
+	var size:Vector2i=SIZES[project]
+	var gate:=door(origin,project)
+	var original:=nav.sizes[nav.regions[nav.index(store)]]
+	for y in size.y:
+		for x in size.x: nav.block(origin+Vector2i(x,y),true)
+	var route:=nav.expedition(store,gate)
+	# Reject a cut that strands even one previously reachable cell.
+	if route.is_empty() or route.size()>radius*2+10 or nav.sizes[nav.regions[nav.index(store)]]!=original-size.x*size.y:
+		for y in size.y:
+			for x in size.x: nav.block(origin+Vector2i(x,y),false)
+		return false
+	var last:=store
+	for p in route:
+		var next:=Vector2i(p)
+		nav.clearings[next]=true
+		nav.clearings[Vector2i(next.x,last.y)]=true
+		nav.clearings[Vector2i(last.x,next.y)]=true
+		last=next
+	return true
+
+func advance(town,kind:int) -> Vector2i:
+	if town.tick<retry or kind<0: return NONE
+	if kind!=project:
+		project=kind
+		radius=13
+		cursor=0
+		best=NONE
+		score=-INF
+	var side:=radius*2+1
+	for n in 38:
+		var anchor:Vector2i=town.site.store+Vector2i(cursor%side-radius,cursor/side-radius)
+		var rating:=_rating(town,anchor)
+		if rating>score:
+			best=anchor
+			score=rating
+		cursor+=1
+		if cursor<side*side: continue
+		reviewed+=1
+		if best!=NONE and _rating(town,best)>-INF and _reserve(town,best):
+			var origin:=best
+			project=-1
+			return origin
+		radius=mini(29,radius+8)
+		cursor=0
+		score=-INF
+		best=NONE
+		retry=town.tick+12
+		break
+	return NONE

@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+31415 | hitos (ticks) [598, 602, 1211, 2083, 3820] | primera entrega 1680 | suelo % [89, 73, 81] | cosechado 46 | raciones 32 | grano 9 | almacén (20, 10) | retirado (22, 6)
+31416 | hitos (ticks) [491, 529, 1161, 1983, 3503] | primera entrega 1446 | suelo % [86, 89, 83] | cosechado 67 | raciones 35 | grano 25 | almacén (20, 10) | retirado (22, 6)
+414 | hitos (ticks) [438, 706, 1351, 2430, 4024] | primera entrega 1814 | suelo % [76, 82, 66] | cosechado 43 | raciones 30 | grano 8 | almacén (24, 12) | retirado (22, 6)
+42 | hitos (ticks) [355, 544, 1117, 2155, 3880] | primera entrega 1605 | suelo % [80, 56, 90] | cosechado 48 | raciones 31 | grano 11 | almacén (24, 10) | retirado (22, 6)
+8765 | hitos (ticks) [472, 552, 1020, 1941, 3176] | primera entrega 1466 | suelo % [76, 76, 56] | cosechado 51 | raciones 34 | grano 11 | almacén (22, 12) | retirado (22, 6)
+AGRICULTURA | errores 0

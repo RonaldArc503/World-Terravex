@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK regional · tick 602 y 160 ticks posteriores idénticos
+OK estudio · tick 603 y 160 ticks posteriores idénticos
+OK semilla · tick 827 y 160 ticks posteriores idénticos
+OK riego · tick 1011 y 160 ticks posteriores idénticos
+OK cultivo · tick 1109 y 160 ticks posteriores idénticos
+OK siega · tick 1512 y 160 ticks posteriores idénticos
+OK transporte · tick 1543 y 160 ticks posteriores idénticos
+OK granero · tick 1680 y 160 ticks posteriores idénticos
+OK almacén · tick 2091 y 160 ticks posteriores idénticos
+OK obra · tick 3263 y 160 ticks posteriores idénticos
+OK aldea · tick 3840 y 160 ticks posteriores idénticos
+REANUDACIÓN AGRÍCOLA | errores 0

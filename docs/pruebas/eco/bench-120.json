@@ -1,0 +1,23 @@
+{
+  "births": 236,
+  "deaths": 196,
+  "failed": 0,
+  "fps": 656.271911562183,
+  "frames": 13126,
+  "generation_ms": 1335,
+  "gpu": "NVIDIA GeForce RTX 2050",
+  "max_ms": 4.46,
+  "meals": 87,
+  "over_16_67": 0,
+  "p95_ms": 2.091,
+  "p99_ms": 2.798,
+  "population": 120,
+  "replans": 7,
+  "routes": 408,
+  "seconds": 20.0008560000001,
+  "seed": 31415,
+  "slice_p95_ms": 0.939,
+  "trees": 6294,
+  "video_mib": 61.7328948974609,
+  "viewport": "(768.0, 432.0)"
+}

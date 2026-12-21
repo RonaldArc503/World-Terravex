@@ -1,0 +1,96 @@
+# Partidas de Cuenca del Ámbar
+
+## Continuar una partida
+
+Al abrir el ejecutable sin opciones se reanuda el guardado legible más reciente. Con la carpeta vacía se crea el valle inicial. Si el juego estaba en pausa, vuelve en pausa. Pulsa **Espacio** para continuar. El tiempo que pase con la ventana cerrada no altera el mundo.
+
+| Acción | Resultado |
+|---|---|
+| **F5** | Escribe el punto manual del mundo activo. La confirmación aparece después de verificar el archivo. |
+| **F8** | Guarda automáticamente el mundo actual y abre una copia independiente de [Tres aldeas](ALDEAS.md). La copia empieza en pausa. |
+| **F9** | Abre Partidas. El mundo y el reloj de guardado quedan en pausa. Usa el ratón, la rueda o las flechas arriba y abajo para seleccionar un mundo. |
+| **Cargar** | Elige el punto manual o automático del mundo seleccionado y confirma. Si vuelves a un punto anterior del mismo mundo, los cambios posteriores en memoria se descartan. |
+| **Guardar copia** | Conserva el progreso del original, crea otro mundo con un nombre propio y pasa a jugar en la copia. Útil antes de volver atrás. |
+| **Nueva partida** | Permite elegir nombre y semilla. Se guarda el mundo actual antes del cambio. Al crear un mundo se pueden cambiar los parámetros del generador y la población de fauna. |
+| **R** | Crea una partida con la semilla siguiente. |
+| **Esc** | Vuelve al listado o cierra el menú. |
+
+El guardado regional incluye las reservas de cada aldea, el estudio de nuevas tierras, las rutas, los hogares en tránsito y los dos lotes de cada trueque. Si se guarda durante el regreso, la entrega de ida ya está contabilizada. Al volver a cargar, el mercader continúa con el pago y conserva su posición en el camino. El listado suma los habitantes y edificios terminados de todas las aldeas.
+
+Las partidas regionales de la fase de oficios conservan la aldea existente como primer asentamiento. La expansión se evalúa en los pasos posteriores a la carga. Los mundos clásicos mantienen su simulación original. [Ver las pruebas de continuidad](pruebas/aldeas/guardado.txt).
+
+![Selector de mundos](pruebas/guardado/mundos.png)
+
+[Dos puntos de guardado](pruebas/guardado/partidas.png) · [Confirmar una carga](pruebas/guardado/confirmar.png) · [Nueva partida](pruebas/guardado/nueva.png)
+
+El guardado automático se activa cada 60 segundos de juego activo, independientemente de la velocidad ×1, ×2 o ×4. También se realiza al cambiar a otro mundo y al cerrar normalmente la ventana. Al interrumpir el proceso desde el administrador de tareas, detenerlo desde el editor o perder la alimentación, solo se podrá recuperar el último guardado completado. Las ejecuciones con `--benchmark` o `--capture` quedan fuera de las partidas.
+
+## Archivos y recuperación
+
+En Windows, pega esta ruta en la barra del Explorador.
+
+```text
+%APPDATA%\Godot\app_userdata\Cuenca del Ámbar\partidas
+```
+
+Cada carpeta numérica identifica un mundo, incluso si comparte nombre o semilla con otro. Para hacer una copia externa, cierra el juego y copia la carpeta completa incluyendo su identificador. Los puntos `manual.sav` y `auto.sav` rotan por separado. Al confirmar la escritura, la versión válida anterior pasa a `.bak`. Si el punto principal falta o falla la comprobación, se intenta recuperar ese respaldo y se avisa al jugador.
+
+El cambio a otro mundo se cancela si falla el guardado previo. En un error de cierre, la primera solicitud conserva la ventana abierta y muestra un aviso. Una segunda solicitud de cierre permite salir sin guardar. Evita abrir el mismo mundo en dos procesos a la vez.
+
+## Qué se conserva
+
+- Terreno por semilla y versión del generador, rocas restantes, árboles, edad, especies, frutos, reproducción, inventario del observador y reservas compartidas.
+- Animales y personas con sus posiciones actuales y anteriores, rutas, tramos parciales, necesidades, decisiones, objetivos, cargas y tiempos de trabajo.
+- Despensa, terrenos reservados, tránsito acumulado, materiales, trabajadores, entregas y progreso de cada obra.
+- En los valles regionales se conservan las parcelas, las condiciones de cultivo, el progreso de cada cosecha, los sacos de siembra, los inventarios del granero y el almacén, los encargos, las cargas y la búsqueda de nuevos terrenos.
+- Paso de simulación, grupo de fauna, fracción de tiempo entre pasos, orden de actualización y estado de los tres generadores aleatorios cuando hay habitantes.
+- Cámara, giro, zoom actual y objetivo, selección, seguimiento, paneles, ocultación de copas, velocidad, pausa, ciclo solar y reloj de los efectos ambientales.
+
+El esquema 1 de `world_state.gd` usa identificadores locales por planta para mantener las referencias compartidas, incluso cuando un árbol talado y una semilla nueva ocupan la misma celda en momentos consecutivos. Las mallas, los índices por sector y las texturas de caminos se reconstruyen. Los avisos temporales y el menú de carga se cierran.
+
+La captura se toma entre pasos. Un hilo recibe datos independientes y realiza la codificación binaria sin objetos, la compresión Zstandard y la escritura en un archivo temporal. El lector verifica la versión, los límites de tamaño y el resumen SHA-256 de la cabecera de datos y del cuerpo comprimido. El escritor vuelve a abrir el temporal antes de rotar el respaldo. Para cargar, se valida la simulación candidata antes de reemplazar la actual. La versión 2 del generador incluye los ajustes del mundo, especies, presas, huidas y retornos. Al cargar, se consulta la versión del generador guardada para reconstruir cada relieve. Los mundos de la versión 1 conservan el terreno original. Se rechazan los esquemas desconocidos.
+
+## Oficios e inventario personal
+
+El registro opcional `village.trades` guarda las seis habilidades de cada habitante, su especialidad, los participantes y los tiempos de una clase, los vínculos de aprendizaje, la fabricación en curso, la última herencia recibida y la titularidad de herramientas y viviendas. Se conserva la selección del panel **O**.
+
+Los guardados regionales anteriores asignan un titular inicial a cada refugio y vivienda privada terminados. Se tienen en cuenta la residencia y los familiares a cargo. No se crean herramientas, materiales ni puntos de experiencia retroactivos. Los recursos compartidos siguen en el almacén y el granero. La validación comprueba los vínculos de las clases, los titulares vivos, el total de bienes heredados y el balance de madera y piedra. [Pruebas de migración y reanudación](pruebas/oficios/continuidad.txt).
+
+## Familias y crecimiento
+
+Se guardan identidad, fecha de nacimiento, edad, generación, padres, pareja, hijos, vivienda, gestación, plazo hasta otra gestación y fallecimientos. Las referencias a familiares que han muerto se mantienen en el registro. El panel de partidas cuenta a los habitantes vivos. Se conservan la página y la persona seleccionada.
+
+Los archivos del generador regional que todavía carecen de registro familiar empiezan el calendario familiar al cargarlos. Cada fundador conserva su edad y el trabajo actual. Se respetan las obras y los recursos que ya tenía la aldea. El calendario familiar avanza con la simulación y se congela en pausa. Se verificó la [migración de una copia del guardado agrícola anterior](pruebas/familias/continuidad.txt).
+
+## Compatibilidad agrícola
+
+El registro opcional `village.farming` de los mundos regionales contiene la información de la [aldea agrícola](AGRICULTURA.md). Al abrir un guardado regional anterior se recuperan primero sus habitantes, obras y recursos. Reciben los tres sacos iniciales de cereal y pueden comenzar la expansión al completar los dos refugios. Los mapas clásicos del generador 1 mantienen su simulación original. Para cultivar en un valle con atlas, elige **F9 → Nueva partida**.
+
+Las pruebas verifican la [continuación en once puntos](pruebas/agricultura/continuidad.txt) y el [reinicio del ejecutable](pruebas/agricultura/reinicio.txt) desde una copia aislada de la aldea en pausa.
+
+## Pruebas
+
+| Prueba | Resultado |
+|---|---|
+| [Continuidad del modelo](pruebas/guardado/continuidad.txt) | Tres semillas con 120 animales. Datos idénticos al cargar y tras 1, 10, 100 y 1.000 pasos completos. Se incluyeron transporte y construcción simultáneos, una tala durante un trayecto y un valle sin personas con cosecha, tala, siembra y minería. También se comprobó que el estado capturado permaneciera inmutable. |
+| [Población ampliada](pruebas/guardado/continuidad.txt) | 2.000 animales con fundadores y el mismo estado tras 50 pasos completos. |
+| [Escena en la RTX 2050](pruebas/guardado/sesion.txt) | Teclas y botones, 60 segundos activos acumulados, pausa, tres mundos, respaldo dañado, versión desconocida, fallo de escritura y reintento. |
+| [Reapertura del ejecutable en Windows](pruebas/guardado/reinicio.txt) | Dos procesos sucesivos del ejecutable exportado en un perfil aislado. F5 y cierre normal en pausa, reapertura y segundo cierre. Coincidieron los cuerpos de los guardados y se rotó el respaldo. |
+| [Regresión](pruebas/guardado/regresion.txt) | Tres semillas, controles de cámara, regeneración y pausa. |
+
+En la escena de seguimiento de Nilo coincidieron los 331.776 píxeles de la imagen de 768 × 432. La comparación se hizo con la misma GPU y sin notificaciones transitorias.
+
+[Antes de guardar](pruebas/guardado/antes.png) · [Después de cargar](pruebas/guardado/despues.png)
+
+La captura de datos en el hilo principal tardó entre 14 y 16 ms en los tres casos con 120 animales y unos 21 ms con 2.000 en la ejecución de desarrollo registrada. El guardado puede producir un pico de tiempo de cuadro. Estas pruebas de continuidad no certifican 60 FPS sostenidos durante el guardado.
+
+### Repetir las pruebas desde la raíz del proyecto
+
+Con Godot 4.6.3 en el PATH de PowerShell y la exportación de Windows actualizada, ejecuta los siguientes comandos. Los archivos temporales del ensayo de sesión y de reinicio se alojan bajo `build/`.
+
+```powershell
+godot --headless --path . --script res://tests/continuity.gd
+godot --path . --script res://tests/save_session.gd
+godot --headless --path . --script res://tests/check.gd
+.\tests\restart.ps1
+```

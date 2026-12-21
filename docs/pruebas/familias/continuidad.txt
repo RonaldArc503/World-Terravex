@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Guardado real de agricultura con 5 edificios y 6 habitantes
+OK · Nacen hijos en la aldea anterior
+OK · Partida migrada · paso 6550 y 180 pasos posteriores idénticos
+OK · Pareja · paso 660 y 180 pasos posteriores idénticos
+OK · Gestación y nacimiento · paso 4876 y 180 pasos posteriores idénticos
+OK · Crianza · paso 5056 y 180 pasos posteriores idénticos
+OK · Vivienda · paso 5284 y 180 pasos posteriores idénticos
+OK · Adolescencia · paso 11070 y 180 pasos posteriores idénticos
+OK · Fallecimiento · paso 12262 y 180 pasos posteriores idénticos
+OK · Llegada · paso 13320 y 180 pasos posteriores idénticos
+OK · Vínculo inválido rechazado
+CONTINUIDAD FAMILIAR | errores 0

@@ -1,0 +1,3 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+V1 + 300 ticks 0e428c748b4e6ad89a7436426ffe173f6ab1abbd850fb53e0aa3bb20b48be0cf

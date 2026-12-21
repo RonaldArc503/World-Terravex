@@ -1,0 +1,569 @@
+extends RefCounted
+
+# Schema 1. Only values cross the save boundary. The positions of entries in
+# each fixed row are part of the format. Never persist Object IDs or Resources.
+const Sim=preload("res://simulation/walkers.gd")
+const Basin=preload("res://world/basin.gd")
+const Eco=preload("res://simulation/ecosystem.gd")
+const Town=preload("res://simulation/settlement.gd")
+const Trails=preload("res://world/trails.gd")
+const GENERATOR:=Basin.VERSION
+const PLANT:=[&"cell",&"point",&"kind",&"art",&"full_height",&"tint",&"age",&"maturity",&"lifespan",&"fruit",&"produced",&"reserved",&"next_fruit",&"next_seed",&"stage",&"alive"]
+const ANIMAL:=[&"cell",&"path",&"waypoint",&"travel",&"appetite",&"energy",&"action",&"until",&"hunger_rate",&"pace",&"target_expires"]
+const PERSON:=[&"id",&"first_name",&"age",&"cell",&"current",&"previous",&"direction",&"path",&"waypoint",&"travel",&"pace",&"appetite",&"thirst",&"energy",&"rate",&"task",&"remaining",&"objective",&"reserved",&"hut",&"cargo",&"load_count",&"meals",&"drinks",&"rests",&"trips",&"work",&"sheltered"]
+const TRAINING:=[&"skill",&"trade",&"teacher",&"peer",&"lessons",&"next_lesson",&"received",&"bequest"]
+const TRADE_LEDGER:=[&"crafter",&"lessons",&"successions",&"inherited_tools",&"inherited_homes",&"returned",&"last_event",&"last_tick"]
+const MEMBER:=[&"alive",&"female",&"generation",&"born",&"lifespan",&"partner",&"mother",&"father",&"children",&"home",&"due",&"ready_at",&"style",&"died"]
+const FAMILY:=[&"clock",&"births",&"deaths",&"arrivals",&"unions",&"next_event",&"recent"]
+const AGRICULTURE:=[&"seeds",&"grain",&"held_grain",&"grain_meals",&"harvested",&"sown",&"watered",&"stock",&"withdrawn",&"granary",&"depot",&"lodge",&"revision"]
+const SURVEY:=[&"project",&"cursor",&"best",&"score",&"radius",&"retry",&"reviewed"]
+const CROP:=[&"origin",&"gate",&"base",&"crop",&"fertility",&"moisture",&"stage",&"elapsed",&"duration",&"output",&"worker",&"harvests"]
+const HUT:=[&"origin",&"door",&"base",&"delivered",&"used",&"stage",&"labor",&"builder",&"finished_at",&"deliveries"]
+const SETTLEMENT:=[&"tick",&"pantry",&"held_meals",&"meals",&"delivered_food",&"claims",&"steps",&"last_event",&"event_tick",&"cancellations",&"completed"]
+const SITE:=[&"plots",&"water",&"store",&"starts"]
+const ECOSYSTEM:=[&"stages",&"food",&"available_wood",&"available_stone",&"wood",&"picked",&"stone",&"seeds",&"eaten",&"foraged",&"logged",&"quarried",&"born",&"deaths",&"produced",&"lost",&"cut",&"planted",&"stones"]
+const NAV:=[&"occupied",&"regions",&"sizes",&"unused",&"clearings",&"obstacles",&"routes",&"failures"]
+const SIMULATION:=[&"tick",&"phase",&"cursor",&"positions",&"previous",&"headings",&"speeds",&"replans",&"rests"]
+const REGION:=[&"links",&"roads",&"uses",&"party",&"mode",&"leg",&"origin",&"dest",&"started",&"next_decision",&"next_move",&"next_found",&"give",&"take",&"swaps",&"migrants",&"settlers",&"exchanged",&"notices",&"news_at"]
+const CHARTER:=[&"source",&"cursor",&"shortlist",&"scores",&"water",&"attempt"]
+const LOCAL_STATE:=[&"tick",&"pantry",&"held_meals",&"meals",&"delivered_food",&"last_event",&"event_tick",&"cancellations",&"completed"]
+const LOCAL:=[&"founded",&"immigrants",&"emigrants",&"arrivals_due",&"imports",&"specialty"]
+const RESIDENCE:=[&"village",&"moved_at"]
+const VIEW:=[&"yaw",&"zoom",&"target_zoom",&"focus",&"camp_view",&"follow",&"hour",&"cycling",&"paused",&"accumulator",&"visual_time",&"help",&"stats"]
+const UI:=[&"speed",&"opened",&"camp_open",&"hut_id",&"stone",&"planting"]
+
+static func _row(obj:Object,fields:Array) -> Array:
+	var result:=[]
+	for key in fields:
+		var v=obj.get(key)
+		if v is Dictionary or v is Array: v=v.duplicate(true)
+		# Packed arrays also alias live data, including the position and occupancy buffers.
+		elif typeof(v)>=TYPE_PACKED_BYTE_ARRAY: v=v.duplicate()
+		result.append(v)
+	return result
+
+static func _assign(obj:Object,fields:Array,row:Array) -> bool:
+	if row.size()<fields.size(): return false
+	for i in fields.size():
+		var old=obj.get(fields[i])
+		if typeof(old)!=typeof(row[i]): return false
+		if old is Array or old is Dictionary: old.assign(row[i])
+		else: obj.set(fields[i],row[i])
+	return true
+
+# Allocate an ID per plant, not per cell. A just-felled plant and a new seed
+# can share a cell while a claim still points to the old plant.
+static func _id(t:Eco.Plant,ids:Dictionary,plants:Array) -> int:
+	if not t: return -1
+	if not ids.has(t):
+		ids[t]=plants.size()
+		plants.append([t.cell,t.point,t.kind,t.art,t.full_height,t.tint,t.age,t.maturity,t.lifespan,t.fruit,t.produced,t.reserved,t.next_fruit,t.next_seed,t.stage,t.alive])
+	return ids[t]
+
+static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
+	var huts:=[]
+	for h in s.huts: huts.append(_row(h,HUT))
+	var village={"town":_row(s,SETTLEMENT if main else LOCAL_STATE),"site":_row(s.site,SITE),"people":people,"huts":huts,"rng":s.rng.state}
+	if s.eco.map.version>1:
+		var records:=[]
+		if main:
+			for p in s.people: records.append(_row(p,MEMBER))
+		village.family={"version":1,"members":records,"history":_row(s.family,FAMILY),"rng":s.family.rng.state,"extra_seed":s.extra_seed}
+		var training:=[]
+		if main:
+			for p in s.people: training.append(_row(p,TRAINING))
+		var owners:=PackedInt32Array()
+		for h in s.huts: owners.append(h.owner)
+		village.trades={"version":1,"training":training,"owners":owners,
+			"ledger":_row(s.trades,TRADE_LEDGER),"tools":s.trades.tools.duplicate()}
+		var crops:=[]
+		var jobs:=[]
+		var types:=[]
+		for f in s.fields: crops.append(_row(f,CROP))
+		if main:
+			for p in s.people: jobs.append([p.plot,p.source])
+		for h in s.huts: types.append(h.kind)
+		village.farming={"version":1,"ledger":_row(s,AGRICULTURE),"survey":_row(s.plan,SURVEY),
+			"fields":crops,"workers":jobs,"buildings":types}
+	return village
+
+static func capture(sim:Sim) -> Dictionary:
+	var e:=sim.eco
+	var plants:=[]
+	var ids:={}
+	var buckets:=[]
+	var animals:=[]
+	for t:Eco.Plant in e.trees.values(): _id(t,ids,plants)
+	for bucket in e.schedule:
+		var order:=PackedInt32Array()
+		for t:Eco.Plant in bucket: order.append(_id(t,ids,plants))
+		buckets.append(order)
+	for a in sim.animals:
+		animals.append([a.cell,a.path.duplicate(),a.waypoint,a.travel,a.appetite,a.energy,a.action,a.until,a.hunger_rate,a.pace,a.target_expires,_id(a.target,ids,plants),_id(a.avoid,ids,plants)])
+	var village:={}
+	if sim.town:
+		var s:=sim.town
+		var people:=[]
+		for p in s.people:
+			var row:=_row(p,PERSON)
+			row.append(_id(p.plant,ids,plants))
+			people.append(row)
+		village=_capture_town(s,people,true)
+	var data:={"generator":sim.map.version,"seed":sim.map.world_seed,"model":_row(sim,SIMULATION),
+		"eco":_row(e,ECOSYSTEM),"nav":_row(sim.nav,NAV),"plants":plants,"buckets":buckets,
+		"animals":animals,"village":village,"fauna_rng":sim.rng.state,"forest_rng":e.rng.state}
+	if sim.map.version>1:
+		if sim.town and not sim.town.people.is_empty():
+			var r:=sim.routes
+			var area:={"version":1,"state":_row(r,REGION),"charter":_row(r.charter,CHARTER),"villages":[],"local":[],"residents":[]}
+			for t in r.towns:
+				area.local.append(_row(t,LOCAL))
+				if t!=sim.town: area.villages.append(_capture_town(t,[],false))
+			for p in sim.town.people: area.residents.append(_row(p,RESIDENCE))
+			data.region=area
+		data.settings=sim.map.settings.duplicate()
+		var wildlife:=[]
+		for a in sim.animals: wildlife.append([a.kind,a.home,a.prey,a.danger])
+		data.wildlife=wildlife
+		data.kills=sim.kills
+		data.arrivals=sim.arrivals
+	return data
+
+static func capture_view(game:Node) -> Dictionary:
+	var tree:Eco.Plant=game.guide.selected
+	return {"camera":_row(game,VIEW),"ui":_row(game.guide,UI),"cover":game.forest.hidden,
+		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
+		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
+		"families":game.guide.family_open,"trades":game.guide.trades_open,"page":game.guide.page}
+
+static func apply_view(game:Node,data:Dictionary):
+	_assign(game,VIEW,data.camera)
+	if game.sim.town: game.guide.select_town(data.get("settlement",0))
+	_assign(game.guide,UI,data.ui)
+	game.guide.routes_open=data.get("routes",false)
+	game.guide.field_id=data.get("field",-1)
+	game.guide.family_open=data.get("families",false)
+	game.guide.trades_open=data.get("trades",false)
+	game.guide.page=data.get("page",0)
+	if data.selection!=null: game.guide.selected=game.sim.eco.trees.get(data.selection)
+	if game.forest.hidden!=data.cover: game.forest.toggle_cover()
+
+static func valid_view(data:Dictionary,sim:Sim) -> bool:
+	if not data.has_all(["camera","ui","cover","selection"]): return false
+	var c=data.camera
+	var g=data.ui
+	if not c is Array or c.size()!=VIEW.size() or not g is Array or g.size()!=UI.size(): return false
+	if not data.cover is bool: return false
+	if data.selection!=null and (not data.selection is Vector2i or not sim.eco.trees.has(data.selection)): return false
+	for i in [0,1,2,6,9,10]:
+		if not c[i] is float or not is_finite(c[i]): return false
+	for i in [4,7,8,11,12]:
+		if not c[i] is bool: return false
+	for i in [1,2,5]:
+		if not g[i] is bool: return false
+	var people:=sim.town.people.size() if sim.town else 0
+	var id=data.get("settlement",0)
+	if not id is int or id<0 or id>=maxi(1,sim.routes.towns.size()): return false
+	if not data.get("routes",false) is bool: return false
+	if data.get("routes",false) and (sim.map.version==1 or not g[2] or g[1] or c[5]!=-1): return false
+	var huts:=sim.routes.towns[id].huts.size() if sim.town else 0
+	var fields:=sim.routes.towns[id].fields.size() if sim.town else 0
+	var plot=data.get("field",-1)
+	if not plot is int or plot< -1 or plot>=fields: return false
+	if not c[3] is Vector3 or not c[3].is_finite() or not c[5] is int: return false
+	if c[5]<-1 or c[5]>=sim.animals.size()+people: return false
+	if not g[0] is int or g[0] not in [1,2,4] or not g[3] is int or g[3]<-1 or g[3]>=huts: return false
+	if g[2] and people==0: return false
+	if c[5]>=sim.animals.size() and not sim.town.people[c[5]-sim.animals.size()].alive: return false
+	if not data.get("families",false) is bool or not data.get("page",0) is int: return false
+	if data.get("page",0)<0 or data.get("page",0)>Town.Family.LIMIT: return false
+	if not data.get("trades",false) is bool: return false
+	if data.get("trades",false) and data.get("families",false): return false
+	if (data.get("families",false) or data.get("trades",false)) and (people==0 or sim.map.version==1): return false
+	if not g[4] is Vector2i or c[1]<=0. or c[2]<=0. or c[9]<0. or c[9]>=Sim.SLICE: return false
+	return true
+
+static func _valid_id(value,plants:Array) -> bool:
+	return value is int and value>=-1 and value<plants.size()
+
+static func _moving_ok(a,area:Rect2i) -> bool:
+	if not area.has_point(a.cell) or a.travel<0. or a.travel>=1.: return false
+	if a.waypoint<1 or a.waypoint>maxi(1,a.path.size()): return false
+	if a.travel>0. and a.waypoint>=a.path.size(): return false
+	for pos in a.path:
+		if not area.has_point(Vector2i(pos)): return false
+	return true
+
+static func restore(data:Dictionary) -> Sim:
+	if not data.has_all(["generator","seed","model","eco","nav","plants","buckets","animals","village","fauna_rng","forest_rng"]): return null
+	if data.generator not in [1,GENERATOR] or not data.seed is int or not data.village is Dictionary: return null
+	if not data.fauna_rng is int or not data.forest_rng is int: return null
+	if not data.model is Array or not data.eco is Array or not data.nav is Array: return null
+	if not data.animals is Array or not data.plants is Array or not data.buckets is Array: return null
+	var count:int=data.animals.size()
+	if count<2 or count>10000 or data.plants.size()>65536 or data.buckets.size()!=10: return null
+	# Build a separate candidate. The current game is untouched until validation passes.
+	var settings:Dictionary={}
+	if data.generator>1:
+		if not data.has("settings") or not data.settings is Dictionary: return null
+		settings=data.settings
+		if settings!=Basin.Options.normalize(settings): return null
+	var sim:=Sim.new(Basin.new(data.seed,settings,data.generator),count,not data.village.is_empty())
+	var e:=sim.eco
+	var n:=sim.nav
+	var old_blocks:=n.obstacles.duplicate()
+	if not _assign(sim,SIMULATION,data.model) or not _assign(e,ECOSYSTEM,data.eco) or not _assign(n,NAV,data.nav): return null
+	if sim.phase<0 or sim.phase>=Sim.GROUPS or sim.cursor.size()!=Sim.GROUPS or e.stages.size()!=4: return null
+	if n.occupied.size()!=n.area.get_area() or n.regions.size()!=n.occupied.size(): return null
+	if sim.positions.size()!=count or sim.previous.size()!=count or sim.headings.size()!=count or sim.speeds.size()!=count: return null
+	for c in n.obstacles:
+		if not n.area.has_point(c): return null
+		if not old_blocks.has(c): _solid(n,c,true)
+	for c in old_blocks:
+		if not n.obstacles.has(c): _solid(n,c,n.costs[n.index(c)]<=0.)
+	e.trees.clear()
+	e.tiles.clear()
+	e.changes.clear()
+	var plants:Array[Eco.Plant]=[]
+	for record in data.plants:
+		var t:=Eco.Plant.new()
+		if not record is Array or record.size()!=PLANT.size() or not _assign(t,PLANT,record): return null
+		if not n.area.has_point(t.cell) or t.art<0 or t.art>=14 or t.kind!=t.art/2 or t.stage<0 or t.stage>3 or t.maturity<1: return null
+		plants.append(t)
+		if not t.alive: continue
+		if e.trees.has(t.cell) or not n.obstacles.has(t.cell): return null
+		e.trees[t.cell]=t
+		e.changes[t.cell]=true
+		var tile:=e.tile(t.cell)
+		if not e.tiles.has(tile): e.tiles[tile]=[]
+		e.tiles[tile].append(t)
+	var scheduled:={}
+	for i in 10:
+		if not data.buckets[i] is PackedInt32Array: return null
+		var bucket:=e.schedule[i]
+		bucket.clear()
+		for id in data.buckets[i]:
+			if not _valid_id(id,plants) or id<0 or scheduled.has(id): return null
+			scheduled[id]=true
+			bucket.append(plants[id])
+	for i in plants.size():
+		if plants[i].alive and not scheduled.has(i): return null
+	for i in count:
+		var a:=sim.animals[i]
+		if not data.animals[i] is Array: return null
+		var row:Array=data.animals[i]
+		if row.size()!=ANIMAL.size()+2 or not _assign(a,ANIMAL,row) or not _moving_ok(a,n.area): return null
+		if not _valid_id(row[-2],plants) or not _valid_id(row[-1],plants) or a.action<0 or a.action>=Sim.ACTIONS.size(): return null
+		a.target=plants[row[-2]] if row[-2]>=0 else null
+		a.avoid=plants[row[-1]] if row[-1]>=0 else null
+	if data.generator>1:
+		if not data.has_all(["wildlife","kills","arrivals"]) or not data.wildlife is Array or data.wildlife.size()!=count: return null
+		var absent:=0
+		for i in count:
+			var a:=sim.animals[i]
+			var record=data.wildlife[i]
+			if not record is Array or record.size()!=4 or not _assign(a,[&"kind",&"home",&"prey",&"danger"],record): return null
+			if a.kind<0 or a.kind>=Sim.SPECIES.size() or not n.area.has_point(a.home): return null
+			if a.prey< -1 or a.danger< -1 or a.prey>=count or a.danger>=count or (a.action==Sim.HUNT and a.prey<0): return null
+			if a.action==Sim.ABSENT: absent+=1
+		if not data.kills is int or not data.arrivals is int or data.kills-data.arrivals!=absent: return null
+		sim.kills=data.kills
+		sim.arrivals=data.arrivals
+	if data.has("region") and (not sim.town or sim.map.version==1 or not data.region is Dictionary): return null
+	if sim.town and not _restore_towns(sim,data.village,plants,data.get("region",{})): return null
+	sim.rng.state=data.fauna_rng
+	e.rng.state=data.forest_rng
+	return sim
+
+static func _solid(n:Trails,c:Vector2i,value:bool):
+	if n.whole: n.whole.set_point_solid(c,value)
+	for grid:AStarGrid2D in n.windows.values():
+		if grid.region.has_point(c): grid.set_point_solid(c,value)
+
+static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) -> bool:
+	var first:=sim.town
+	var r:=sim.routes
+	if not d.get("people") is Array: return false
+	var count:int=d.people.size()
+	if count<first.people.size() or count>65536: return false
+	if not area.is_empty():
+		if area.get("version")!=1: return false
+		for key in ["state","charter","local","villages","residents"]:
+			if not area.get(key) is Array: return false
+		if area.villages.size()>=Sim.Routes.LIMIT or area.local.size()!=area.villages.size()+1 or area.residents.size()!=count: return false
+		if not _assign(r,REGION,area.state) or not _assign(r.charter,CHARTER,area.charter): return false
+		for record in area.villages:
+			if not record is Dictionary or not record.has_all(["family","trades","farming"]): return false
+			r.register(Town.new(sim.eco,Town.Site.new(sim.eco,true)))
+		for t in r.towns:
+			var local=area.local[t.number]
+			if not local is Array or not _assign(t,LOCAL,local) or t.imports.size()!=5: return false
+	if d.has("family"):
+		if not d.family is Dictionary or not d.family.get("members") is Array or d.family.members.size()!=count: return false
+		first.living.clear()
+		for i in count:
+			if i>=first.people.size(): first.people.append(Town.Person.new())
+			var p:=first.people[i]
+			if not d.family.members[i] is Array or not _assign(p,MEMBER,d.family.members[i]): return false
+			if not area.is_empty():
+				if not area.residents[i] is Array or not _assign(p,RESIDENCE,area.residents[i]): return false
+				if p.village<0 or p.village>=r.towns.size(): return false
+				p.booked=i in r.party
+			if p.alive: r.towns[p.village].living.append(p)
+	elif count!=first.people.size() or r.towns.size()!=1: return false
+	if d.has("trades") and (not d.trades is Dictionary or not d.trades.get("training") is Array or d.trades.training.size()!=count): return false
+	var received:=0
+	var taught:=0
+	for t in r.towns:
+		if not _restore_local(t,d if t==first else area.villages[t.number-1]): return false
+		if t.tick!=first.tick or t.family.clock!=first.family.clock: return false
+		received-=t.trades.inherited_tools+t.trades.inherited_homes
+		taught-=t.trades.lessons
+	for c in first.steps:
+		if not first.nav.area.has_point(c): return false
+		first.dirty_steps[c]=true
+	for i in first.people.size():
+		var p:=first.people[i]
+		var s:=r.towns[p.village]
+		if not d.people[i] is Array: return false
+		var row:Array=d.people[i]
+		if row.size()!=PERSON.size()+1 or not _assign(p,PERSON,row) or not _moving_ok(p,s.nav.area): return false
+		if not _valid_id(row[-1],plants) or p.id!=i or p.hut< -1 or p.hut>=s.huts.size(): return false
+		if p.task<0 or p.task>=Town.ACTIONS.size() or p.cargo<0 or p.cargo>=Town.GOODS.size(): return false
+		if d.has("farming"):
+			if not d.farming.workers[i] is Array or not _assign(p,[&"plot",&"source"],d.farming.workers[i]): return false
+			if p.plot< -1 or p.plot>=s.fields.size() or p.source< -1 or p.source>=s.huts.size(): return false
+		if d.has("trades"):
+			var course=d.trades.training[p.id]
+			if not course is Array or not _assign(p,TRAINING,course) or p.skill.size()!=Town.Trades.NAMES.size(): return false
+			for score in p.skill:
+				if score<0 or score>100: return false
+			if p.trade< -1 or p.trade>=p.skill.size() or (p.trade>=0 and p.skill[p.trade]<Town.Trades.START): return false
+			if p.teacher!=-1 and p.teacher not in [p.mother,p.father]: return false
+			if p.lessons<0 or p.received<0 or (p.lessons>0)!=(p.teacher>=0): return false
+			if p.task==Town.CRAFT and (s.trades.crafter!=p.id or p.trade<0 or s.depot<0): return false
+			if p.peer< -1 or not _owner_ok(s,p.peer) or (p.peer>=0)!=(p.task in [Town.TEACH,Town.STUDY]): return false
+			taught+=p.lessons
+			received+=p.received
+		if p.task in [Town.PLOW,Town.GET_SEED,Town.SOW,Town.FILL,Town.WATER,Town.REAP] or p.cargo in [Town.SEED,Town.PAIL]:
+			if p.plot<0 or s.fields[p.plot].worker!=p.id: return false
+		if p.task in [Town.TAKE_WOOD,Town.TAKE_STONE] and p.source<0: return false
+		if p.hut<0 and (p.task==Town.BUILD or (p.task<Town.MEET and p.cargo in [Town.WOOD,Town.STONE,Town.GRAIN])): return false
+		p.plant=plants[row[-1]] if row[-1]>=0 else null
+	if received!=0 or taught!=0: return false
+	for t in r.towns:
+		if d.has("family"):
+			if not _valid_family(t): return false
+		elif sim.map.version>1:
+			t.family.start(t)
+			if t.completed>=2: t.family.house(t)
+		if not d.has("trades") and sim.map.version>1:
+			for i in t.huts.size(): t.trades.grant(t,i)
+		if t.trades.crafter>=0:
+			var crafter:=t.people[t.trades.crafter]
+			if crafter.task!=Town.CRAFT or crafter.village!=t.number: return false
+		for p in t.living:
+			if not d.has("trades") and p.task>=Town.TEACH: return false
+			if p.peer<0: continue
+			var other:=t.people[p.peer]
+			if other.village!=p.village or other.peer!=p.id or p.remaining!=other.remaining or p.remaining<=0: return false
+			if p.task==Town.TEACH and (p.trade<0 or other.task!=Town.STUDY or other.id not in p.children): return false
+			if p.task==Town.STUDY and (other.task!=Town.TEACH or p.peer not in [p.mother,p.father]): return false
+	if not d.has("family"): return true
+	var births:=0
+	var arrivals:=0
+	for p in first.people:
+		if p.mother>=0: births+=1
+		elif p.id>=6: arrivals+=1
+	for t in r.towns:
+		births-=t.family.births
+		arrivals-=t.family.arrivals
+	return births==0 and arrivals==0 and _valid_routes(r) and r.balanced()
+
+static func _restore_local(s:Town,d:Dictionary) -> bool:
+	if not d.has_all(["town","site","huts","rng"]): return false
+	if not d.town is Array or not d.site is Array or not d.huts is Array or not d.rng is int: return false
+	if not _assign(s,SETTLEMENT if s.number==0 else LOCAL_STATE,d.town) or not _assign(s.site,SITE,d.site): return false
+	if d.has("family"):
+		if s.eco.map.version==1 or not d.has("farming") or not d.family is Dictionary: return false
+		var book:Dictionary=d.family
+		if not book.has_all(["history","rng","version"]) or book.version!=1 or not book.history is Array or not book.rng is int: return false
+		if not _assign(s.family,FAMILY,book.history): return false
+		if not book.get("extra_seed") is int or book.extra_seed<0 or book.extra_seed>Town.Family.MAX_FIELDS-Town.SEED_BAGS: return false
+		s.extra_seed=book.extra_seed
+		s.family.rng.state=book.rng
+	if d.has("farming"):
+		if not d.farming is Dictionary or not _restore_farms(s,d.farming,d.huts.size()): return false
+	if d.huts.size()!=s.huts.size(): return false
+	if not s.people.is_empty() and (not s.nav.walkable(s.site.store) or not s.nav.walkable(s.site.water) or s.huts.size()<2): return false
+	for i in s.huts.size():
+		var h:=s.huts[i]
+		if not d.huts[i] is Array or not _assign(h,HUT,d.huts[i]) or h.stage<0 or h.stage>4 or h.builder>=s.people.size(): return false
+		if not _valid_footprint(s,h.origin,h.kind,h.door): return false
+		if h.kind in [Town.GRANARY,Town.DEPOT,Town.LODGE]:
+			var complete:int=[-1,s.granary,s.depot,s.lodge][h.kind]
+			if (complete==i)!=(h.stage==4): return false
+	s.rng.state=d.rng
+	if d.has("trades"):
+		return d.has("family") and d.trades is Dictionary and _restore_trades(s,d.trades)
+	return true
+
+static func _owner_ok(s:Town,id:int) -> bool:
+	return id==-1 or (id>=0 and id<s.people.size() and s.people[id].alive)
+
+static func _restore_trades(s:Town,d:Dictionary) -> bool:
+	if not d.has_all(["version","training","owners","ledger","tools"]) or d.version!=1: return false
+	if not d.owners is PackedInt32Array or d.owners.size()!=s.huts.size(): return false
+	if not d.tools is Array or d.tools.size()>Town.Trades.MAX_TOOLS: return false
+	var book:=s.trades
+	if not d.ledger is Array or not _assign(book,TRADE_LEDGER,d.ledger): return false
+	if not _owner_ok(s,book.crafter) or book.successions<0 or book.successions>s.family.deaths: return false
+	for i in s.huts.size():
+		var h:=s.huts[i]
+		h.owner=d.owners[i]
+		if not _owner_ok(s,h.owner): return false
+		if h.owner>=0 and (s.people[h.owner].village!=s.number or h.stage<4 or h.kind not in [Town.SHELTER,Town.HOUSE]): return false
+	for item in d.tools:
+		if not item is Vector2i or item.x<0 or item.x>=Town.Trades.NAMES.size() or not _owner_ok(s,item.y): return false
+		book.tools.append(item)
+	return true
+
+static func _valid_family(s:Town) -> bool:
+	var book:=s.family
+	var living:=s.living.size()
+	var beds:={}
+	var deaths:=0
+	if book.clock<0 or book.clock>s.tick or living>Town.Family.LIMIT: return false
+	for p in s.people:
+		if p.village!=s.number: continue
+		if not p.alive: deaths+=1
+		if p.style<0 or p.style>=6 or p.born>book.clock or p.lifespan<70 or p.lifespan>84: return false
+		if p.alive:
+			if p.died!=-1 or p.age!=(book.clock-p.born)/Town.Family.YEAR: return false
+			if p.home<0 or p.home>=s.huts.size(): return false
+			beds[p.home]=beds.get(p.home,0)+1
+			if s.completed>=2 and beds[p.home]>s.huts[p.home].beds(): return false
+		elif p.died<0 or p.died>book.clock or p.partner>=0 or p.task!=Town.IDLE or p.cargo!=Town.EMPTY: return false
+		if p.partner< -1 or p.partner>=s.people.size(): return false
+		if p.partner>=0:
+			var mate:=s.people[p.partner]
+			if mate.village!=s.number or not mate.alive or mate.partner!=p.id or p.age<18 or mate.female==p.female: return false
+		if p.due!=0 and (p.partner<0 or not p.female or p.due<=book.clock or p.due>book.clock+Town.Family.TERM): return false
+		if p.mother>=0:
+			if p.mother>=p.id or p.father<0 or p.father>=p.id: return false
+			var mom:=s.people[p.mother]
+			var dad:=s.people[p.father]
+			if not mom.female or dad.female or p.id not in mom.children or p.id not in dad.children: return false
+			if p.generation!=1+maxi(mom.generation,dad.generation): return false
+		elif p.father!=-1 or p.mother!=-1 or p.generation!=1: return false
+		for id in p.children:
+			if id<=p.id or id>=s.people.size() or p.id not in [s.people[id].mother,s.people[id].father]: return false
+	if s.completed>=2 and book.expected(s)>book.beds(s): return false
+	var founders:=6 if s.number==0 and not s.people.is_empty() else 0
+	return deaths==book.deaths and living==founders+book.births+book.arrivals+s.immigrants-s.emigrants-deaths
+
+static func _valid_footprint(s:Town,anchor:Vector2i,kind:int,gate:Vector2i) -> bool:
+	if Town.Plan.door(anchor,kind)!=gate or not s.nav.walkable(gate): return false
+	var size:Vector2i=Town.Plan.SIZES[kind]
+	for y in size.y:
+		for x in size.x:
+			if not s.nav.obstacles.has(anchor+Vector2i(x,y)): return false
+	return true
+
+static func _restore_farms(s:Town,d:Dictionary,count:int) -> bool:
+	if not d.has_all(["version","ledger","survey","fields","workers","buildings"]) or d.version!=1: return false
+	for k in ["ledger","survey","fields","workers","buildings"]:
+		if not d[k] is Array: return false
+	if count<s.huts.size() or count>5+Town.Family.MAX_HOMES or d.buildings.size()!=count or d.workers.size()!=(s.people.size() if s.number==0 else 0) or d.fields.size()>Town.Family.MAX_FIELDS: return false
+	if not _assign(s,AGRICULTURE,d.ledger) or not _assign(s.plan,SURVEY,d.survey): return false
+	if s.grain<s.held_grain or s.held_grain<0 or s.grain>Town.GRANARY_LIMIT or s.seeds<0: return false
+	if s.stock.x<0 or s.stock.y<0 or s.stock.x>Town.DEPOT_LIMIT.x or s.stock.y>Town.DEPOT_LIMIT.y: return false
+	if s.plan.project< -1 or s.plan.project>Town.HOUSE or s.plan.radius<1 or s.plan.radius>29: return false
+	for i in count:
+		if d.buildings[i]!=(Town.HOUSE if i>=5 else maxi(0,i-1)): return false
+		if i>=s.huts.size(): s.huts.append(Town.Hut.new())
+		s.huts[i].kind=d.buildings[i]
+	for i in d.fields.size():
+		var f:=Town.Field.new()
+		if not d.fields[i] is Array or not _assign(f,CROP,d.fields[i]): return false
+		if f.worker< -1 or f.worker>=s.people.size() or f.crop!=i or f.duration<1 or f.output<2: return false
+		if f.stage<0 or f.stage>Town.Field.FALLOW or not _valid_footprint(s,f.origin,Town.Plan.FIELD,f.gate): return false
+		s.fields.append(f)
+	for i in 3:
+		var id:int=[s.granary,s.depot,s.lodge][i]
+		if id!=-1 and (id!=i+2 or id>=count): return false
+	return true
+
+static func _valid_routes(r:Sim.Routes) -> bool:
+	var n:=r.towns.size()
+	var first:=r.towns[0]
+	if r.links.size()!=n*(n-1)/2 or r.uses.size()!=r.links.size() or r.roads.size()!=r.links.size(): return false
+	if r.exchanged.size()!=5 or r.swaps<0 or r.migrants<0 or r.settlers<0: return false
+	for i in r.links.size():
+		var link:=r.links[i]
+		if link.x<0 or link.y>=n or link.x>=link.y or r.links.find(link)!=i or r.uses[i]<0: return false
+		var path:=r.roads[i]
+		if path.size()<2 or Vector2i(path[0])!=r.towns[link.x].site.store or Vector2i(path[-1])!=r.towns[link.y].site.store: return false
+		for j in range(1,path.size()):
+			var c:=Vector2i(path[j])
+			if not first.nav.clearings.has(c) or path[j].distance_squared_to(path[j-1])>2.01: return false
+			if not first.nav.edge_clear(Vector2i(path[j-1]),c): return false
+	if r.mode<0 or r.mode>r.TRADE or r.leg<0 or r.leg>r.BACK: return false
+	var survey:=r.charter
+	if survey.attempt<0 or survey.attempt>survey.shortlist.size() or survey.shortlist.size()!=survey.scores.size(): return false
+	if survey.cursor<0 or survey.cursor>survey.SIDE*survey.SIDE: return false
+	for c in survey.water:
+		if not first.nav.area.has_point(c): return false
+	var scanning:=r.mode==r.FOUND and r.leg==r.GATHER
+	if survey.source!=(r.origin if scanning else -1): return false
+	if r.mode==r.IDLE:
+		if r.origin!=-1 or r.dest!=-1 or r.leg!=r.GATHER or not r.party.is_empty(): return false
+	else:
+		if r.origin<0 or r.origin>=n or r.party.is_empty() or r.party.size()>6: return false
+		if scanning:
+			if r.dest!=-1 or n>=r.LIMIT: return false
+		elif r.dest<0 or r.dest>=n or r.origin==r.dest: return false
+		if r.mode==r.FOUND and (r.party.size()<4 or (not scanning and (r.dest!=n-1 or r.towns[r.dest].founded!=0))): return false
+		if r.mode==r.TRADE and r.party.size()!=1: return false
+		if r.leg==r.BACK and r.mode!=r.TRADE: return false
+	var trading:=r.mode==r.TRADE and r.leg!=r.GATHER
+	if trading:
+		if r.give.x==r.take.x: return false
+		for stack in [r.give,r.take]:
+			if stack.x<1 or stack.x>4 or stack.y<2 or stack.y>4: return false
+	elif r.give!=Vector2i.ZERO or r.take!=Vector2i.ZERO: return false
+	var arrivals:=0
+	for t in r.towns:
+		if t.immigrants<0 or t.emigrants<0 or t.founded<0 or t.founded>t.tick or t.specialty<0 or t.specialty>4: return false
+		arrivals+=t.immigrants
+		if t.arrivals_due!=(r.party.size() if r.mode==r.MOVE and t.number==r.dest else 0): return false
+		var reserved:=PackedInt32Array([0,0,0,0,0])
+		if trading:
+			if t.number==r.origin: reserved[r.take.x]=r.take.y
+			if t.number==r.dest and r.leg==r.OUT: reserved[r.give.x]=r.give.y
+		if t.imports!=reserved or t.grain+reserved[Town.GRAIN]>Town.GRANARY_LIMIT: return false
+		if t.stock.x+reserved[Town.WOOD]>32 or t.stock.y+reserved[Town.STONE]>18: return false
+		for p in t.living:
+			if p.task>=Town.MEET and not p.booked: return false
+	if arrivals!=r.migrants+r.settlers: return false
+	for i in r.party.size():
+		var id:=r.party[i]
+		if id<0 or not _owner_ok(first,id) or r.party.find(id)!=i: return false
+		var p:=first.people[id]
+		if p.village!=r.origin: return false
+		if r.leg==r.GATHER:
+			if p.task>Town.MEET: return false
+			continue
+		var goal:=r.dest if r.leg==r.OUT else r.origin
+		var start:=r.origin if r.leg==r.OUT else r.dest
+		var expected:=r.roads[r.road(start,goal)].duplicate()
+		if start>goal: expected.reverse()
+		if p.path!=expected or p.cell!=Vector2i(expected[p.waypoint-1]): return false
+		var load:=Vector2i.ZERO
+		if trading:
+			if p.task!=(Town.EXPORT if r.leg==r.OUT else Town.RETURNING): return false
+			load=r.give if r.leg==r.OUT else r.take
+		elif p.task!=Town.MIGRATE: return false
+		elif r.mode==r.FOUND and i<r.KIT.size(): load=r.KIT[i]
+		if p.cargo!=load.x or p.load_count!=load.y: return false
+	return true

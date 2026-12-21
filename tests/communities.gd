@@ -1,0 +1,73 @@
+extends SceneTree
+
+const Sim=preload("res://simulation/walkers.gd")
+const Town=Sim.Settlement
+const Network=Sim.Routes
+var errors:=0
+
+func verify(ok:bool,label:String):
+	if ok: return
+	if errors<5: push_error(label)
+	errors+=1
+
+func _initialize():
+	var seeds:=[31415]
+	var years:=110
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="): seeds=[int(arg.get_slice("=",1))]
+		if arg=="--many": seeds=[31415,31416,414,42,8765]
+		if arg.begins_with("--years="): years=int(arg.get_slice("=",1))
+	for n in seeds: run(n,years)
+	print("COMUNIDADES | errores ",errors)
+	quit(1 if errors else 0)
+
+func run(n:int,years:int):
+	var sim:=Sim.new(Sim.Basin.new(n),60,true)
+	var r:=sim.routes
+	var worst:=0
+	var at:=0
+	for k in years*360:
+		var now:=Time.get_ticks_usec()
+		sim.advance()
+		var cost:=Time.get_ticks_usec()-now
+		if cost>worst:
+			worst=cost
+			at=sim.tick
+		if r.news_at==sim.tick and (r.swaps<3 or r.mode!=Network.IDLE or "muda" in r.notices[-1] or "funda" in r.notices[-1]):
+			print(n," paso ",sim.tick," ",r.notices[-1])
+		if sim.tick%20==0:
+			verify(r.balanced(),"Balance en "+str(sim.tick))
+			var heads:=0
+			for t in r.towns:
+				var size:=6 if t.number==0 else 0
+				size+=t.family.births-t.family.deaths+t.family.arrivals+t.immigrants-t.emigrants
+				verify(size==t.living.size(),"Población local")
+				verify(t.grain>=t.held_grain and t.grain+t.imports[Town.GRAIN]<=42 and t.pantry>=t.held_meals,"Comida")
+				verify(t.stock.x>=0 and t.stock.y>=0 and t.stock.x+t.imports[Town.WOOD]<=32 and t.stock.y+t.imports[Town.STONE]<=18,"Materiales")
+				if t.completed>=2: verify(t.family.expected(t)<=t.family.beds(t),"Vivienda")
+				for p in t.living:
+					heads+=1
+					verify(p.village==t.number and p.alive and t.people[p.id]==p and t.nav.walkable(p.cell),"Residencia")
+					if p.partner>=0: verify(t.people[p.partner].village==t.number,"Pareja separada")
+					if p.age<18 and p.mother>=0:
+						for id in [p.mother,p.father]:
+							verify(not t.people[id].alive or t.people[id].village==t.number,"Menor separado")
+				for h in t.huts:
+					if h.owner>=0: verify(t.people[h.owner].village==t.number and t.people[h.owner].alive,"Propiedad")
+			for p in sim.town.people:
+				if p.alive: heads-=1
+			verify(heads==0,"Residentes")
+		if sim.tick%3600==0:
+			var info:=[]
+			for t in r.towns:
+				info.append([t.living.size(),t.completed,t.fields.size(),t.grain,t.pantry,t.stock])
+			print(n," año ",sim.tick/360," aldeas [pob., edificios, campos, grano, fruta, materiales] ",info," trueques ",r.swaps," colonos ",r.settlers," mudanzas ",r.migrants," estado ",r.mode,"/",r.leg)
+	verify(r.towns.size()>=2 and r.settlers>=4,"Fundación "+str(n))
+	verify(r.swaps>0,"Trueque "+str(n))
+	verify(r.migrants>0,"Mudanza "+str(n))
+	for t in r.towns:
+		verify(t.living.size()>0 and t.completed>=2 and t.harvested>0,"Actividad "+str(n)+" "+str(t.number))
+	for path in r.roads:
+		for i in range(1,path.size()):
+			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
+	print(n," pico (µs) ",worst," en ",at," intercambios ",r.swaps," entregas ",r.exchanged," visitas ",r.uses)

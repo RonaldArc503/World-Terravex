@@ -1,0 +1,43 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+31415 año 5 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 3/3 campos 1 comida 18 almacén (0, 0) gen 1
+31415 año 10 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 4/5 campos 2 comida 17 almacén (3, 5) gen 1
+31415 año 15 vivos 9 parejas 3 menores 3 mayores 0 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/6 campos 4 comida 15 almacén (8, 8) gen 2
+31415 año 20 vivos 12 parejas 3 menores 6 mayores 0 nac. 6 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 35 almacén (23, 11) gen 2
+31415 año 25 vivos 12 parejas 3 menores 6 mayores 1 nac. 6 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 38 almacén (23, 11) gen 2
+31415 año 30 vivos 12 parejas 3 menores 6 mayores 3 nac. 6 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 46 almacén (23, 11) gen 2
+31415 año 35 vivos 12 parejas 3 menores 3 mayores 4 nac. 7 bajas 1 llegadas 0 plazas 14 obras 6/7 campos 6 comida 41 almacén (11, 9) gen 3
+Semilla 31415 · primer nacimiento 495.0 s · máximo 13 · generación 3 · nacimientos 7 · fallecimientos 1
+31416 año 5 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 3/4 campos 1 comida 16 almacén (0, 0) gen 1
+31416 año 10 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 9 obras 5/5 campos 3 comida 19 almacén (23, 10) gen 1
+31416 año 15 vivos 9 parejas 3 menores 3 mayores 0 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/5 campos 3 comida 29 almacén (23, 10) gen 2
+31416 año 20 vivos 9 parejas 3 menores 3 mayores 0 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/5 campos 3 comida 47 almacén (23, 10) gen 2
+31416 año 25 vivos 9 parejas 3 menores 3 mayores 0 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/5 campos 4 comida 38 almacén (23, 10) gen 2
+31416 año 30 vivos 9 parejas 4 menores 0 mayores 1 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/6 campos 4 comida 32 almacén (15, 8) gen 2
+31416 año 35 vivos 13 parejas 5 menores 3 mayores 5 nac. 6 bajas 0 llegadas 1 plazas 14 obras 6/7 campos 6 comida 35 almacén (23, 12) gen 3
+Semilla 31416 · primer nacimiento 375.0 s · máximo 13 · generación 3 · nacimientos 6 · fallecimientos 0
+414 año 5 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 3/3 campos 1 comida 9 almacén (0, 0) gen 1
+414 año 10 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 4/5 campos 2 comida 20 almacén (0, 8) gen 1
+414 año 15 vivos 9 parejas 3 menores 3 mayores 0 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/6 campos 4 comida 12 almacén (14, 10) gen 2
+414 año 20 vivos 13 parejas 3 menores 7 mayores 0 nac. 7 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 24 almacén (27, 10) gen 2
+414 año 25 vivos 13 parejas 3 menores 7 mayores 1 nac. 7 bajas 0 llegadas 0 plazas 14 obras 6/7 campos 6 comida 33 almacén (27, 8) gen 2
+414 año 30 vivos 13 parejas 3 menores 7 mayores 2 nac. 7 bajas 0 llegadas 0 plazas 14 obras 6/7 campos 6 comida 38 almacén (15, 8) gen 2
+414 año 35 vivos 15 parejas 5 menores 4 mayores 3 nac. 9 bajas 0 llegadas 0 plazas 19 obras 7/7 campos 7 comida 46 almacén (21, 12) gen 3
+Semilla 414 · primer nacimiento 447.0 s · máximo 15 · generación 3 · nacimientos 9 · fallecimientos 0
+42 año 5 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 3/4 campos 1 comida 15 almacén (0, 0) gen 1
+42 año 10 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 4/5 campos 2 comida 13 almacén (8, 6) gen 1
+42 año 15 vivos 9 parejas 3 menores 3 mayores 0 nac. 3 bajas 0 llegadas 0 plazas 9 obras 5/6 campos 4 comida 20 almacén (14, 12) gen 2
+42 año 20 vivos 11 parejas 3 menores 5 mayores 0 nac. 5 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 25 almacén (27, 12) gen 2
+42 año 25 vivos 12 parejas 3 menores 6 mayores 1 nac. 6 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 44 almacén (27, 12) gen 2
+42 año 30 vivos 12 parejas 3 menores 6 mayores 2 nac. 6 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 43 almacén (27, 12) gen 2
+42 año 35 vivos 14 parejas 4 menores 4 mayores 6 nac. 8 bajas 0 llegadas 0 plazas 19 obras 7/7 campos 6 comida 41 almacén (23, 10) gen 3
+Semilla 42 · primer nacimiento 435.0 s · máximo 14 · generación 3 · nacimientos 8 · fallecimientos 0
+8765 año 5 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 3/4 campos 1 comida 15 almacén (0, 0) gen 1
+8765 año 10 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 9 obras 5/6 campos 4 comida 11 almacén (21, 9) gen 1
+8765 año 15 vivos 12 parejas 3 menores 6 mayores 0 nac. 6 bajas 0 llegadas 0 plazas 14 obras 6/6 campos 5 comida 20 almacén (20, 10) gen 2
+8765 año 20 vivos 14 parejas 3 menores 8 mayores 0 nac. 8 bajas 0 llegadas 0 plazas 14 obras 6/7 campos 6 comida 34 almacén (14, 8) gen 2
+8765 año 25 vivos 14 parejas 3 menores 8 mayores 1 nac. 8 bajas 0 llegadas 0 plazas 19 obras 7/7 campos 6 comida 40 almacén (21, 13) gen 2
+8765 año 30 vivos 15 parejas 4 menores 6 mayores 2 nac. 9 bajas 0 llegadas 0 plazas 19 obras 7/7 campos 6 comida 31 almacén (21, 13) gen 3
+8765 año 35 vivos 18 parejas 6 menores 6 mayores 3 nac. 12 bajas 0 llegadas 0 plazas 19 obras 7/8 campos 7 comida 42 almacén (22, 11) gen 3
+Semilla 8765 · primer nacimiento 369.0 s · máximo 18 · generación 3 · nacimientos 12 · fallecimientos 0
+DEMOGRAFÍA | errores 0

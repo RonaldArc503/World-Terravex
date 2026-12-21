@@ -1,0 +1,7 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 | fin (s) 63.4, 61.5 | cargas 27 | extraído [35, 9, 36] | comidas 25 | bebidas 25 | descansos 12 | cancelaciones 0
+Semilla 31416 | fin (s) 34.3, 47.7 | cargas 25 | extraído [29, 7, 35] | comidas 25 | bebidas 29 | descansos 12 | cancelaciones 2
+Semilla 414 | fin (s) 47.4, 71.4 | cargas 29 | extraído [37, 8, 35] | comidas 25 | bebidas 26 | descansos 12 | cancelaciones 0
+Sin depósitos | refugios 0 | piedra del observador 4436
+FUNDADORES | errores 0

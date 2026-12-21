@@ -1,0 +1,65 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Oficios [4, 2, 1, 3, 5] maestros 0 clases 0 alumnos 0 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+31415 año 10 vivos 6 parejas 3 menores 0 mayores 0 nac. 0 bajas 0 llegadas 0 plazas 6 obras 4/5 campos 2 comida 12 almacén (5, 7) gen 1
+Oficios [4, 2, 1, 3, 5, 0] maestros 1 clases 0 alumnos 0 útiles 6 sucesiones 0 heredados 0 casas 0 retornos 0
+31415 año 20 vivos 13 parejas 3 menores 7 mayores 0 nac. 7 bajas 0 llegadas 0 plazas 14 obras 6/7 campos 6 comida 5 almacén (12, 7) gen 2
+Oficios [4, 2, 1, 3, 5, 0] maestros 3 clases 8 alumnos 4 útiles 6 sucesiones 0 heredados 0 casas 0 retornos 0
+31415 año 30 vivos 13 parejas 3 menores 6 mayores 3 nac. 7 bajas 0 llegadas 0 plazas 19 obras 7/7 campos 6 comida 9 almacén (22, 10) gen 2
+Oficios [4, 2, 1, 3, 5, 0] maestros 5 clases 13 alumnos 5 útiles 13 sucesiones 1 heredados 1 casas 0 retornos 0
+31415 año 40 vivos 19 parejas 5 menores 7 mayores 4 nac. 14 bajas 1 llegadas 0 plazas 19 obras 7/8 campos 8 comida 34 almacén (9, 11) gen 3
+Oficios [4, 2, 1, 3, 5, 0] maestros 8 clases 18 alumnos 9 útiles 16 sucesiones 4 heredados 6 casas 4 retornos 0
+31415 año 50 vivos 22 parejas 4 menores 11 mayores 2 nac. 19 bajas 4 llegadas 1 plazas 24 obras 8/8 campos 9 comida 18 almacén (22, 10) gen 3
+Oficios [4, 2, 1, 3, 5, 0] maestros 10 clases 32 alumnos 16 útiles 23 sucesiones 6 heredados 11 casas 6 retornos 0
+31415 año 60 vivos 24 parejas 6 menores 7 mayores 0 nac. 21 bajas 6 llegadas 3 plazas 24 obras 8/8 campos 9 comida 37 almacén (8, 6) gen 4
+Oficios [4, 2, 1, 3, 5, 0] maestros 12 clases 37 alumnos 18 útiles 24 sucesiones 6 heredados 11 casas 6 retornos 0
+31415 año 70 vivos 24 parejas 8 menores 2 mayores 0 nac. 21 bajas 6 llegadas 3 plazas 24 obras 8/8 campos 9 comida 27 almacén (11, 5) gen 4
+Oficios [4, 2, 1, 3, 5, 0] maestros 16 clases 39 alumnos 18 útiles 24 sucesiones 6 heredados 11 casas 6 retornos 0
+31415 año 80 vivos 24 parejas 9 menores 0 mayores 8 nac. 21 bajas 6 llegadas 3 plazas 24 obras 8/8 campos 9 comida 26 almacén (16, 5) gen 4
+Oficios [4, 2, 1, 3, 5, 0] maestros 20 clases 39 alumnos 18 útiles 24 sucesiones 9 heredados 18 casas 10 retornos 0
+31415 año 90 vivos 24 parejas 8 menores 2 mayores 5 nac. 23 bajas 9 llegadas 4 plazas 24 obras 8/8 campos 9 comida 25 almacén (16, 5) gen 5
+Oficios [4, 2, 1, 3, 5, 0] maestros 27 clases 41 alumnos 19 útiles 24 sucesiones 14 heredados 30 casas 13 retornos 0
+31415 año 100 vivos 21 parejas 8 menores 2 mayores 9 nac. 23 bajas 14 llegadas 6 plazas 24 obras 8/8 campos 9 comida 29 almacén (16, 5) gen 5
+Oficios [4, 2, 1, 3, 5, 0] maestros 30 clases 47 alumnos 20 útiles 24 sucesiones 18 heredados 35 casas 15 retornos 2
+31415 año 110 vivos 17 parejas 7 menores 1 mayores 9 nac. 24 bajas 19 llegadas 6 plazas 24 obras 8/8 campos 9 comida 39 almacén (16, 5) gen 6
+Oficios [4, 2, 1, 3, 5, 0] maestros 31 clases 47 alumnos 20 útiles 24 sucesiones 25 heredados 47 casas 16 retornos 9
+31415 año 120 vivos 12 parejas 2 menores 3 mayores 7 nac. 26 bajas 26 llegadas 6 plazas 24 obras 8/8 campos 9 comida 42 almacén (16, 5) gen 6
+Oficios [4, 2, 1, 3, 5, 0] maestros 33 clases 49 alumnos 22 útiles 24 sucesiones 28 heredados 52 casas 17 retornos 13
+31415 año 130 vivos 9 parejas 1 menores 1 mayores 4 nac. 26 bajas 29 llegadas 6 plazas 24 obras 8/8 campos 9 comida 28 almacén (16, 5) gen 6
+Oficios [4, 2, 1, 3, 5, 0] maestros 35 clases 50 alumnos 22 útiles 24 sucesiones 31 heredados 54 casas 17 retornos 19
+31415 año 140 vivos 14 parejas 4 menores 5 mayores 1 nac. 31 bajas 32 llegadas 9 plazas 24 obras 8/8 campos 9 comida 37 almacén (16, 5) gen 7
+Oficios [4, 2, 1, 3, 5, 0] maestros 35 clases 55 alumnos 25 útiles 24 sucesiones 32 heredados 54 casas 17 retornos 24
+31415 año 150 vivos 17 parejas 4 menores 9 mayores 2 nac. 35 bajas 33 llegadas 9 plazas 24 obras 8/8 campos 9 comida 35 almacén (16, 5) gen 7
+Oficios [4, 2, 1, 3, 5, 0] maestros 39 clases 65 alumnos 29 útiles 24 sucesiones 33 heredados 59 casas 18 retornos 24
+31415 año 160 vivos 19 parejas 5 menores 4 mayores 1 nac. 36 bajas 34 llegadas 11 plazas 24 obras 8/8 campos 9 comida 37 almacén (16, 5) gen 8
+Oficios [4, 2, 1, 3, 5, 0] maestros 41 clases 70 alumnos 31 útiles 24 sucesiones 34 heredados 63 casas 19 retornos 24
+31415 año 170 vivos 24 parejas 6 menores 6 mayores 2 nac. 41 bajas 35 llegadas 12 plazas 24 obras 8/8 campos 9 comida 30 almacén (16, 5) gen 8
+Oficios [4, 2, 1, 3, 5, 0] maestros 45 clases 81 alumnos 35 útiles 24 sucesiones 34 heredados 63 casas 19 retornos 24
+31415 año 180 vivos 24 parejas 9 menores 3 mayores 6 nac. 41 bajas 35 llegadas 12 plazas 24 obras 8/8 campos 9 comida 24 almacén (16, 5) gen 8
+Oficios [4, 2, 1, 3, 5, 0] maestros 49 clases 83 alumnos 36 útiles 24 sucesiones 40 heredados 79 casas 20 retornos 24
+31415 año 190 vivos 24 parejas 7 menores 6 mayores 0 nac. 47 bajas 41 llegadas 12 plazas 24 obras 8/8 campos 9 comida 27 almacén (16, 5) gen 9
+Oficios [4, 2, 1, 3, 5, 0] maestros 55 clases 87 alumnos 39 útiles 24 sucesiones 40 heredados 79 casas 20 retornos 24
+31415 año 200 vivos 24 parejas 7 menores 6 mayores 8 nac. 47 bajas 41 llegadas 12 plazas 24 obras 8/8 campos 9 comida 26 almacén (16, 5) gen 9
+Oficios [4, 2, 1, 3, 5, 0] maestros 57 clases 94 alumnos 41 útiles 24 sucesiones 42 heredados 82 casas 20 retornos 24
+31415 año 210 vivos 24 parejas 8 menores 2 mayores 10 nac. 49 bajas 43 llegadas 12 plazas 24 obras 8/8 campos 9 comida 28 almacén (16, 5) gen 10
+Oficios [4, 2, 1, 3, 5, 0] maestros 58 clases 94 alumnos 41 útiles 24 sucesiones 51 heredados 93 casas 21 retornos 27
+31415 año 220 vivos 23 parejas 5 menores 9 mayores 2 nac. 56 bajas 52 llegadas 13 plazas 24 obras 8/8 campos 9 comida 33 almacén (16, 8) gen 10
+Oficios [4, 2, 1, 3, 5, 0] maestros 63 clases 103 alumnos 45 útiles 24 sucesiones 53 heredados 97 casas 21 retornos 27
+31415 año 230 vivos 23 parejas 5 menores 8 mayores 5 nac. 58 bajas 54 llegadas 13 plazas 24 obras 8/8 campos 9 comida 28 almacén (16, 8) gen 10
+Oficios [4, 2, 1, 3, 5, 0] maestros 65 clases 115 alumnos 52 útiles 24 sucesiones 56 heredados 99 casas 21 retornos 29
+31415 año 240 vivos 23 parejas 8 menores 4 mayores 2 nac. 61 bajas 57 llegadas 13 plazas 24 obras 8/8 campos 9 comida 26 almacén (16, 8) gen 11
+Oficios [4, 2, 1, 3, 5, 0] maestros 67 clases 121 alumnos 54 útiles 24 sucesiones 57 heredados 100 casas 21 retornos 29
+31415 año 250 vivos 24 parejas 9 menores 4 mayores 7 nac. 63 bajas 58 llegadas 13 plazas 24 obras 8/8 campos 9 comida 22 almacén (16, 8) gen 11
+Oficios [4, 2, 1, 3, 5, 0] maestros 71 clases 128 alumnos 55 útiles 24 sucesiones 60 heredados 107 casas 21 retornos 29
+31415 año 260 vivos 24 parejas 8 menores 4 mayores 5 nac. 66 bajas 61 llegadas 13 plazas 24 obras 8/8 campos 9 comida 20 almacén (16, 8) gen 11
+Oficios [4, 2, 1, 3, 5, 0] maestros 76 clases 135 alumnos 58 útiles 24 sucesiones 64 heredados 113 casas 21 retornos 29
+31415 año 270 vivos 24 parejas 7 menores 7 mayores 3 nac. 70 bajas 65 llegadas 13 plazas 24 obras 8/8 campos 9 comida 25 almacén (16, 8) gen 12
+Oficios [4, 2, 1, 3, 5, 0] maestros 79 clases 146 alumnos 62 útiles 24 sucesiones 66 heredados 116 casas 22 retornos 29
+31415 año 280 vivos 23 parejas 7 menores 4 mayores 8 nac. 71 bajas 67 llegadas 13 plazas 24 obras 8/8 campos 9 comida 18 almacén (16, 8) gen 12
+Oficios [4, 2, 1, 3, 5, 0] maestros 81 clases 153 alumnos 63 útiles 24 sucesiones 69 heredados 120 casas 23 retornos 29
+31415 año 290 vivos 23 parejas 6 menores 4 mayores 7 nac. 74 bajas 70 llegadas 13 plazas 24 obras 8/8 campos 9 comida 15 almacén (16, 8) gen 12
+Oficios [4, 2, 1, 3, 5, 0] maestros 84 clases 160 alumnos 66 útiles 24 sucesiones 76 heredados 128 casas 24 retornos 30
+31415 año 300 vivos 24 parejas 7 menores 7 mayores 3 nac. 80 bajas 77 llegadas 15 plazas 24 obras 8/8 campos 9 comida 31 almacén (16, 8) gen 13
+Oficios [4, 2, 1, 3, 5, 0] maestros 84 lecciones 160 alumnos 66 herramientas 24 sucesiones 76 útiles heredados 128 casas heredadas 24 retornos 30 herederos con su útil de oficio 72
+Semilla 31415 · primer nacimiento 429.0 s · máximo 24 · generación 13 · nacimientos 80 · fallecimientos 77
+DEMOGRAFÍA | errores 0

@@ -1,0 +1,148 @@
+extends RefCounted
+
+const Network=preload("res://simulation/routes.gd")
+const Town=Network.Town
+const COLORS:=[Color("ffce78"),Color("91e6c5"),Color("ffab85")]
+const GOODS:=["","Fruta","Madera","Piedra","Grano"]
+var cards:Dictionary[int,Rect2]={}
+var labels:Dictionary[int,Rect2]={}
+var traveler:=Rect2()
+var close:=Rect2()
+var example:=Rect2()
+var box:=Rect2()
+
+func click(g,pos:Vector2) -> bool:
+	var game=g.get_parent()
+	if example.has_point(pos):
+		game.saves.open_example()
+		return true
+	if close.has_point(pos):
+		game._camp_focus()
+		return true
+	for id in cards:
+		if cards[id].has_point(pos):
+			game.visit_town(id)
+			return true
+	if traveler.has_point(pos):
+		game.follow_party()
+		return true
+	if box.has_point(pos): return true
+	for id in labels:
+		if labels[id].has_point(pos):
+			game.visit_town(id)
+			return true
+	return false
+
+func _label(g,c:Vector2,title:String,color:Color) -> Rect2:
+	var w:float=g.font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+18
+	var tag:=Rect2((c-Vector2(w*.5,28)).round(),Vector2(w,19))
+	g.draw_rect(tag.grow(1.),g.INK)
+	g.draw_rect(tag,g.BASE)
+	g.draw_rect(Rect2(tag.position,Vector2(3,19)),color)
+	g._text(tag.position+Vector2(9,14),title,color,11)
+	return tag
+
+func map(g):
+	var r:Network=g.sim.routes
+	labels.clear()
+	for i in r.roads.size():
+		var path:=PackedVector2Array()
+		for point in r.roads[i]:
+			path.append(g.camera.unproject_position(g.town.point(Vector2i(point))+Vector3.UP*.18))
+		var active:=r.leg!=Network.GATHER and r.road(r.origin,r.dest)==i
+		g.draw_polyline(path,Color("1e271fd0"),4. if active else 3.)
+		g.draw_polyline(path,Color("ffe896") if active else Color("d7c389"),2. if active else 1.)
+	for t in r.towns:
+		var pos:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()
+		g.draw_circle(pos,6.,g.INK)
+		g.draw_circle(pos,4.,COLORS[t.number])
+		labels[t.number]=_label(g,pos,Network.NAMES[t.number],COLORS[t.number])
+	if r.leg!=Network.GATHER:
+		var p:Town.Person=g.town.people[r.party[0]]
+		var pos:Vector2=g.camera.unproject_position(p.current).round()
+		g.draw_circle(pos,5.,g.INK)
+		g.draw_circle(pos,3.,Color.WHITE)
+		g.draw_arc(pos,8.,0.,TAU,16,g.GOLD,2.)
+
+func _card(g,t:Town,o:Vector2):
+	var id:=t.number
+	var accent:Color=COLORS[id]
+	var card:=Rect2(o,Vector2(206,53))
+	cards[id]=card
+	var hover:=card.has_point(g.get_local_mouse_position())
+	g.draw_rect(card,Color("3a5549") if hover else Color("293f39"))
+	g.draw_rect(Rect2(o,Vector2(3,53)),accent)
+	g._text(o+Vector2(10,16),"%d   %s"%[id+1,Network.NAMES[id]],accent,12)
+	var title:="En fundación" if t.number>0 and t.founded==0 else "%d hab.   ·   %d casas"%[t.living.size(),_homes(t)]
+	g._text(o+Vector2(102,16),title,g.TEXT,10)
+	g._text(o+Vector2(10,33),"Grano  %d    Fruta  %d"%[t.grain,t.pantry],g.TEXT,10)
+	g._text(o+Vector2(10,46),"Madera  %d    Piedra  %d"%[t.stock.x,t.stock.y],g.DIM,10)
+	var offer:String="Inicio" if t.specialty==0 else GOODS[t.specialty]
+	g._text(o+Vector2(151,40),offer,accent,10)
+
+func _homes(t:Town) -> int:
+	var n:=0
+	for h in t.huts:
+		if h.stage==4 and h.kind in [Town.HOUSE,Town.SHELTER]: n+=1
+	return n
+
+func _journey(g,r:Network,o:Vector2):
+	traveler=Rect2()
+	if r.mode==Network.IDLE:
+		g._text(o+Vector2(0,13),"En las plazas",g.GOLD,12)
+		if r.towns.size()==1:
+			g._text(o+Vector2(0,31),"La expedición necesita 16 vecinos,",g.TEXT,11)
+			g._text(o+Vector2(0,46),"7 edificios, familias y provisiones.",g.TEXT,11)
+		else:
+			g._text(o+Vector2(0,31),"Sin viajeros en este momento",g.TEXT,11)
+			g._text(o+Vector2(0,46),"Las aldeas evalúan sus reservas.",g.DIM,11)
+		return
+	var p:Town.Person=g.town.people[r.party[0]]
+	var a:=r.dest if r.leg==Network.BACK else r.origin
+	var b:=r.origin if r.leg==Network.BACK else r.dest
+	var title:String=["","Fundación","Mudanza","Trueque"][r.mode]
+	g._text(o+Vector2(0,13),title+"   ·   "+p.first_name,g.GOLD,12)
+	var route:String=Network.NAMES[a]+" → "+(Network.NAMES[b] if b>=0 else "Buscando tierras")
+	g._text(o+Vector2(0,31),route,g.TEXT,11)
+	var status:="Reunión en la plaza"
+	var progress:=0.
+	if r.leg!=Network.GATHER:
+		progress=(p.waypoint-1+p.travel)/maxi(1,p.path.size()-1)
+		if r.mode==Network.TRADE:
+			status="%s  ·  %d de %s"%["Ida" if r.leg==Network.OUT else "Regreso",p.load_count,Town.GOODS[p.cargo]]
+		else: status="%d personas en camino"%r.party.size()
+	g._text(o+Vector2(0,48),status,g.LEAF,11)
+	g._bar(o+Vector2(0,55),206,progress,g.GOLD)
+	traveler=Rect2(o+Vector2(141,-2),Vector2(65,19))
+	g.draw_rect(traveler,Color("577c4d") if traveler.has_point(g.get_local_mouse_position()) else Color("415d46"))
+	g._text(traveler.position+Vector2(6,14),"Y  Seguir",g.TEXT,11)
+
+func draw(g):
+	var r:Network=g.sim.routes
+	var o:=Vector2(g.size.x-238,13)
+	box=Rect2(o,Vector2(226,406))
+	g._panel(box)
+	g._text(o+Vector2(10,21),"Aldeas y rutas",g.TEXT,15)
+	close=Rect2(o+Vector2(157,6),Vector2(59,20))
+	g.draw_rect(close,Color("415d46"))
+	g._text(close.position+Vector2(6,14),"V  Salir",g.TEXT,11)
+	g._text(o+Vector2(10,40),"Año %d   ·   %d habitantes   ·   ×%d"%[1+g.town.family.clock/Network.YEAR,r.total(),g.speed],g.LEAF,11)
+	cards.clear()
+	for t in r.towns: _card(g,t,o+Vector2(10,49+58*t.number))
+	var y:=49+r.towns.size()*58
+	_journey(g,r,o+Vector2(10,y+4))
+	y+=77
+	g.draw_line(o+Vector2(10,y),o+Vector2(216,y),g.LINE)
+	g._text(o+Vector2(10,y+18),"Trueques  %d   ·   Rutas  %d"%[r.swaps,r.links.size()],g.GOLD,12)
+	g._text(o+Vector2(10,y+34),"Colonos  %d   ·   Migrantes  %d"%[r.settlers,r.migrants],g.DIM,11)
+	g._text(o+Vector2(10,y+51),"Últimos sucesos",g.LEAF,11)
+	example=Rect2()
+	if r.towns.size()==1 and g.get_parent().saves.enabled:
+		example=Rect2(o+Vector2(10,366),Vector2(206,27))
+		g.draw_rect(example,Color("577c4d") if example.has_point(g.get_local_mouse_position()) else Color("415d46"))
+		g._text(example.position+Vector2(10,18),"F8   Crear copia con tres aldeas",g.TEXT,11)
+	if r.notices.is_empty(): g._text(o+Vector2(10,y+67),"Aún no han salido expediciones.",g.DIM,10)
+	for i in mini(r.notices.size(),(393-y-51)/15):
+		var label:=r.notices[-1-i]
+		var pt:=10 if g.font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x<206 else 9
+		g._text(o+Vector2(10,y+67+i*15),label,g.TEXT if i==0 else g.DIM,pt)

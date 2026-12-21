@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Partida real de familias sin modificar los bienes comunes
+OK · Titulares de viviendas anteriores
+OK · Migración · paso 13320 y 180 pasos posteriores idénticos
+OK · Fabricación · paso 4168 y 180 pasos posteriores idénticos
+OK · Clase · paso 7308 y 180 pasos posteriores idénticos
+OK · Sucesión · paso 15154 y 180 pasos posteriores idénticos
+OK · Titular fallecido sin bienes ni vivienda
+OK · Segunda baja sin duplicar la herencia
+OK · Patrimonio heredado · paso 15382 y 180 pasos posteriores idénticos
+OK · Titular inexistente rechazado
+OK · Duplicación de herramienta rechazada
+OK · Conocimiento fuera de rango rechazado
+OFICIOS Y HERENCIA | errores 0

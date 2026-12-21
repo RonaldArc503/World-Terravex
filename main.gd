@@ -1,0 +1,598 @@
+extends Node3D
+
+const Session=preload("res://persistence/session.gd")
+const States=preload("res://persistence/world_state.gd")
+var saves:=Session.new()
+var save_folder:=""
+var visual_time:=0.
+const Atlas=preload("res://render/atlas.gd")
+var atlas:=Atlas.new()
+const Guide=preload("res://render/field_guide.gd")
+var guide:=Guide.new()
+const Basin=preload("res://world/basin.gd")
+const Camp=preload("res://render/camp.gd")
+var camp:Camp
+var camps:Array[Camp]=[]
+var founders:=true
+var camp_view:=false
+const Valley=preload("res://render/valley.gd")
+const Forest=preload("res://render/forest.gd")
+const Walkers=preload("res://simulation/walkers.gd")
+var map:Basin
+var forest:Forest
+var sim:Walkers
+var terrain:Valley
+var camera:=Camera3D.new()
+var sun:=DirectionalLight3D.new()
+var env:=Environment.new()
+var hud:=Label.new()
+var focus:=Vector3.ZERO
+var yaw:=.37
+var zoom:=23.0
+var target_zoom:=23.0
+var hour:=0.0
+var cycling:=false
+var paused:=false
+var help:=false
+var stats:=false
+var follow:=-1
+var accumulator:=0.0
+var population:=60
+var options:=Basin.Options.normalize({})
+var world_seed:=31415
+var benchmark:=0.0
+var benchmark_village:=false
+var benchmark_routes:=false
+var benchmark_steps:=4900
+var elapsed:=0.0
+var timings:=PackedFloat64Array()
+var last_usec:=0
+var capture:=""
+var capture_frame:=0
+var sim_us:=0
+var build_ms:=0
+var hint:=6.0
+var tick_samples:=PackedFloat64Array()
+
+func _ready():
+	for option in OS.get_cmdline_user_args():
+		var value:=option.get_slice("=",1)
+		var field:=option.get_slice("=",0).trim_prefix("--")
+		if field in Basin.Options.FIELDS and value.is_valid_int(): options[field]=int(value)
+		match option.get_slice("=",0):
+			"--seed": world_seed=int(value)
+			"--count","--fauna": population=clampi(int(value),2,10000)
+			"--benchmark": benchmark=float(value)
+			"--benchmark-village": benchmark_village=true
+			"--benchmark-routes": benchmark_routes=true
+			"--benchmark-trades":
+				benchmark_village=true
+				benchmark_steps=17700
+			"--benchmark-families":
+				benchmark_village=true
+				benchmark_steps=17400
+			"--capture": capture=value
+			"--eco": guide.opened=true
+			"--wild": founders=false
+			"--night": hour=PI
+			"--yaw": yaw=float(value)
+			"--zoom": zoom=float(value); target_zoom=zoom
+	options=Basin.Options.normalize(options)
+	if benchmark>0.:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps=0
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.far=350.
+	camera.near=.2
+	add_child(camera)
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("93b4c1")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("c8dcff")
+	env.ambient_light_energy=.59
+	env.ssao_enabled=true
+	env.ssao_radius=1.6
+	env.ssao_intensity=2.2
+	env.ssao_power=1.45
+	env.ssao_light_affect=.32
+	camera.environment=env
+	sun.shadow_enabled=true
+	sun.directional_shadow_max_distance=167.
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_bias=.038
+	sun.shadow_normal_bias=1.
+	add_child(sun)
+	_light()
+	hud.position=Vector2(10,9)
+	hud.add_theme_font_size_override("font_size",12)
+	hud.add_theme_constant_override("outline_size",4)
+	hud.add_theme_color_override("font_outline_color",Color("142130"))
+	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(hud)
+	add_child(guide)
+	add_child(atlas)
+	var playable:=benchmark<=0. and capture.is_empty() and (get_tree().current_scene==self or save_folder!="")
+	var resumed:=false
+	if playable:
+		get_tree().auto_accept_quit=false
+		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
+	if benchmark>0. and benchmark_routes:
+		var example:=Session.Store._read(Session.DEMO,true)
+		if not example.has("snapshot"):
+			push_error("Falta el ejemplo regional")
+			get_tree().quit(1)
+			return
+		_generate(States.restore(example.snapshot.world),example.snapshot.view)
+		paused=false
+		guide.speed=4
+		resumed=true
+	if not resumed:
+		_generate()
+		if benchmark>0. and benchmark_village and has_camp():
+			for step in benchmark_steps: sim.advance()
+			_camp_focus()
+			guide.family_open=benchmark_steps==17400
+			guide.trades_open=benchmark_steps==17700
+			guide.speed=4
+		_view(0.)
+	print("GPU ",RenderingServer.get_video_adapter_name()," | ",get_viewport().size)
+
+func _show_load_error():
+	saves.open_menu()
+	saves.menu.report("No se pudo reanudar la última partida. Elige otro guardado.")
+
+func _notification(what:int):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and saves.enabled:
+		saves.close_request()
+
+func _exit_tree():
+	if saves.enabled: saves.flush()
+
+func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
+	atlas.close()
+	var start:=Time.get_ticks_msec()
+	if terrain:
+		terrain.queue_free()
+		forest.queue_free()
+		for node in camps: node.queue_free()
+		camps.clear()
+	if candidate:
+		sim=candidate
+		map=sim.map
+		options=map.settings.duplicate()
+		world_seed=map.world_seed
+		population=sim.animals.size()
+		founders=sim.town!=null
+	else:
+		map=Basin.new(world_seed,options)
+		sim=Walkers.new(map,population,founders)
+	terrain=Valley.new()
+	add_child(terrain)
+	terrain.build(map,sim.eco)
+	forest=Forest.new()
+	add_child(forest)
+	forest.populate(map,sim)
+	camp=Camp.new()
+	add_child(camp)
+	camps.append(camp)
+	camp.build(sim.town,terrain.turf,terrain.stream,sim.routes.towns)
+	_add_camps()
+	forest.bind_occupancy(camp.path_tex)
+	guide.bind(sim,camera,forest,terrain,camp)
+	camp_view=has_camp() and not guide.opened and benchmark==0.
+	accumulator=0.
+	_light()
+	terrain.turf.set_shader_parameter("trunks",forest.contact_tex)
+	terrain.turf.set_shader_parameter("canopy",ImageTexture.create_from_image(forest.shade))
+	focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
+	follow=-1
+	if camp_view:
+		focus=guide.town.center()
+		if zoom==23.: zoom=13.; target_zoom=13.
+		if yaw==.37: yaw=.83
+	if candidate:
+		States.apply_view(self,saved_view)
+		_light()
+	build_ms=Time.get_ticks_msec()-start
+	print("Semilla ",world_seed," | árboles ",forest.tree_count," | fauna ",population," | generación ms ",build_ms)
+
+func _add_camps():
+	while camps.size()<sim.routes.towns.size():
+		var next:=Camp.new()
+		add_child(next)
+		next.build(sim.routes.towns[camps.size()],terrain.turf,terrain.stream,sim.routes.towns,camp)
+		camps.append(next)
+
+func has_camp() -> bool:
+	return sim.town!=null and not sim.town.people.is_empty()
+
+func visit_town(id:int):
+	if id<0 or id>=sim.routes.towns.size(): return
+	guide.select_town(id)
+	guide.page=0
+	_camp_focus()
+
+func follow_party():
+	if sim.routes.party.is_empty():
+		guide.notify("No hay viajeros en camino")
+		return
+	var id:=sim.routes.party[0]
+	guide.clear()
+	guide.select_town(sim.town.people[id].village)
+	guide.page=guide.town.living.find(sim.town.people[id])/6
+	follow=population+id
+	camp_view=false
+	target_zoom=9.
+
+func show_routes():
+	if not has_camp() or map.version==1:
+		guide.notify("Las rutas necesitan un valle regional habitado")
+		return
+	_camp_focus()
+	guide.routes_open=true
+	_frame_routes()
+
+func _frame_routes():
+	if sim.routes.towns.size()<2: return
+	# Fit the actual paths into the free area to the left of the ledger.
+	var points:=PackedVector3Array()
+	var middle:=sim.town.center()
+	for path in sim.routes.roads:
+		for point in path: points.append(sim.town.point(Vector2i(point))-middle)
+	var screen:=get_viewport().get_visible_rect().size
+	var available:=(screen.x-242.)/screen.y
+	var best:=INF
+	for i in 72:
+		var angle:=PI*(i-36)/72.
+		var axes:=Basis.from_euler(Vector3(-.76,angle,0.))
+		var area:=Rect2()
+		for delta in points: area=area.expand(Vector2(axes.x.dot(delta),axes.y.dot(delta)))
+		var span:=maxf(31.,maxf((area.size.x+15.)/available,area.size.y+17.))
+		var pan:=area.get_center()
+		var center:=middle+axes.x*(pan.x+span*121./screen.y)-Vector3(sin(angle),0,cos(angle))*(pan.y+1.)/sin(.76)
+		var half:=Vector3(absf(cos(angle)),0,absf(sin(angle)))*screen.aspect()+Vector3(absf(sin(angle)),0,absf(cos(angle)))/sin(.76)
+		var reach:=center.abs()+half*span*.5
+		var penalty:=maxf(0.,maxf(reach.x,reach.z)-map.extent+1.)
+		var score:=span+penalty*1.8
+		if score>=best: continue
+		best=score
+		focus=center
+		target_zoom=span
+		yaw=angle
+
+func _camp_focus():
+	if not has_camp(): return
+	guide.clear()
+	guide.trades_open=false
+	guide.family_open=false
+	guide.camp_open=true
+	guide.opened=false
+	follow=-1
+	camp_view=true
+	focus=guide.town.center()
+	target_zoom=maxf(10.,guide.town.huts[0].base.distance_to(guide.town.huts[1].base)+4.)
+	yaw=.83
+	if not guide.town.fields.is_empty(): _frame_village()
+
+func _frame_village():
+	var basis_view:=Basis.from_euler(Vector3(-.76,yaw,0.))
+	var center:=guide.town.center()
+	var area:=Rect2(Vector2.ZERO,Vector2.ZERO)
+	var places:Array[Vector3]=[]
+	for h in guide.town.huts: places.append(h.base)
+	for f in guide.town.fields: places.append(f.base)
+	for p in places:
+		var d:=p-center
+		area=area.expand(Vector2(basis_view.x.dot(d),basis_view.y.dot(d)))
+	var aspect:=get_viewport().get_visible_rect().size.aspect()
+	target_zoom=maxf(14.,maxf((area.size.x+7.)/(aspect*.69),(area.size.y+7.)/.9))
+	var middle:=area.get_center()
+	var right:=basis_view.x
+	var forward:=Vector3(sin(yaw),0.,cos(yaw))
+	focus=center+right*(middle.x+target_zoom*aspect*.126)-forward*(middle.y+.35)/sin(.76)
+
+func _visit_plot():
+	if map.version==1:
+		guide.notify("Para cultivar, crea un valle nuevo con F9")
+		return
+	if not has_camp():
+		guide.notify("Este valle no tiene habitantes")
+		return
+	if guide.town.fields.is_empty():
+		guide.notify("Buscando una llanura fértil" if guide.town.completed==2 else "El primer cultivo se planifica después de los dos refugios")
+		return
+	var next:=(guide.field_id+1)%guide.town.fields.size()
+	guide.clear()
+	guide.trades_open=false
+	guide.family_open=false
+	guide.field_id=next
+	guide.camp_open=true
+	guide.opened=false
+	_inspect_site(guide.town.fields[next].base)
+
+func _visit_house():
+	if not has_camp() or guide.town.huts.size()<=5:
+		guide.notify("Las viviendas se amplían al crecer las familias")
+		return
+	var next:=guide.hut_id+1
+	if next>=guide.town.huts.size() or next<5: next=5
+	guide.clear()
+	guide.hut_id=next
+	guide.camp_open=true
+	guide.trades_open=false
+	guide.family_open=false
+	guide.opened=false
+	_inspect_site(guide.town.huts[next].base)
+
+func _inspect_site(point:Vector3):
+	follow=-1
+	camp_view=true
+	focus=point+Vector3.UP*.25
+	target_zoom=9.5
+
+func _light():
+	var day:=.5+.5*cos(hour)
+	if forest:
+		forest.motes.set_shader_parameter("darkness",1.-smoothstep(.0,.38,day))
+	sun.rotation=Vector3(-.81-.14*day,1.52+.64*sin(hour),0.)
+	sun.light_color=Color("8fb0ff").lerp(Color("ffe6ba"),day)
+	sun.light_energy=.19+day*.94
+	env.ambient_light_energy=.19+.40*day
+	env.ambient_light_color=Color("6683bb").lerp(Color("c8dcff"),day)
+
+func _locate(c:Vector2i):
+	guide.clear()
+	for t in sim.routes.towns:
+		if c.distance_squared_to(t.site.store)<144:
+			visit_town(t.number)
+			return
+	camp_view=false
+	follow=-1
+	focus=Vector3(c.x,map.height(c.x,c.y)+1.,c.y)
+	target_zoom=minf(zoom,18.)
+	zoom=target_zoom
+
+func _unhandled_input(e:InputEvent):
+	if saves.enabled and saves.menu.visible: return
+	if atlas.visible:
+		if e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode in [KEY_M,KEY_ESCAPE]: atlas.close()
+			elif e.keycode>=KEY_1 and e.keycode<=KEY_8: atlas._layer(e.keycode-KEY_1)
+		return
+	if e is InputEventMouseButton and e.pressed:
+		match e.button_index:
+			MOUSE_BUTTON_WHEEL_UP: target_zoom=maxf(5.,target_zoom*.86)
+			MOUSE_BUTTON_WHEEL_DOWN: target_zoom=minf(72.,target_zoom/.86)
+			MOUSE_BUTTON_LEFT:
+				if guide.routes_open and guide.route_panel.click(guide,e.position): return
+				var pick:=guide.click(e.position)
+				if pick!=-2: follow=pick
+				if pick==-1 and guide.field_id>=0: _inspect_site(guide.town.fields[guide.field_id].base)
+				if pick==-1 and guide.hut_id>=0: _inspect_site(guide.town.huts[guide.hut_id].base)
+				if pick>=0:
+					target_zoom=7.5 if pick>=population else 9.
+					camp_view=false
+	if e is InputEventMouseMotion:
+		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+			yaw-=e.relative.x*.008
+		if e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
+			camp_view=false
+			follow=-1
+			focus-=(camera.basis.x*e.relative.x+Vector3(sin(yaw),0,cos(yaw))*e.relative.y*1.45)*zoom/get_viewport().get_visible_rect().size.y
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_V:
+				if guide.routes_open: _camp_focus()
+				else: show_routes()
+			KEY_Y:
+				if has_camp(): follow_party()
+			KEY_B: _camp_focus()
+			KEY_J: _visit_plot()
+			KEY_U: _visit_house()
+			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
+				if guide.routes_open:
+					visit_town(e.keycode-KEY_1)
+				elif has_camp():
+					var row:int=guide.page*6+e.keycode-KEY_1
+					if row>=guide.town.living.size(): return
+					guide.clear()
+					guide.opened=false
+					guide.camp_open=true
+					follow=population+guide.town.living[row].id
+					target_zoom=7.5
+					camp_view=false
+			KEY_F4,KEY_F2,KEY_F,KEY_P,KEY_X,KEY_G,KEY_L,KEY_O,KEY_PAGEUP,KEY_PAGEDOWN:
+				guide.action(e.keycode)
+				if e.keycode==KEY_P: follow=-1
+			KEY_F1: help=!help
+			KEY_F3: stats=!stats
+			KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			KEY_SPACE: paused=!paused
+			KEY_C: cycling=!cycling
+			KEY_N: hour=PI if cos(hour)>0. else 0.; _light()
+			KEY_T: forest.toggle_cover()
+			KEY_M:
+				if map.version>1: atlas.open(sim,focus)
+				else: guide.notify("El atlas está disponible en los mundos nuevos")
+			KEY_F5:
+				if saves.enabled: saves.manual()
+			KEY_F8:
+				if saves.enabled: saves.open_example()
+			KEY_F9:
+				if saves.enabled: saves.open_menu()
+			KEY_R:
+				if saves.enabled: saves.new_world("Valle %d"%(world_seed+1),world_seed+1)
+				else:
+					world_seed+=1
+					_generate()
+			KEY_H: camp_view=false; guide.clear(); follow=-1; yaw=.37; target_zoom=23.; focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
+			KEY_TAB:
+				camp_view=false
+				guide.clear()
+				follow=0 if follow>=population else (follow+1)%population
+				while sim.animals[follow].action==Walkers.ABSENT: follow=(follow+1)%population
+				target_zoom=8.
+			KEY_ESCAPE:
+				if guide.routes_open: _camp_focus()
+				else: guide.clear(); follow=-1
+
+func _view(delta:float):
+	var move:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+	if delta>0. and move.length_squared()>0:
+		camp_view=false
+		follow=-1
+		var d:=move.normalized().rotated(-yaw)*delta*zoom*.75
+		focus+=Vector3(d.x,0,d.y)
+	yaw+=delta*1.54*(float(Input.is_key_pressed(KEY_E))-float(Input.is_key_pressed(KEY_Q)))
+	if benchmark>0.:
+		yaw=.37+elapsed*TAU/benchmark
+		target_zoom=25.+14.*sin(elapsed*TAU/benchmark)
+	zoom=lerpf(zoom,target_zoom,1.-exp(-delta*12.))
+	var size:=get_viewport().get_visible_rect().size
+	var span:=Vector2(size.aspect(),1.0/sin(.76)).length()*.5
+	zoom=minf(zoom,map.extent*1.25 if guide.routes_open else (map.extent-14.)/span)
+	camera.size=zoom
+	if follow>=population:
+		var p:=sim.town.people[follow-population]
+		focus=p.previous.lerp(p.current,(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS)+Vector3.UP*.85
+	elif follow>=0:
+		focus=sim.interpolated(follow,accumulator/Walkers.SLICE)+Vector3.UP*.45
+	elif not camp_view:
+		var bound:=maxf(0.,map.extent-13.-zoom*span)
+		focus.x=clampf(focus.x,-bound,bound)
+		focus.z=clampf(focus.z,-bound,bound)
+		focus.y=lerpf(focus.y,map.height(focus.x,focus.z)+1.,1.-exp(-delta*5.))
+	camera.rotation=Vector3(-.76,yaw,0)
+	camera.position=focus+camera.basis.z*112.
+
+func _process(delta:float):
+	if atlas.visible:
+		if saves.enabled and saves.store.ready(): saves.flush(true)
+		return
+	if saves.enabled:
+		if saves.menu.visible: return
+		if saves.skip_frame:
+			delta=0.
+			saves.skip_frame=false
+	if not paused:
+		var revision:=guide.town.revision if has_camp() else 0
+		visual_time+=delta
+		accumulator+=minf(delta,.25)*guide.speed
+		while accumulator>=Walkers.SLICE:
+			var start:=Time.get_ticks_usec()
+			sim.advance_slice()
+			sim_us=Time.get_ticks_usec()-start
+			if benchmark>0. and elapsed>=2.: tick_samples.append(sim_us*.001)
+			accumulator-=Walkers.SLICE
+		if guide.routes_open and camps.size()<sim.routes.towns.size(): _frame_routes()
+		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
+			_frame_village()
+		if cycling:
+			hour+=delta*.07854
+			_light()
+	_sync_visuals(delta)
+	if saves.enabled: saves.update(delta)
+
+func _sync_visuals(delta:float):
+	RenderingServer.global_shader_parameter_set("world_clock",visual_time)
+	if follow>=population and not sim.town.people[follow-population].alive:
+		guide.notify(sim.town.people[follow-population].first_name+" ha fallecido")
+		follow=-1
+	if follow>=0 and follow<population and sim.animals[follow].action==Walkers.ABSENT:
+		guide.notify("La presa ha sido capturada")
+		follow=-1
+	_view(delta)
+	for key in sim.eco.stone_changes: terrain.draw_stones(key)
+	sim.eco.stone_changes.clear()
+	forest.sync_plants()
+	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+accumulator/Walkers.SLICE)/Walkers.GROUPS
+	camp.sync(blend,camera.basis.x)
+	_add_camps()
+	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x)
+	if guide.hut_id>=0:
+		forest.track(0,guide.town.huts[guide.hut_id].base+Vector3.UP*1.05,1.34)
+	elif guide.field_id>=0:
+		forest.track(0,guide.town.fields[guide.field_id].base+Vector3.UP*.32,1.31)
+	else: forest.track(follow,focus)
+	camp.material.set_shader_parameter("tracked",focus if follow>=0 else Vector3(0,-100,0))
+	forest.update_fauna(sim,accumulator/Walkers.SLICE,camera.basis.x)
+	guide.update_view(delta,follow,accumulator/Walkers.SLICE)
+	var lines:=PackedStringArray()
+	if paused: lines.append("En pausa   ·   Espacio para continuar")
+	if hint>0. and not help and not stats and capture.is_empty() and benchmark<=0.:
+		hint-=delta
+		lines.append("F1  Controles    ·    V  Aldeas    ·    M  Atlas    ·    F5  Guardar    ·    F9  Partidas")
+		hud.modulate.a=clampf(hint,0.,1.)
+	else:
+		hint=0.
+		hud.modulate.a=1.
+	if help:
+		lines.append("WASD · mover    Q/E · girar    Rueda · zoom    H · volver\nClic · inspeccionar    Tab · seguir    Esc · soltar    T · despejar copas\nC · ciclo solar    N · día/noche    Espacio · pausa\nR · nuevo mundo    F1 · ayuda    F3 · rendimiento    F11 · pantalla completa")
+		lines.append("F2 · ecosistema    P · sembrar    F · recoger    X · talar o extraer\nG · velocidad ×1, ×2, ×4")
+		lines.append("B · aldea    J · cultivos    U · viviendas    F4 · grupo\nL · familias    O · oficios    Re Pág / Av Pág · lista    1–6 · seguir")
+		lines.append("V · aldeas y rutas    1–3 · visitar    Y · seguir viaje    F8 · copiar ejemplo\nM · atlas    F5 · guardar    F9 · partidas, copias y carga")
+		lines.append("Godot Engine   godotengine.org/license")
+	if stats:
+		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nGrupo %.2f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
+	hud.text="\n".join(lines)
+	if not capture.is_empty():
+		capture_frame+=1
+		if capture_frame==35:
+			await RenderingServer.frame_post_draw
+			var err:=get_viewport().get_texture().get_image().save_png(capture)
+			print("Captura ",capture," ",error_string(err))
+			get_tree().quit()
+	if benchmark>0.: _measure()
+
+func _measure():
+	var now:=Time.get_ticks_usec()
+	if last_usec>0:
+		var ms:=(now-last_usec)*.001
+		elapsed+=ms*.001
+		if elapsed>2.: timings.append(ms)
+	last_usec=now
+	if elapsed>=benchmark+2.:
+		timings.sort()
+		var total:=0.
+		var slow:=0
+		for ms in timings:
+			total+=ms
+			if ms>1000./60.: slow+=1
+		var n:=timings.size()
+		tick_samples.sort()
+		var report:={
+			"births":sim.eco.born,"deaths":sim.eco.deaths,"meals":sim.eco.eaten,
+			"routes":sim.nav.routes,"failed":sim.nav.failures,"replans":sim.replans,
+			"seed":world_seed,"population":population,"trees":forest.tree_count,
+			"frames":n,"seconds":total*.001,"fps":n*1000./total,
+			"p95_ms":timings[int(n*.95)],"p99_ms":timings[int(n*.99)],
+			"max_ms":timings[-1],"over_16_67":slow,
+			"slice_p95_ms":tick_samples[int(tick_samples.size()*.95)] if tick_samples.size()>0 else null,
+			"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.,
+			"generation_ms":build_ms,"gpu":RenderingServer.get_video_adapter_name(),
+			"viewport":str(get_viewport().get_visible_rect().size)
+		}
+		if has_camp():
+			report["people"]=sim.routes.total()
+			report["towns"]=sim.routes.towns.size()
+			report["trades"]=sim.routes.swaps
+			report["migrants"]=sim.routes.migrants
+			report["roads"]=sim.routes.links.size()
+			report["speed"]=guide.speed
+			report["tick"]=sim.tick
+			for t in sim.routes.towns:
+				report["births_human"]=report.get("births_human",0)+t.family.births
+				report["deaths_human"]=report.get("deaths_human",0)+t.family.deaths
+				report["huts"]=report.get("huts",0)+t.completed
+				report["human_meals"]=report.get("human_meals",0)+t.meals
+				report["fields"]=report.get("fields",0)+t.fields.size()
+				report["lessons"]=report.get("lessons",0)+t.trades.lessons
+				report["tools"]=report.get("tools",0)+t.trades.tools.size()
+				report["successions"]=report.get("successions",0)+t.trades.successions
+				report["harvested"]=report.get("harvested",0)+t.harvested
+				report["grain_meals"]=report.get("grain_meals",0)+t.grain_meals
+		print("BENCH ",JSON.stringify(report))
+		var file:=FileAccess.open("user://bench-%d.json"%population,FileAccess.WRITE)
+		if file: file.store_string(JSON.stringify(report,"  "))
+		benchmark=0.
+		get_tree().quit()

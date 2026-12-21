@@ -1,0 +1,107 @@
+extends RefCounted
+
+# Search the connected floodplain in small batches. A candidate is a pair of
+# free shelter lots, never a second run of the initial world generator.
+const Town=preload("res://simulation/settlement.gd")
+const Site=Town.Site
+const GAP:=32
+const RADIUS:=64
+const SIDE:=RADIUS+1
+var source:=-1
+var cursor:=0
+var shortlist:Array[Vector2i]=[]
+var scores:=PackedFloat32Array()
+var water:Array[Vector2i]=[]
+var attempt:=0
+
+func begin(id:int):
+	source=id
+	cursor=0
+	attempt=0
+	shortlist.clear()
+	scores.clear()
+	water.clear()
+
+func _lot(t:Town,c:Vector2i) -> bool:
+	var nav:=t.nav
+	var gate:=c+Site.DOOR
+	if not nav.walkable(gate) or nav.regions[nav.index(gate)]!=nav.regions[nav.index(t.site.store)]: return false
+	var lo:=INF
+	var hi:=-INF
+	for off:Vector2i in Site.FOOTPRINT:
+		var v:=c+off
+		if not nav.site(v): return false
+		var height:=nav.heights[nav.index(v)]
+		lo=minf(lo,height)
+		hi=maxf(hi,height)
+	return hi-lo<.19 and absf(hi-nav.heights[nav.index(gate)])<.6
+
+func _sample(t:Town,all:Array,c:Vector2i):
+	var nav:=t.nav
+	if not nav.walkable(c) or nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: return
+	var map:=t.eco.map
+	var j:=map.index(c.x,c.y)
+	var margin:=map.margin[j]
+	if margin<3.1 and absf(nav.heights[nav.index(c)]-map.water_at(c.x,c.y))<1.28:
+		water.append(c)
+		return
+	if margin<3.5 or margin>14. or not _lot(t,c): return
+	for other:Town in all:
+		if c.distance_squared_to(other.site.store)<GAP*GAP: return
+	var distance:=c.distance_to(t.site.store)
+	if distance>RADIUS: return
+	var flat:=0
+	var trees:=0
+	var rock:=0
+	var orchard:=0
+	for z in range(-8,9,2):
+		for x in range(-8,9,2):
+			var v:=c+Vector2i(x,z)
+			if not nav.area.has_point(v): continue
+			if t.eco.trees.has(v):
+				if Town.Eco.FRUIT[t.eco.trees[v].kind].is_empty(): trees+=1
+				else: orchard+=1
+			elif t.eco.stones.has(v): rock+=1
+			elif nav.site(v) and absf(nav.heights[nav.index(v)]-nav.heights[nav.index(c)])<.1: flat+=1
+	if flat<16: return
+	var quality:=flat*.13+map.fertility[j]*10.+mini(trees,6)*.64+mini(rock,3)+mini(orchard,3)-distance*.088-margin*.16
+	var i:=scores.bsearch(-quality)
+	scores.insert(i,-quality)
+	shortlist.insert(i,c)
+
+func _claim(t:Town,a:Vector2i) -> Site:
+	if not _lot(t,a): return null
+	var nav:=t.nav
+	for offset in [Vector2i(5,0),Vector2i(-5,0),Vector2i(0,5),Vector2i(0,-5),Vector2i(4,3),Vector2i(-4,-3)]:
+		var b:Vector2i=a+offset
+		if not _lot(t,b): continue
+		var original:=nav.sizes[nav.regions[nav.index(t.site.store)]]
+		for anchor in [a,b]:
+			for off in Site.FOOTPRINT: nav.block(anchor+off,true)
+		var link:=nav.expedition(t.site.store,a+Site.DOOR)
+		if not link.is_empty() and link.size()<=81 and nav.sizes[nav.regions[nav.index(t.site.store)]]==original-8:
+			var site:=Site.new(t.eco,true)
+			if site._survey(a+Site.DOOR,b+Site.DOOR,water,true):
+				site.plots.assign([a,b])
+				return site
+		for anchor in [a,b]:
+			for off in Site.FOOTPRINT: nav.block(anchor+off,false)
+		# Nearby lots use the same local resources and water supply.
+		if not link.is_empty(): break
+	return null
+
+func scan(all:Array) -> Site:
+	var t:Town=all[source]
+	if cursor<SIDE*SIDE:
+		for i in 48:
+			var c:=t.site.store+Vector2i(cursor%SIDE,cursor/SIDE)*2-Vector2i.ONE*RADIUS
+			_sample(t,all,c)
+			cursor+=1
+			if cursor>=SIDE*SIDE: break
+		return null
+	if attempt>=shortlist.size():
+		begin(-1)
+		return null
+	var a:=shortlist[attempt]
+	attempt+=1
+	return _claim(t,a)

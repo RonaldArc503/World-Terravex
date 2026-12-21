@@ -1,0 +1,774 @@
+extends Control
+
+const Eco=preload("res://simulation/ecosystem.gd")
+const Walkers=preload("res://simulation/walkers.gd")
+const Forest=preload("res://render/forest.gd")
+const Valley=preload("res://render/valley.gd")
+const Camp=preload("res://render/camp.gd")
+const Town=preload("res://simulation/settlement.gd")
+var camp:Camp
+var town:Town
+const Network=Walkers.Routes
+const RoutePanel=preload("res://render/route_panel.gd")
+var route_panel:=RoutePanel.new()
+var routes_open:=false
+var camp_open:=false
+var family_open:=false
+var trades_open:=false
+var page:=0
+var hut_id:=-1
+var field_id:=-1
+var plots:Dictionary[int,Rect2]={}
+var buildings:Dictionary[int,Rect2]={}
+var residents:Dictionary[int,Rect2]={}
+var relatives:Dictionary[int,Rect2]={}
+const NONE:=Vector2i(999,999)
+const GOLD:=Color("ffda83")
+const LEAF:=Color("bde286")
+const TEXT:=Color("fff3d2")
+const DIM:=Color("b1c7b9")
+const INK:=Color("182524")
+const BASE:=Color("182a2af5")
+const LINE:=Color("536957")
+var sim:Walkers
+var eco:Eco
+var camera:Camera3D
+var forest:Forest
+var terrain:Valley
+var opened:=false
+var planting:=false
+var selected:Eco.Plant
+var stone:=NONE
+var preview:=NONE
+var followed:=-1
+var speed:=1
+var message:=""
+var timeout:=0.
+var fraction:=0.
+var actions:Dictionary[int,Rect2]={}
+var panels:Array[Rect2]=[]
+var font:=ThemeDB.fallback_font
+
+func bind(model:Walkers,cam:Camera3D,woods:Forest,ground:Valley,village:Camp):
+	mouse_filter=MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sim=model
+	camp=village
+	town=sim.town
+	routes_open=false
+	trades_open=false
+	page=0
+	family_open=false
+	camp_open=town!=null and not town.people.is_empty() and not opened
+	residents.clear()
+	relatives.clear()
+	eco=model.eco
+	camera=cam
+	forest=woods
+	terrain=ground
+	clear()
+	timeout=0.
+	actions.clear()
+	plots.clear()
+	buildings.clear()
+	panels.clear()
+
+func select_town(number:int):
+	if town==sim.routes.towns[number]: return
+	clear()
+	town=sim.routes.towns[number]
+	page=0
+	residents.clear()
+	relatives.clear()
+	plots.clear()
+	buildings.clear()
+
+func clear():
+	routes_open=false
+	selected=null
+	stone=NONE
+	hut_id=-1
+	field_id=-1
+	followed=-1
+	planting=false
+
+func notify(text:String):
+	message=text
+	timeout=2.35
+
+func update_view(dt:float,follow:int,f:float):
+	fraction=f
+	if follow>=sim.animals.size(): select_town(town.people[follow-sim.animals.size()].village)
+	followed=follow
+	if selected and not selected.alive:
+		selected=null
+		notify("El árbol ya no está disponible")
+	if stone!=NONE and not eco.stones.has(stone):
+		stone=NONE
+		notify("La roca ya fue extraída")
+	if planting:
+		preview=ground_cell(get_local_mouse_position())
+	if timeout>0.: timeout-=dt
+	queue_redraw()
+
+func ground_cell(screen:Vector2) -> Vector2i:
+	var origin:=camera.project_ray_origin(screen)
+	var ray:=camera.project_ray_normal(screen)
+	var length:=(32.-origin.y)/ray.y
+	while length<170.:
+		var p:=origin+ray*length
+		if p.y< -16.: break
+		if p.y<=sim.map.height(p.x,p.z):
+			for j in 5:
+				var step:=.4/pow(2.,j+1)
+				length+=step if p.y>sim.map.height(p.x,p.z) else -step
+				p=origin+ray*length
+			return Vector2i(roundi(p.x),roundi(p.z))
+		length+=.4
+	return NONE
+
+func _cell_point(c:Vector2i) -> Vector3:
+	return Vector3(c.x,sim.map.height(c.x,c.y),c.y)
+
+func plant_at(c:Vector2i):
+	if eco.seeds<1:
+		notify("Recoge manzanas para obtener semillas")
+		planting=false
+		return
+	var sprout:=eco.sow(c)
+	if not sprout:
+		notify("Busca tierra húmeda, libre y con poca pendiente")
+		return
+	clear()
+	selected=sprout
+	notify("Manzano sembrado")
+
+func action(code:int):
+	if code in [KEY_L,KEY_O,KEY_F2,KEY_F4,KEY_P]: routes_open=false
+	match code:
+		KEY_V: get_parent().show_routes()
+		KEY_L,KEY_O:
+			if sim.map.version==1:
+				notify("Estas opciones requieren un valle nuevo con F9")
+			elif town and not town.living.is_empty():
+				family_open=code==KEY_L and not (family_open and camp_open)
+				trades_open=code==KEY_O and not (trades_open and camp_open)
+				camp_open=true
+				opened=false
+				planting=false
+				if _founder(): page=town.living.find(town.people[followed-sim.animals.size()])/6
+		KEY_PAGEUP,KEY_PAGEDOWN:
+			if camp_open and town:
+				page=posmod(page+(1 if code==KEY_PAGEDOWN else -1),_pages())
+		KEY_F4:
+			if town and not town.people.is_empty():
+				camp_open=not camp_open
+				opened=false
+				planting=false
+		KEY_F2:
+			camp_open=false
+			opened=not opened
+			if not opened: planting=false
+		KEY_P:
+			if planting:
+				planting=false
+			else:
+				clear()
+				opened=true
+				camp_open=false
+				planting=true
+		KEY_G:
+			speed=1 if speed==4 else speed*2
+			notify("Velocidad   ×%d"%speed)
+		KEY_F:
+			if not selected: return
+			var fruit:=eco.harvest(selected)
+			if fruit>0:
+				var extra:="    +%d semillas"%fruit if selected.kind==2 else ""
+				notify("+%d fruta%s"%[fruit,extra])
+			else:
+				notify("Sin fruta libre para recoger")
+		KEY_X:
+			if selected:
+				var n:=eco.fell(selected)
+				if n>0:
+					notify("+%d madera"%n)
+					selected=null
+				else: notify("Deja crecer el árbol antes de talarlo")
+			elif stone!=NONE:
+				var n:=eco.mine(stone)
+				if n>0:
+					notify("+%d piedra"%n)
+				stone=NONE
+
+# Returns a follow index, -1 for a terrain selection, or -2 for a HUD click.
+func click(screen:Vector2) -> int:
+	for code in actions:
+		if actions[code].has_point(screen):
+			action(code)
+			return -1 if code==KEY_P else -2
+	for id in relatives:
+		if relatives[id].has_point(screen) and town.people[id].alive:
+			clear()
+			select_town(town.people[id].village)
+			page=town.living.find(town.people[id])/6
+			return sim.animals.size()+id
+	for id in residents:
+		if residents[id].has_point(screen) and town.people[id].alive:
+			clear()
+			return sim.animals.size()+id
+	for i in plots:
+		if plots[i].has_point(screen):
+			clear()
+			field_id=i
+			return -1
+	for i in buildings:
+		if buildings[i].has_point(screen):
+			clear()
+			hut_id=i
+			return -1
+	for rect in panels:
+		if rect.has_point(screen): return -2
+	if planting:
+		plant_at(ground_cell(screen))
+		return -1
+	clear()
+	var px:=size.y/camera.size
+	var best:=clampf(px*.5,5.,18.)
+	var id:=-1
+	if town:
+		for local in sim.routes.towns:
+			for p in local.living:
+				if p.sheltered or not camp.figures.has(p.id): continue
+				var pos:=camp.figures[p.id].position+Vector3.UP*camp.figures[p.id].scale.y*.52
+				var diff:=camera.unproject_position(pos)-screen
+				if absf(diff.x)<maxf(5.,px*.46) and absf(diff.y)<maxf(6.,px*.9):
+					select_town(local.number)
+					return sim.animals.size()+p.id
+			for i in local.huts.size():
+				var h:=local.huts[i]
+				var top:=h.base+Vector3.UP*(.16+h.progress()*1.18)
+				var distance:=camera.unproject_position(top).distance_to(screen)
+				if distance<px*((1. if h.kind==0 else 1.5)+.36*h.progress()):
+					select_town(local.number)
+					hut_id=i
+					return -1
+			if not local.fields.is_empty():
+				var cell:=ground_cell(screen)
+				for i in local.fields.size():
+					if Rect2i(local.fields[i].origin,Town.Plan.SIZES[Town.Plan.FIELD]).has_point(cell):
+						select_town(local.number)
+						field_id=i
+						return -1
+	for i in sim.positions.size():
+		if sim.animals[i].action==Walkers.ABSENT: continue
+		var pos:=sim.interpolated(i,fraction)+Vector3.UP*.4
+		var d:=camera.unproject_position(pos).distance_to(screen)
+		if d<best:
+			best=d
+			id=i
+	if id>=0: return id
+	var nearest:=INF
+	var up:=Vector3.UP.lerp(camera.basis.y,.63).normalized()
+	var scale_y:=up.dot(camera.basis.y)*px
+	for c in eco.trees:
+		var t:=eco.trees[c]
+		var base:=camera.unproject_position(t.point)
+		var h:=t.height()
+		var width:=h*px*.77
+		var uv:=Vector2((screen.x-base.x)/width+.5,1.+(screen.y-base.y)/(h*scale_y))
+		if uv.x<0. or uv.y<0. or uv.x>=1. or uv.y>=1.: continue
+		if forest.hidden and h>2. and absf(base.x/size.x-.5)<.115 and base.y>size.y*.5 and base.y<size.y*.825: continue
+		var mask:=forest.masks[t.art if t.stage>0 else 14]
+		if mask.get_pixel(int(uv.x*mask.get_width()),int(uv.y*mask.get_height())).a<.5: continue
+		var depth:=(camera.position-t.point).dot(camera.basis.z)
+		if depth<nearest:
+			nearest=depth
+			selected=t
+	if not selected:
+		for c in eco.stones:
+			var p:=camera.unproject_position(_cell_point(c)+Vector3.UP*eco.stones[c]*.31)
+			var d:=p.distance_to(screen)
+			if d<maxf(5.,px*eco.stones[c]) and d<nearest:
+				stone=c
+				nearest=d
+	return -1
+
+func _text(pos:Vector2,s:String,color:=TEXT,points:=12):
+	draw_string(font,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,points,color)
+
+func _panel(rect:Rect2):
+	panels.append(rect)
+	draw_rect(rect.grow(2.),Color("111b1d"))
+	draw_rect(rect,LINE)
+	draw_rect(rect.grow(-1.),BASE)
+	draw_rect(Rect2(rect.position,Vector2(32,2)),GOLD)
+
+func _button(box:Rect2,label:String,key:int,enabled:=true):
+	var hover:=box.has_point(get_local_mouse_position())
+	var bg:=Color("415d46") if enabled else Color("263632")
+	if enabled:
+		actions[key]=box
+		if hover: bg=Color("577c4d")
+	draw_rect(box,bg)
+	draw_rect(box,Color("789164") if enabled else LINE,false)
+	_text(box.position+Vector2(7,15),label,TEXT if enabled else Color("87978a"),11)
+
+func _bar(p:Vector2,w:int,value:float,col:Color):
+	draw_rect(Rect2(p,Vector2(w,5)),Color("0c191c"))
+	draw_rect(Rect2(p,Vector2(roundf(w*clampf(value,0.,1.)),5)),col)
+
+func _marker(world:Vector3,color:Color):
+	var p:=camera.unproject_position(world).round()
+	for i in 5:
+		draw_rect(Rect2(p+Vector2(i-5,i-10),Vector2(11-i*2,3)),INK)
+	for i in 4:
+		draw_rect(Rect2(p+Vector2(i-4,i-10),Vector2(9-i*2,2)),color)
+
+func _founder() -> bool:
+	return followed>=sim.animals.size()
+
+func _draw_walk(p:Town.Person):
+	var pos:=camp.figures[p.id].position
+	var start:=camera.unproject_position(pos)
+	for j in range(p.waypoint,p.path.size()):
+		var end:=camera.unproject_position(town.point(Vector2i(p.path[j])))
+		draw_dashed_line(start,end,INK,3.,5.)
+		draw_dashed_line(start,end,GOLD,1.,5.)
+		start=end
+	if p.sheltered:
+		_marker(town.huts[p.hut].base+Vector3.UP*2.88,LEAF)
+	else:
+		_marker(pos+Vector3.UP*2.22,LEAF)
+
+func _pages() -> int:
+	return maxi(1,ceili(town.living.size()/6.))
+
+func _draw_group():
+	var o:=Vector2(size.x-201,12)
+	var expanded:=not town.fields.is_empty()
+	var compact:=town.fields.size()>3 or town.huts.size()>5
+	var height:=244+town.fields.size()*20+maxi(0,town.huts.size()-2)*18 if expanded else 240
+	if compact: height=370
+	if family_open or trades_open: height=377
+	_panel(Rect2(o,Vector2(189,height+26)))
+	var living:=town.living.size()
+	var title:String="Oficios" if trades_open else "Familias" if family_open else (Network.NAMES[town.number] if sim.map.version>1 else "Campamento")
+	_text(o+Vector2(10,21),title,TEXT,14)
+	_text(o+Vector2(138,20),"×%d  F4"%speed,GOLD,11)
+	var food:="%d hab.    ·    %d de fruta"%[living,town.pantry]
+	if expanded: food="%d hab.  ·  %d fruta  ·  %d grano"%[living,town.pantry,town.grain]
+	if trades_open: food="%d habitantes   ·   %d clases"%[living,town.trades.lessons]
+	if family_open: food="Año %d   ·   %d hab.   ·   %d plazas"%[1+town.family.clock/Town.Family.YEAR,living,town.family.beds(town)]
+	_text(o+Vector2(10,39),food,LEAF,11)
+	page=clampi(page,0,_pages()-1)
+	for j in mini(6,living-page*6):
+		var p:=town.living[page*6+j]
+		var at:=o+Vector2(7,46+19*j)
+		var box:=Rect2(at,Vector2(175,19))
+		residents[p.id]=box
+		if followed==sim.animals.size()+p.id or box.has_point(get_local_mouse_position()):
+			draw_rect(box,Color("425c48"))
+		_text(at+Vector2(3,14),str(j+1),DIM,10)
+		draw_texture_rect_region(camp.art.portrait(p),Rect2(at+Vector2(14,1),Vector2(18,18)),Rect2(6,0,18,18))
+		_text(at+Vector2(36,14),p.first_name,TEXT,11)
+		var label:=p.activity()
+		if p.cargo!=Town.EMPTY and p.task<Town.MIGRATE: label="%d de %s"%[p.load_count,Town.GOODS[p.cargo]]
+		if family_open:
+			var role:=Town.Family.stage(p.age)
+			if p.due>0: role="Espera bebé"
+			elif p.partner>=0: role="Con "+town.people[p.partner].first_name
+			label="%d a.   %s"%[p.age,role]
+		if trades_open:
+			label=Town.Trades.title(p)
+			if p.peer>=0: label=p.activity()
+			elif p.trade>=0: label+="  "+str(p.skill[p.trade])
+		var accent:=p.due>0 or (p.cargo!=Town.EMPTY and not family_open)
+		if trades_open: accent=p.peer>=0 or (p.trade>=0 and p.skill[p.trade]>=Town.Trades.MASTER)
+		_text(at+Vector2(77,14),label,GOLD if accent else DIM,10)
+	draw_line(o+Vector2(10,165),o+Vector2(179,165),LINE)
+	if sim.map.version>1:
+		_button(Rect2(o+Vector2(7,171),Vector2(73,21)),"L  Aldea" if family_open else "L  Familias",KEY_L)
+		_button(Rect2(o+Vector2(84,171),Vector2(65,21)),"O  Aldea" if trades_open else "O  Oficios",KEY_O)
+		_button(Rect2(o+Vector2(151,171),Vector2(16,21)),"‹",KEY_PAGEUP,_pages()>1)
+		_button(Rect2(o+Vector2(168,171),Vector2(16,21)),"›",KEY_PAGEDOWN,_pages()>1)
+		if _pages()>1: _text(o+Vector2(108,20),"%d/%d"%[page+1,_pages()],DIM,10)
+	else: _text(o+Vector2(10,187),"Valle clásico",DIM,11)
+	o.y+=26
+	if trades_open:
+		_draw_trades(o)
+		return
+	if family_open:
+		_draw_family(o)
+		return
+	if expanded:
+		_draw_production(o,compact)
+		return
+	for i in town.huts.size():
+		var h:=town.huts[i]
+		var at:=o+Vector2(10,181+31*i)
+		buildings[i]=Rect2(at-Vector2(0,13),Vector2(168,29))
+		_text(at,"Refugio %d"%(i+1),TEXT,11)
+		_text(at+Vector2(74,0),Town.STAGES[h.stage],LEAF,11)
+		_bar(at+Vector2(0,6),168,h.progress(),GOLD if h.stage<4 else LEAF)
+
+func _relative(id:int) -> String:
+	var p:=town.people[id]
+	return p.first_name+("" if p.alive else " †")
+
+func _relatives(at:Vector2,label:String,ids:Array,shade:Color):
+	_text(at,label,DIM,10)
+	at.x+=40
+	for id in ids:
+		var name:=_relative(id)
+		var width:=font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+		var rect:=Rect2(at-Vector2(2,12),Vector2(width+4,15))
+		if town.people[id].alive:
+			relatives[id]=rect
+			if rect.has_point(get_local_mouse_position()): draw_rect(rect,LINE)
+			draw_line(at+Vector2(0,2),at+Vector2(width,2),LINE)
+		_text(at,name,shade,10)
+		at.x+=width+8
+
+func _draw_trades(o:Vector2):
+	var book:=town.trades
+	if not _founder():
+		_text(o+Vector2(10,186),"Oficios en la aldea",GOLD,12)
+		for i in Town.Trades.NAMES.size():
+			var active:=0
+			for member in town.living:
+				if member.age>=18 and member.trade==i: active+=1
+			var y:=205+16*i
+			_text(o+Vector2(10,y),Town.Trades.NAMES[i],TEXT,11)
+			_text(o+Vector2(98,y),str(active),LEAF,11)
+			_text(o+Vector2(117,y),Town.Trades.TOOLS[i],DIM,10)
+		draw_line(o+Vector2(10,294),o+Vector2(179,294),LINE)
+		_text(o+Vector2(10,310),"%d clases   ·   %d herramientas"%[book.lessons,book.tools.size()],GOLD,10)
+		_text(o+Vector2(10,327),"%d sucesiones en la aldea"%book.successions,TEXT,11)
+		_text(o+Vector2(10,343),"Heredados   %d útiles · %d casas"%[book.inherited_tools,book.inherited_homes],DIM,10)
+		_text(o+Vector2(10,363),"Elige a alguien para ver su oficio",LEAF,10)
+		return
+	var p:=town.people[followed-sim.animals.size()]
+	_text(o+Vector2(10,185),p.first_name+"   ·   "+Town.Trades.rank_name(p),GOLD,12)
+	var intro:="Aprende al trabajar" if p.age>=18 else "Aprenderá a partir de los 8 años"
+	if p.age>=8 and p.age<18: intro="Aprende de su familia"
+	if p.trade>=0: intro=Town.Trades.title(p)+"   ·   +%d %%"%book.bonus(p,p.trade) if p.age>=18 else "Aprendiz de "+Town.Trades.title(p).to_lower()
+	if p.peer>=0:
+		intro=("Enseña a " if p.task==Town.TEACH else "Aprende de ")+town.people[p.peer].first_name
+	elif p.teacher>=0 and p.age<18: intro="%d clases   ·   Última con %s"%[p.lessons,town.people[p.teacher].first_name]
+	_text(o+Vector2(10,202),intro,LEAF,11)
+	for i in Town.Trades.NAMES.size():
+		var y:=219+14*i
+		var quantity:=book.tools.count(Vector2i(i,p.id))
+		if quantity>0: _text(o+Vector2(77,y),str(quantity),GOLD,9)
+		var shade:=GOLD if i==p.trade else LEAF
+		_text(o+Vector2(10,y),Town.Trades.NAMES[i],shade if i==p.trade else TEXT,10)
+		_bar(o+Vector2(88,y-7),63,p.skill[i]/100.,shade)
+		_text(o+Vector2(157,y),str(p.skill[i]),DIM,10)
+	draw_line(o+Vector2(10,298),o+Vector2(179,298),LINE)
+	var gear:=book.possessions(p)
+	var items:="Sin herramientas" if gear.is_empty() else ", ".join(gear)
+	if gear.size()>2: items="%d útiles   ·   Cantidad en dorado"%gear.size()
+	_text(o+Vector2(10,314),items,TEXT,10)
+	var titles:=book.titles(town,p.id)
+	if titles.is_empty(): _text(o+Vector2(10,330),"Sin casas en propiedad",DIM,10)
+	else:
+		_text(o+Vector2(10,331),"Propiedad",DIM,10)
+		for j in titles.size():
+			var id:=titles[j]
+			var label:="R"+str(id+1) if id<2 else "V"+str(id-4)
+			var box:=Rect2(o+Vector2(64+j*24,319),Vector2(22,15))
+			buildings[id]=box
+			draw_rect(box,LINE if box.has_point(get_local_mouse_position()) else Color("344f43"))
+			_text(box.position+Vector2(4,11),label,LEAF,10)
+	if p.received>0:
+		_text(o+Vector2(10,348),"Última herencia   ·   %d en total"%p.received,GOLD,10)
+		_text(o+Vector2(10,364),p.bequest,TEXT,11)
+	elif p.peer>=0:
+		var tutor:=town.people[p.peer] if p.task==Town.STUDY else p
+		_text(o+Vector2(10,350),"Clase de "+Town.Trades.title(tutor).to_lower(),GOLD,11)
+		_bar(o+Vector2(10,358),167,1.-float(p.remaining)/Town.Trades.LESSON,LEAF)
+	elif p.teacher>=0:
+		_text(o+Vector2(10,351),"Clases en familia   ·   %d"%p.lessons,DIM,10)
+		_relatives(o+Vector2(10,366),"Guía",[p.teacher],LEAF)
+	else:
+		_text(o+Vector2(10,352),"Especialista a los 12 puntos",DIM,10)
+		_text(o+Vector2(10,366),"Maestría a los 70 puntos",DIM,10)
+
+func _draw_family(o:Vector2):
+	var pairs:=0
+	var children:=0
+	var elders:=0
+	for person in town.living:
+		if person.partner>=0 and person.female: pairs+=1
+		if person.age<18: children+=1
+		if person.age>=60: elders+=1
+	var family:=town.family
+	_text(o+Vector2(10,187),"Parejas %d  ·  Menores %d  ·  60+ %d"%[pairs,children,elders],GOLD,10)
+	_text(o+Vector2(10,204),"Nacimientos %d   ·   Muertes %d"%[family.births,family.deaths],DIM,10)
+	draw_line(o+Vector2(10,213),o+Vector2(179,213),LINE)
+	if _founder():
+		var p:=town.people[followed-sim.animals.size()]
+		_text(o+Vector2(10,232),"%s   ·   Generación %d"%[p.first_name,p.generation],TEXT,12)
+		var parents:="Fundador" if p.id<6 else "De otro valle"
+		if p.id<6 and p.female: parents="Fundadora"
+		if p.mother>=0: _relatives(o+Vector2(10,249),"Padres",[p.mother,p.father],TEXT)
+		else: _text(o+Vector2(10,249),parents,DIM,11)
+		if p.partner>=0:
+			_relatives(o+Vector2(10,266),"Pareja",[p.partner],GOLD)
+			if p.due>0: _text(o+Vector2(103,266),"Bebé en %d s"%ceili((p.due-family.clock)*.1),GOLD,10)
+		elif p.age>=18: _text(o+Vector2(10,266),"Sin pareja",DIM,11)
+		else:
+			_text(o+Vector2(10,266),Town.Family.stage(p.age),GOLD,11)
+		if p.age>=18:
+			if p.children.is_empty(): _text(o+Vector2(10,283),"Sin hijos",DIM,10)
+			else: _relatives(o+Vector2(10,283),"Hijos",p.children,LEAF)
+		else:
+			_text(o+Vector2(10,283),"Mayoría de edad a los 18 años",DIM,10)
+		var home:=town.huts[p.home]
+		buildings[p.home]=Rect2(o+Vector2(8,287),Vector2(171,17))
+		if buildings[p.home].has_point(get_local_mouse_position()): draw_rect(buildings[p.home],LINE)
+		_text(o+Vector2(10,300),"Hogar   "+(home.title(p.home) if home.stage==4 else "En obras"),DIM,11)
+	else:
+		_text(o+Vector2(10,233),"Vida en la aldea",TEXT,13)
+		_text(o+Vector2(10,252),"Bebés en camino   %d"%family.pending_births(town),LEAF,11)
+		_text(o+Vector2(10,269),"Llegadas de otros valles   %d"%family.arrivals,DIM,11)
+		_text(o+Vector2(10,289),"Elige un nombre para consultar",TEXT,10)
+		_text(o+Vector2(10,302),"su familia y su vivienda.",TEXT,10)
+	draw_line(o+Vector2(10,310),o+Vector2(179,310),LINE)
+	_text(o+Vector2(10,327),"Último suceso",GOLD,11)
+	var news:="El grupo busca refugio" if family.recent.is_empty() else family.recent[-1]
+	draw_multiline_string(font,o+Vector2(10,345),news,HORIZONTAL_ALIGNMENT_LEFT,169,10,2,DIM)
+
+func _draw_production(o:Vector2,compact:bool):
+	var y:=182
+	_text(o+Vector2(10,y),"Refugios  2/2",LEAF,11)
+	_text(o+Vector2(105,y),"Semillas  %d"%town.seeds,GOLD,10)
+	for i in range(2,mini(5,town.huts.size())):
+		var h:=town.huts[i]
+		y+=18
+		var rect:=Rect2(o+Vector2(7,y-13),Vector2(175,17))
+		buildings[i]=rect
+		if i==hut_id or rect.has_point(get_local_mouse_position()): draw_rect(rect,Color("37534a"))
+		_text(o+Vector2(10,y),h.title(i),TEXT,11)
+		if h.stage==4: _text(o+Vector2(116,y),"En uso",LEAF,11)
+		else: _bar(o+Vector2(105,y-7),71,h.progress(),GOLD)
+	if compact:
+		y+=18
+		_text(o+Vector2(10,y),"U   Viviendas",GOLD,11)
+		for i in range(5,town.huts.size()):
+			var r:=Rect2(o+Vector2(98+(i-5)*28,y-12),Vector2(24,16))
+			buildings[i]=r
+			draw_rect(r,Color("425c48") if i==hut_id or r.has_point(get_local_mouse_position()) else LINE)
+			_text(r.position+Vector2(8,12),str(i-4),TEXT,10)
+			if town.huts[i].stage<4: _bar(r.position+Vector2(0,14),24,town.huts[i].progress(),GOLD)
+	y+=19
+	_text(o+Vector2(10,y),"Madera  %d     Piedra  %d"%[town.stock.x,town.stock.y],DIM,11)
+	y+=10
+	draw_line(o+Vector2(10,y),o+Vector2(179,y),LINE)
+	_text(o+Vector2(10,y+16),"Cultivos",GOLD,12)
+	_text(o+Vector2(113,y+16),"J · visitar",DIM,10)
+	y+=21
+	for i in town.fields.size():
+		var f:=town.fields[i]
+		if compact:
+			var tile:=Rect2(o+Vector2(9+(i%3)*57,y+(i/3)*22),Vector2(54,20))
+			plots[i]=tile
+			var fill:Color=[Color("65513c"),Color("745134"),Color("36545d"),Color("41643c"),Color("88642b"),Color("483c37")][f.stage]
+			draw_rect(tile,fill)
+			if i==field_id or tile.has_point(get_local_mouse_position()): draw_rect(tile,GOLD,false)
+			_text(tile.position+Vector2(4,13),f.title()+" "+str(i+1),TEXT,10)
+			if f.stage==Town.Field.GROWING: _bar(tile.position+Vector2(1,15),52,f.progress(),LEAF)
+			continue
+		var rect:=Rect2(o+Vector2(7,y+i*20),Vector2(175,19))
+		plots[i]=rect
+		if i==field_id or rect.has_point(get_local_mouse_position()): draw_rect(rect,Color("37534a"))
+		_text(rect.position+Vector2(3,14),f.title()+" "+str(i+1),TEXT,10)
+		var status:String=Town.Field.STAGES[f.stage]
+		if f.stage==Town.Field.GROWING: status="Brote   %d %%"%floori(f.progress()*100.)
+		if f.worker>=0: status=town.people[f.worker].activity()
+		_text(rect.position+Vector2(78,14),status,GOLD if f.stage==Town.Field.RIPE else LEAF,10)
+
+func _draw_details(o:Vector2):
+	if field_id>=0:
+		var f:=town.fields[field_id]
+		_text(o+Vector2(12,19),"%s %d   ·   %s"%[f.title(),field_id+1,Town.Field.STAGES[f.stage]],LEAF,13)
+		_text(o+Vector2(12,38),"Fertilidad %d %%   ·   Humedad %d %%   ·   %d cosechas"%[roundi(f.fertility*100.),roundi(f.moisture*100.),f.harvests],TEXT,11)
+		var info:="Rendimiento  %d de grano"%f.output
+		if f.worker>=0:
+			var person:=town.people[f.worker]
+			info=person.first_name+" · "+person.activity()
+		elif f.stage==Town.Field.GROWING: info="Madurará en %d s"%ceili((f.duration-f.elapsed)*.1)
+		elif f.stage==Town.Field.RIPE and town.granary<0: info="Falta el granero"
+		elif f.stage==Town.Field.RIPE and town.grain+f.output-1>Town.GRANARY_LIMIT: info="Granero lleno"
+		_text(o+Vector2(12,59),info,GOLD,11)
+		_bar(o+Vector2(195,53),121,f.progress(),LEAF)
+		return
+	if hut_id>=0:
+		var h:=town.huts[hut_id]
+		_text(o+Vector2(12,19),h.title(hut_id)+"   ·   "+Town.STAGES[h.stage],LEAF,13)
+		_text(o+Vector2(12,38),"Recibido   %d madera   ·   %d piedra   ·   %d viajes"%[h.delivered.x,h.delivered.y,h.deliveries],TEXT,11)
+		var status:="Capacidad de tres personas"
+		if h.kind==Town.GRANARY: status="%d/%d grano  ·  %d semillas"%[town.grain,Town.GRANARY_LIMIT,town.seeds]
+		if h.kind==Town.DEPOT: status="%d/32 madera  ·  %d/18 piedra"%[town.stock.x,town.stock.y]
+		if h.beds()>0:
+			var occupied:=0
+			for member in town.living:
+				if member.home==hut_id: occupied+=1
+			status="%d de %d plazas ocupadas"%[occupied,h.beds()]
+		if h.stage<4:
+			var need:Vector2i=h.bill()+h.used-h.delivered
+			status="Faltan %d madera y %d piedra"%[maxi(0,need.x),maxi(0,need.y)]
+			if h.ready(): status="Listo para construir" if h.builder<0 else "Trabaja "+town.people[h.builder].first_name
+		_text(o+Vector2(12,59),status,GOLD,11)
+		if h.owner>=0:
+			_relatives(o+Vector2(194,59),"Titular",[h.owner],LEAF)
+		else: _bar(o+Vector2(194,53),122,h.progress(),LEAF)
+		return
+	var p:=town.people[followed-sim.animals.size()]
+	_icon(camp.art.portrait(p),o)
+	var age:="%d años"%p.age if p.age!=1 else "1 año"
+	if p.age<1: age="Menos de 1 año"
+	_text(o+Vector2(66,19),"%s  ·  %s  ·  %s"%[p.first_name,age,p.activity()],LEAF,12)
+	var info:=Town.Family.stage(p.age)+"   ·   Generación "+str(p.generation) if sim.map.version>1 else "Viajes completados  %d"%p.trips
+	if p.trade>=0 and p.age>=18: info=Town.Trades.title(p)+"   ·   "+Town.Trades.rank_name(p)
+	if p.peer>=0: info=("Enseña a " if p.task==Town.TEACH else "Aprende de ")+town.people[p.peer].first_name
+	if p.age<1: info="Bebé   ·   %d meses"%((town.family.clock-p.born)*12/Town.Family.YEAR)
+	if p.cargo!=Town.EMPTY:
+		var destination:="Despensa" if p.hut<0 else town.huts[p.hut].title(p.hut)
+		if p.plot>=0: destination="Campo "+str(p.plot+1)
+		if p.task>=Town.MIGRATE: destination=Network.NAMES[sim.routes.origin if p.task==Town.RETURNING else sim.routes.dest]
+		info="%d de %s  →  "%[p.load_count,Town.GOODS[p.cargo]]+destination
+	elif p.task==Town.BUILD: info=town.huts[p.hut].title(p.hut)+" · "+Town.STAGES[town.huts[p.hut].stage+1]
+	_text(o+Vector2(66,35),info,GOLD,11)
+	for i in 3:
+		var at:=o+Vector2(66+85*i,52)
+		_text(at,["Hambre","Sed","Energía"][i],TEXT,10)
+		_bar(at+Vector2(0,6),76,[p.appetite,p.thirst,p.energy][i],[Color("f4a367"),Color("7bc8eb"),LEAF][i])
+
+func _draw_route():
+	var a:=sim.animals[followed]
+	var p:=sim.interpolated(followed,fraction)
+	var last:=camera.unproject_position(p)
+	for i in range(a.waypoint,a.path.size()):
+		var target:=camera.unproject_position(_cell_point(Vector2i(a.path[i])))
+		draw_dashed_line(last,target,Color("15221dba"),4.,5.)
+		draw_dashed_line(last,target,Color("ffe49ae6"),2.,5.)
+		last=target
+	if a.target and a.target.alive:
+		_marker(a.target.point+Vector3.UP*a.target.height(),GOLD)
+	if a.action==Walkers.HUNT and a.prey>=0 and sim.animals[a.prey].action!=Walkers.ABSENT:
+		_marker(sim.interpolated(a.prey,fraction)+Vector3.UP,Color("ff955e"))
+	_marker(p+Vector3.UP*1.4,LEAF)
+
+func _draw_summary():
+	var o:=Vector2(size.x-207,12)
+	_panel(Rect2(o,Vector2(195,209)))
+	_text(o+Vector2(12,22),"Ecosistema",TEXT,15)
+	_text(o+Vector2(137,21),"×%d   F2"%speed,GOLD,11)
+	var counts:=eco.stages
+	_text(o+Vector2(12,42),"%d árboles   ·   %d adultos"%[eco.trees.size(),counts[3]],LEAF)
+	_text(o+Vector2(12,59),"%d semillas   ·   %d brotes"%[counts[0],counts[1]],DIM,11)
+	_text(o+Vector2(12,75),"%d jóvenes   ·   %d nuevos"%[counts[2],eco.born],DIM,11)
+	draw_line(o+Vector2(12,84),o+Vector2(183,84),LINE)
+	_text(o+Vector2(12,100),"Recurso",GOLD,11)
+	_text(o+Vector2(78,100),"Valle",GOLD,11)
+	_text(o+Vector2(129,100),"Bolsa",GOLD,11)
+	var rows:=[["Fruta",eco.food,eco.picked],["Madera",eco.available_wood,eco.wood],["Piedra",eco.available_stone,eco.stone]]
+	for i in 3:
+		var y:=116+i*15
+		_text(o+Vector2(12,y),rows[i][0],TEXT,11)
+		_text(o+Vector2(78,y),str(rows[i][1]),DIM,11)
+		_text(o+Vector2(129,y),str(rows[i][2]),LEAF,11)
+	_text(o+Vector2(12,166),"%d animales   ·   %d capturas"%[sim.living(),sim.kills],LEAF,11)
+	_button(Rect2(o+Vector2(10,178),Vector2(175,22)),"P   Cancelar siembra" if planting else "P   Sembrar manzano  ·  %d"%eco.seeds,KEY_P)
+
+func _icon(texture:Texture2D,o:Vector2):
+	var ratio:=texture.get_size().aspect()
+	var extent:=Vector2(ratio,1.)*(52./maxf(ratio,1.))
+	draw_texture_rect(texture,Rect2((o+Vector2(34,37)-extent*.5).round(),extent.round()),false)
+
+func _draw_selection():
+	var o:=Vector2(roundf(size.x*.5)-165,size.y-87)
+	_panel(Rect2(o,Vector2(330,75)))
+	if _founder() or hut_id>=0 or field_id>=0:
+		_draw_details(o)
+		return
+	if selected:
+		var t:=selected
+		_icon(forest.species[23 if t.stage==0 else t.art].material.get_shader_parameter("atlas"),o)
+		_text(o+Vector2(67,20),Eco.NAMES[t.kind]+"  ·  "+Eco.STAGES[t.stage],LEAF,13)
+		if t.stage==3:
+			var extra:="    Fruta  %d/%d"%[t.fruit,Eco.CAPACITY] if not Eco.FRUIT[t.kind].is_empty() else ""
+			_text(o+Vector2(67,39),"Madera  %d"%t.timber()+extra,TEXT,11)
+			if t.reserved>0: _text(o+Vector2(214,39),"Reservados  %d"%t.reserved,DIM,11)
+		else:
+			_bar(o+Vector2(67,31),123,float(t.age)/t.maturity,LEAF)
+			_text(o+Vector2(199,38),"Madurez en %d s"%(t.maturity-t.age),TEXT,11)
+		_button(Rect2(o+Vector2(67,46),Vector2(123,21)),"F   Recoger fruta",KEY_F,t.fruit>t.reserved)
+		_button(Rect2(o+Vector2(198,46),Vector2(121,21)),"X   Talar",KEY_X,t.timber()>0)
+	elif stone!=NONE:
+		_text(o+Vector2(14,24),"Roca  ·  %d de piedra"%eco.stone_yield(stone),GOLD,14)
+		_button(Rect2(o+Vector2(14,39),Vector2(150,23)),"X   Extraer piedra",KEY_X)
+	elif followed>=0:
+		var a:=sim.animals[followed]
+		var name_tag:String=Walkers.SPECIES[a.kind]
+		_icon(forest.fauna[a.kind].mesh.material.get_shader_parameter("atlas"),o)
+		_text(o+Vector2(67,21),"%s %d   ·   %s"%[name_tag,followed+1,Walkers.ACTIONS[a.action]],GOLD,13)
+		_text(o+Vector2(67,41),"Hambre",TEXT,11)
+		_text(o+Vector2(198,41),"Energía",TEXT,11)
+		_bar(o+Vector2(67,51),115,a.appetite,Color("f7ad69"))
+		_bar(o+Vector2(198,51),115,a.energy,LEAF)
+
+func _draw():
+	actions.clear()
+	panels.clear()
+	plots.clear()
+	buildings.clear()
+	residents.clear()
+	relatives.clear()
+	if _founder(): _draw_walk(town.people[followed-sim.animals.size()])
+	elif followed>=0: _draw_route()
+	if routes_open: route_panel.map(self)
+	if town and camp_open and not routes_open:
+		for i in town.huts.size():
+			var asleep:=0
+			for person in town.living:
+				if person.sheltered and person.hut==i: asleep+=1
+			if asleep>0:
+				var sleep_at:=camera.unproject_position(town.huts[i].base+Vector3.UP*3.05).round()
+				draw_rect(Rect2(sleep_at-Vector2(18,13),Vector2(36,17)),BASE)
+				_text(sleep_at-Vector2(14,1),"Zz  %d"%asleep,LEAF,11)
+	if field_id>=0: _marker(town.fields[field_id].base+Vector3.UP*1.35,GOLD)
+	if hut_id>=0:
+		var hut:=town.huts[hut_id]
+		_marker(hut.base+Vector3.UP*(.5+hut.progress()*2.4),GOLD)
+	if selected:
+		var up:=Vector3.UP.lerp(camera.basis.y,.63).normalized()
+		_marker(selected.point+up*selected.height(),GOLD)
+	if stone!=NONE: _marker(_cell_point(stone)+Vector3.UP*eco.stones[stone],GOLD)
+	if planting and preview!=NONE:
+		var p:=camera.unproject_position(_cell_point(preview))
+		var shade:=LEAF if eco.suitable(preview) else Color("ff805f")
+		draw_arc(p,10.,0.,TAU,16,INK,4.)
+		draw_arc(p,10.,0.,TAU,16,shade,2.)
+	if routes_open: route_panel.draw(self)
+	elif opened: _draw_summary()
+	elif camp_open:
+		_draw_group()
+		if sim.map.version>1:
+			_button(Rect2(12,size.y-34,78,22),"V  Aldeas",KEY_V)
+	var active:=selected!=null or stone!=NONE or followed>=0 or hut_id>=0 or field_id>=0
+	if active: _draw_selection()
+	var info:=message if timeout>0. else ("Elige tierra libre   ·   Esc para cancelar" if planting else "")
+	if routes_open and timeout<=0.: return
+	if town and not routes_open and info.is_empty() and town.tick-sim.routes.news_at<50 and not sim.routes.notices.is_empty():
+		info=sim.routes.notices[-1]
+	if camp_open and trades_open and info.is_empty() and town.tick-town.trades.last_tick<26:
+		info=town.trades.last_event
+	if camp_open and info.is_empty() and town.tick-town.event_tick<22: info=town.last_event
+	if not info.is_empty():
+		var width:=font.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+		var p:=Vector2(roundf((size.x-width)*.5),size.y-(110 if active else 24))
+		draw_rect(Rect2(p-Vector2(10,16),Vector2(width+20,23)),BASE)
+		_text(p,info,GOLD)

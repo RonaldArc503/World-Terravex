@@ -1,0 +1,19 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 2203
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+taller | tick 4291 | edificios 5 | parcelas 4
+aldea | tick 6451 | edificios 6 | parcelas 5
+oficios | tick 6451 | edificios 6 | parcelas 5
+maestro | tick 6761 | edificios 6 | parcelas 6
+clase | tick 7314 | edificios 6 | parcelas 6
+herramienta | tick 12258 | edificios 7 | parcelas 6
+Refugio 1 · Alba → Elio
+herencia | tick 15270 | edificios 8 | parcelas 9
+propiedad | tick 15270 | edificios 8 | parcelas 9
+antes | tick 15270 | edificios 8 | parcelas 9
+Semilla 31415 | árboles 4709 | fauna 60 | generación ms 1162
+despues | tick 15270 | edificios 8 | parcelas 9
+Píxeles diferentes al cargar 0
+ESCENA DE OFICIOS | errores 0

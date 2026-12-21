@@ -1,0 +1,94 @@
+# Cuenca del Ámbar · diseño previo al prototipo
+
+La primera escena estudia una cuenca fluvial. La referencia define las proporciones de las masas, el contraste entre piedra cálida y agua azul grisácea, el follaje en grupos de color y la densidad de detalle. El arte se genera en el proyecto. La imagen de referencia no se usa como fondo.
+
+## Decisión técnica
+
+| Opción | Utilidad | Coste para este proyecto |
+|---|---|---|
+| Godot 4.6.3, Forward+ y GDScript tipado | Instalado con plantillas Windows. Permite mallas generadas, luz direccional, sombras, SSAO, shaders y lotes MultiMesh. | Medir tiempo de bucles y subida de transformaciones. Presupuesto de VRAM ajustado en la RTX 2050. |
+| Godot Mobile | Alternativa para equipos con poco margen de GPU | Habría que sustituir la oclusión ambiental de pantalla y revisar sombras. |
+| Unity con Jobs/Burst | Interesante para cálculos masivos en C# | Añade otro entorno de trabajo y otra integración de arte. |
+| Unreal con C++ | Herramientas de mundo y render de gran escala | Mayor complejidad para iterar una escena pixelada pequeña. |
+
+Usar Godot como se pidió. GDScript para cámara, generación y prototipado de reglas. Si el perfilador señala un bucle dominante, migrar solo ese sistema a C++ mediante GDExtension y conservar su contrato de datos. El editor instalado es la edición estándar. Un cambio a C# requeriría otra instalación.
+
+## Separación de responsabilidades
+
+- `world/` define las funciones de altura, humedad y distancia al cauce a partir de la semilla. La primera cuenca usa un eje sinuoso con sección variable y perfil longitudinal descendente. Las caídas se ubican donde el perfil pierde altura en poca distancia. La misma sección alimenta suelo, cantiles, agua y consultas de tránsito. El muestreo interno no debe verse en la silueta.
+- `render/` convierte esos datos en mallas por zona, texturas de píxeles y lotes por especie. Los grupos pequeños permiten descartar sectores fuera de cámara. Una cámara ortográfica y un viewport con filtro nearest separan escala de interfaz y tamaño del píxel artístico. Probar sombras direccionales y SSAO a resolución reducida antes de aumentar detalle.
+- `simulation/` mantiene identificadores y arrays contiguos de atributos por componente. Los sistemas leen el estado del tick y encolan cambios, con orden estable por ID. El render interpola posiciones. El prototipo prueba desplazamiento local y evita el cauce. Una criatura fuera de cuadro sigue recibiendo ticks.
+- `main.gd` coordina escena, cámara, entrada y diagnóstico. En fases siguientes separar comandos e historial. Las acciones del jugador también entrarán como comandos con tick, posición y parámetros.
+
+## Estado al completar el primer ciclo ecológico
+
+La [implementación del ecosistema](ECOSISTEMA.md) usa un registro por árbol y otro por animal. La simulación crea los recursos, conserva las reservas de fruta y calcula rutas, y las mallas solo proyectan sus cambios. `world/trails.gd` comparte la función de alturas con la cuenca. `simulation/ecosystem.gd` gobierna las plantas, los depósitos y los balances. `simulation/walkers.gd` escalona necesidades y decisiones de los animales. `render/field_guide.gd` gestiona las acciones del observador y la inspección. Quedan por probar estaciones, desplazamientos de largo alcance y sesiones de 30 minutos en tiempo real.
+
+## Primer asentamiento
+
+La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcelas en `world/settlement_site.gd`, el trabajo de los seis adultos en `simulation/settlement.gd` y sus recursos visuales en `render/camp.gd`, `render/hut_art.gd` y `render/people_art.gd`. El grupo comparte con la fauna las reservas de fruta, las alturas y los obstáculos. Los caminos largos de los habitantes usan una rejilla A* global que se actualiza junto a las ventanas locales. La carga del trabajador, la despensa, los materiales de la obra y la bolsa del observador tienen balances separados. La [prueba de reanudación](PARTIDAS.md) cubre trabajo parcial, desplazamientos, reservas y la continuación posterior a la carga.
+
+## Persistencia
+
+`persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
+
+## Comunidades conectadas
+
+[La fase de aldeas](ALDEAS.md) utiliza un registro común de personas, recursos naturales y caminos. Cada asentamiento conserva su economía, el orden de sus trabajadores, sus obras y su generador aleatorio. `simulation/routes.gd` coordina la salida de los hogares, los mercados y las reservas de viaje después del turno de todas las aldeas. `world/charter.gd` busca emplazamientos por lotes. El panel regional, la cámara y el atlas consumen el mismo estado que se guarda en disco.
+
+## Oficios y patrimonio
+
+La [fase de oficios](OFICIOS.md) añade `simulation/trades.gd` para el aprendizaje, la fabricación de útiles y la sucesión. Las tareas siguen en `simulation/settlement.gd`. La experiencia se asigna al finalizar el trabajo. Las clases reservan dos personas durante el viaje y la lección. Cada herramienta tiene un índice único en el registro de la aldea. Cada refugio o vivienda tiene un solo titular, distinto del registro de ocupación. La sucesión se ejecuta antes de liberar la pareja y retirar al habitante.
+
+## Familias y población
+
+La [fase de familias](FAMILIAS.md) separa el registro permanente de personas de la lista de habitantes vivos. `simulation/families.gd` administra edades, vínculos, descendencia, asignación de plazas y llegadas. Solo la población viva genera turnos y figuras. `simulation/settlement.gd` evalúa la población prevista, incluidas las gestaciones, para ampliar la producción y la vivienda. La persistencia guarda los índices estables de parentesco junto con el calendario y el estado del generador aleatorio familiar.
+
+## Construcción y agricultura
+
+La [fase agrícola](AGRICULTURA.md) utiliza los mapas de humedad, fertilidad, pendiente y orillas. `world/expansion.gd` evalúa lotes por turnos y comprueba la conectividad de los accesos antes de reservarlos. `simulation/cropland.gd` calcula rendimientos y maduración. `simulation/settlement.gd` mantiene los pedidos, los materiales en tránsito, el trabajo de cada persona y los inventarios de la aldea.
+
+`render/village_art.gd` genera los edificios y las hileras de cereal. Cada parcela usa un MultiMesh con matas que comparten geometría. La fase de cultivo determina la malla y la siega reduce el número de instancias visibles por filas. La máscara de caminos guarda en su segundo canal las parcelas que deben quedar libres de vegetación baja.
+
+## Geografía para el asentamiento
+
+La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanzada, la agricultura, las familias y los reinos. `world/world_options.gd` define los ajustes del mundo. `world/basin.gd` crea las capas de terreno y `world/watercourse.gd` calcula los perfiles que usan el render y la navegación. El atlas se dibuja bajo demanda. El generador anterior permanece en `world/valley_v1.gd` para reconstruir los guardados originales.
+
+## Evolución propuesta de los datos
+
+| Registro | Claves, atributos y vínculos |
+|---|---|
+| Individuo | ID estable, nacimiento, especie, sexo, posición, hogar, padres, pareja adulta, salud, necesidades, rasgos, oficio, experiencia, facción, equipo y acción en curso |
+| Familia | ID, miembros por vínculo, descendencia, casa, bienes y herencia. Conservar referencias a fallecidos y evitar duplicar el árbol completo en cada persona. |
+| Parcela y recurso | Sector, posición, pendiente, humedad, fertilidad, reserva, especie, biomasa, edad, fruto y próxima actualización |
+| Edificio y transporte | Huella, cota de apoyo, fase, materiales entregados, inventario, reservas y pedidos con caducidad |
+| Reino | Capital, sectores controlados, casas, gobernante, normas, reservas, especialistas, descubrimientos, tratados y disputas |
+| Suceso | Tick, causa, protagonistas, lugar y efecto. Registrar cambios significativos y mantener índices por entidad y fecha. |
+
+## Sistemas y escala
+
+1. Dar prioridad a urgencias fisiológicas. Para lo demás, puntuar acciones por necesidad, afinidad, distancia, peligro y disponibilidad. Reservar el objetivo al elegir, invalidarlo al cambiar el mundo y mantener la decisión mientras resulte viable. Evitar reevaluar todo cada fotograma.
+2. Consultar vecinos mediante rejilla espacial. Planear entre portales de sectores y resolver el tramo local con costes de pendiente, agua y caminos. Compartir rutas hacia destinos comunes, limitar peticiones por tick y recalcular solo regiones modificadas. El tránsito acumulado modifica la textura y el coste de los senderos.
+3. Simular movimiento cercano a 10–20 Hz y escalonar decisiones. Programar sucesos lejanos de nutrición, producción o viaje por fecha, conservando identidades y recursos. Validar que cambiar la cámara no cambie el resultado. Para paralelizar, entregar copias de lectura a trabajadores y fusionar deltas por ID en el hilo principal. Evitar tocar nodos o recursos gráficos desde trabajadores.
+4. Germinación según espacio, humedad y estación. Árbol adulto produce semillas y, según especie, fruta. Tala entrega madera, retira la instancia y libera la parcela. Usar índices reutilizables por lote. Para otras regiones, calcular primero cuencas y salidas al mar, llenar depresiones hasta su rebosadero, acumular caudal y erosionar. Mezclar biomas por humedad, latitud y altitud.
+5. Encadenar trabajos de extracción, transporte y construcción. Comprobar pendiente y cimentación antes de reservar materiales. Mostrar cada avance. La tecnología será un grafo con requisitos de recursos, práctica y transmisión por expertos. Separar el saber registrado de la capacidad actual de producir. Las eras resumen capacidades locales. Las relaciones, escasez y agravios alimentan decisiones políticas trazables.
+6. Para evolucionar el formato de partidas, conservar muestras de la versión anterior, migrar con pruebas de lectura y mantener la comparación frente a una simulación sin interrupciones. Un cambio de la geometría base también requiere versionar el generador.
+
+## Hitos y criterios de paso
+
+| Fase | Prueba que permite avanzar |
+|---|---|
+| 0 · Valle visual | Inspeccionar cauce, cambios de altura, masas de color, zoom y giro completo. Repetir semilla y verificar posiciones en seco. Medir en ejecutable con GPU real. Objetivo 60 FPS, 16,67 ms por cuadro, registrar p95, p99 y picos. |
+| 1 · Ecología y navegación | Reproducir tala, rebrote, estaciones, tránsito y rutas bloqueadas en tres semillas. Comparar 100, 1000 y 5000 entidades, coste por tick y consumo durante 30 minutos. |
+| 2 · Primer asentamiento | Seis adultos buscan sustento y completan un refugio con entregas verificables. Pausar, guardar, cargar y comparar la continuación con una ejecución de control. |
+| 3 · Territorio y fauna | Comparar regiones, suelo plano continuo, densidad de árboles y acceso al agua. Probar asentamiento, caza, continuidad, atlas y rendimiento en varias semillas. |
+| 4 · Construcción y agricultura | [Verificada en cinco semillas y un mapa ampliado](AGRICULTURA.md). La aldea cultiva y consume grano, almacena materiales y construye sin perder el acceso al agua. La prueba de continuidad incluye obra, transporte y cosecha. |
+| 5a · Familias y crecimiento | [Doce generaciones en 300 años](FAMILIAS.md). Comprobar parentescos, alimentación, relevo, capacidad de vivienda, reservas de siembra y reanudación. |
+| 5b · Oficios y herencia | [Seis oficios, enseñanza entre generaciones y sucesión](OFICIOS.md). Se verificó la continuidad del inventario al cargar. Se probaron cinco semillas y una aldea durante 300 años. |
+| 5c · Comunidades | [Fundaciones, migración y comercio](ALDEAS.md) verificados durante 130 años en cinco semillas. Las personas conservan sus conocimientos al mudarse y pueden enseñarlos a sus hijos en la nueva aldea. |
+| 6 · Reinos | Reproducir sucesiones, fronteras, alianzas, conflictos y logística. Poder explicar cada suceso a partir del historial. |
+| 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
+
+Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.
+
+Referencias de Godot 4.6 para [renderizadores](https://docs.godotengine.org/en/4.6/tutorials/rendering/renderers.html), [MultiMesh](https://docs.godotengine.org/en/4.6/tutorials/performance/using_multimesh.html) y [concurrencia](https://docs.godotengine.org/en/4.6/tutorials/performance/thread_safe_apis.html).

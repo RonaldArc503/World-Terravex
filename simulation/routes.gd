@@ -1,0 +1,467 @@
+extends RefCounted
+
+const Town=preload("res://simulation/settlement.gd")
+const Charter=preload("res://world/charter.gd")
+const LIMIT:=3
+const NAMES:=["Ámbar","Sauceda","Olmeda"]
+const YEAR:=Town.Family.YEAR
+const KIT:=[Vector2i(Town.GRAIN,8),Vector2i(Town.WOOD,6),Vector2i(Town.STONE,3)]
+enum {IDLE, FOUND, MOVE, TRADE}
+enum {GATHER, OUT, BACK}
+var towns:Array[Town]=[]
+var charter:=Charter.new()
+var roads:Array[PackedVector2Array]=[]
+var links:Array[Vector2i]=[]
+var uses:=PackedInt32Array()
+var party:Array[int]=[]
+var mode:=IDLE
+var leg:=GATHER
+var origin:=-1
+var dest:=-1
+var started:=0
+var next_decision:=0
+var next_move:=0
+var next_found:=0
+var give:=Vector2i.ZERO
+var take:=Vector2i.ZERO
+var swaps:=0
+var migrants:=0
+var settlers:=0
+var exchanged:=PackedInt32Array([0,0,0,0,0])
+var notices:=PackedStringArray()
+var news_at:=-100
+
+func register(t:Town):
+	t.number=towns.size()
+	if not towns.is_empty():
+		var first:=towns[0]
+		t.people=first.people
+		t.claims=first.claims
+		t.steps=first.steps
+		t.dirty_steps=first.dirty_steps
+		t.trades.workshops=first.trades.workshops
+		t.trades.workshops.append(t.trades.tools)
+	towns.append(t)
+
+func total() -> int:
+	var count:=0
+	for t in towns: count+=t.living.size()
+	return count
+
+func note(text:String):
+	news_at=towns[0].tick
+	if notices.size()>=5: notices.remove_at(0)
+	notices.append(text)
+
+func road(a:int,b:int) -> int:
+	return links.find(Vector2i(mini(a,b),maxi(a,b)))
+
+func _connect(a:int,b:int):
+	var nav:=towns[a].nav
+	var from:=towns[a].site.store
+	var path:=nav.expedition(from,towns[b].site.store)
+	if path.is_empty(): return
+	for step in path:
+		var c:=Vector2i(step)
+		nav.clearings[c]=true
+		nav.clearings[Vector2i(c.x,from.y)]=true
+		nav.clearings[Vector2i(from.x,c.y)]=true
+		from=c
+	links.append(Vector2i(a,b))
+	roads.append(path)
+	uses.append(0)
+
+func _ready_to_found(t:Town) -> bool:
+	if t.lodge<0 or t.living.size()<16 or t.completed<7: return false
+	var free:=t.trades._free(t)
+	return free.x>=11 and free.y>=6 and t.grain-t.held_grain>=8+maxi(6,t.living.size()/2)
+
+# A household moves together. Defer the journey until infants can walk,
+# pregnancies end and all members are free to leave.
+func _household(t:Town,p:Town.Person) -> Array[int]:
+	var group:Array[int]=[]
+	if p.age<18 or p.age>52 or p.partner>=0 and p.partner<p.id: return group
+	var adults:=[p]
+	if p.partner>=0: adults.append(t.people[p.partner])
+	for adult:Town.Person in adults:
+		if adult.due>0 or adult.age>56 or t.tick-adult.moved_at<8*YEAR: return []
+		group.append(adult.id)
+		for id in adult.children:
+			var kid:=t.people[id]
+			if not kid.alive or kid.age>=18 or id in group: continue
+			if kid.age<3 or kid.village!=t.number: return []
+			group.append(id)
+	return group
+
+func _pioneers(t:Town) -> Array[int]:
+	var groups:Array[Array]=[]
+	for p in t.living:
+		var group:=_household(t,p)
+		if not group.is_empty(): groups.append(group)
+	groups.sort_custom(func(a,b):
+		var x:=t.people[a[0]]
+		var y:=t.people[b[0]]
+		var ax:=x.age+(12 if x.partner<0 else 0)
+		var ay:=y.age+(12 if y.partner<0 else 0)
+		return ax<ay if ax!=ay else x.id<y.id)
+	var result:Array[int]=[]
+	var kids:Array[int]=[]
+	var sexes:={}
+	for group in groups:
+		var adults:=1 if t.people[group[0]].partner<0 else 2
+		if result.size()+kids.size()+group.size()+maxi(0,3-result.size()-adults)>6: continue
+		for id in group:
+			var p:=t.people[id]
+			if p.age<18: kids.append(id)
+			else:
+				sexes[p.female]=true
+				result.append(id)
+		if result.size()>=3 and result.size()+kids.size()>=4 and sexes.size()==2:
+			result.append_array(kids)
+			return result
+	return []
+
+func _plan(kind:int,a:int,b:int,group:Array[int]):
+	started=towns[0].tick
+	mode=kind
+	origin=a
+	dest=b
+	leg=GATHER
+	party=group
+	for id in party: towns[0].people[id].booked=true
+	if kind==FOUND: charter.begin(a)
+	if kind==MOVE: towns[b].arrivals_due=party.size()
+
+func _finish():
+	var t:=towns[origin]
+	for id in party:
+		var p:=t.people[id]
+		p.booked=false
+		if p.task>=Town.MEET:
+			if p.travel>0.:
+				t.nav.reserve(p.cell,Vector2i(p.path[p.waypoint]),-1)
+				p.travel=0.
+				p.current=t.point(p.cell)
+			t._release(p)
+	if mode==MOVE: towns[dest].arrivals_due=0
+	if mode==FOUND: charter.begin(-1)
+	party.clear()
+	mode=IDLE
+	leg=GATHER
+	origin=-1
+	dest=-1
+	take=Vector2i.ZERO
+	give=Vector2i.ZERO
+	next_decision=t.tick+48
+
+func _dispatch():
+	var back:=leg==OUT
+	leg=BACK if back else OUT
+	var a:=dest if back else origin
+	var b:=origin if back else dest
+	var index:=road(a,b)
+	var path:=roads[index].duplicate()
+	if a>b: path.reverse()
+	uses[index]+=party.size()
+	for id in party:
+		var p:=towns[0].people[id]
+		p.path=path
+		p.waypoint=1
+		p.objective=towns[b].site.store
+		p.task=Town.MIGRATE if mode!=TRADE else (Town.RETURNING if back else Town.EXPORT)
+
+func _settle():
+	var a:=towns[origin]
+	var b:=towns[dest]
+	if mode==FOUND:
+		b.founded=a.tick
+		b.seeds=Town.SEED_BAGS
+		b.grain=KIT[0].y-b.seeds
+		b.huts[0].delivered=Vector2i(KIT[1].y,KIT[2].y)
+		settlers+=party.size()
+		next_found=a.tick+12*YEAR
+		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,NAMES[dest]])
+	else:
+		migrants+=party.size()
+		var who:=a.people[party[0]].first_name+" se muda" if party.size()==1 else "%d se mudan"%party.size()
+		note("%s de %s a %s"%[who,NAMES[origin],NAMES[dest]])
+	next_move=a.tick+3*YEAR
+	for id in party:
+		var p:=a.people[id]
+		p.cargo=Town.EMPTY
+		p.load_count=0
+		p.village=dest
+		p.moved_at=a.tick
+		p.home=b.living.size()%2
+		a.living.erase(p)
+		b.living.append(p)
+		a.emigrants+=1
+		b.immigrants+=1
+	b.living.sort_custom(func(x,y): return x.id<y.id)
+	# The old house stays in its village. Relatives remaining there get priority.
+	for i in a.huts.size():
+		var h:=a.huts[i]
+		if h.owner not in party: continue
+		var heirs:=a.trades._heirs(a,a.people[h.owner])
+		h.owner=a.trades._successor(a,heirs,i,-1)
+		if h.owner<0: a.trades.grant(a,i)
+	a.family.record(a,"%d salieron hacia %s"%[party.size(),NAMES[dest]])
+	b.family.record(b,"%d llegaron de %s"%[party.size(),NAMES[origin]])
+	_finish()
+	a.family.house(a)
+	if b.completed>=2: b.family.house(b)
+
+func _launch(site:Town.Site):
+	var t:=towns[origin]
+	var b:=Town.new(t.eco,site)
+	register(b)
+	dest=b.number
+	b.tick=t.tick
+	b.family.clock=t.family.clock
+	b.family.rng.seed=t.eco.map.world_seed+86491+b.number*317
+	b.rng.seed=t.eco.map.world_seed+1729+b.number*713
+	# The first valley supplies grain. A new orchard and a timber or stone
+	# producer complement it, depending on the third site's local resources.
+	towns[0].specialty=Town.GRAIN
+	b.specialty=Town.FRUIT
+	if b.number==2:
+		var ore:=0
+		for c in t.eco.stones:
+			if c.distance_squared_to(site.store)<225: ore+=t.eco.stone_yield(c)
+		b.specialty=Town.STONE if ore>=32 else Town.WOOD
+	for older in dest: _connect(older,dest)
+	for i in KIT.size():
+		var p:=t.people[party[i]]
+		p.cargo=KIT[i].x
+		p.load_count=KIT[i].y
+		_add(t,p.cargo,-p.load_count)
+	charter.begin(-1)
+	note("Expedición de %s hacia %s"%[NAMES[origin],NAMES[dest]])
+	_dispatch()
+
+func _migration() -> bool:
+	var best:=0.
+	var group:Array[int]=[]
+	var start:=-1
+	var end:=-1
+	for a in towns:
+		if a.living.size()<11 or a.lodge<0: continue
+		for b in towns:
+			if b==a or b.completed<2 or road(a.number,b.number)<0: continue
+			var room:=b.family.beds(b)-b.family.expected(b)
+			var food:=b.family._free_food(b)
+			if room<=0 or food<maxi(5,b.living.size()/2): continue
+			var pressure:=a.living.size()-b.living.size()
+			if pressure<4 and a.family.expected(a)<a.family.beds(a)-1: continue
+			var staffed:={}
+			for worker in b.living:
+				if worker.age>=18: staffed[worker.trade]=true
+			for p in a.living:
+				var candidates:=_household(a,p)
+				if candidates.is_empty() or candidates.size()>room or pressure<candidates.size()*2: continue
+				var score:=pressure+room*.6+food*.08-p.age*.05
+				if p.trade>=0 and not staffed.has(p.trade): score+=6.
+				if p.partner<0 and b.family._partner(b,p)>=0: score+=8.
+				if score<=best: continue
+				best=score
+				start=a.number
+				end=b.number
+				group=candidates
+	if start<0: return false
+	_plan(MOVE,start,end,group)
+	return true
+
+func _add(t:Town,good:int,amount:int):
+	# A young settlement may need to import stone before it has a depot.
+	# Its last worksite is the reserved destination until the delivery.
+	if t.depot<0 and amount>0 and good in [Town.WOOD,Town.STONE]:
+		var h:=t.huts.back() as Town.Hut
+		if good==Town.WOOD: h.delivered.x+=amount
+		else: h.delivered.y+=amount
+		h.deliveries+=1
+		return
+	match good:
+		Town.GRAIN: t.grain+=amount
+		Town.FRUIT: t.pantry+=amount
+		Town.WOOD: t.stock.x+=amount
+		Town.STONE: t.stock.y+=amount
+
+func _available(t:Town,good:int) -> int:
+	match good:
+		Town.GRAIN: return t.grain-t.held_grain
+		Town.FRUIT: return t.pantry-t.held_meals
+		Town.WOOD: return t.trades._free(t).x
+		Town.STONE: return t.trades._free(t).y
+	return 0
+
+func _space(t:Town,good:int) -> int:
+	if good==Town.FRUIT: return 12-t.pantry-t.incoming(good,-1)
+	if good==Town.GRAIN:
+		if t.granary<0: return 0
+		var space:=Town.GRANARY_LIMIT-t.grain
+		for p in t.living:
+			if p.task==Town.REAP: space-=t.fields[p.plot].output-1
+			elif p.cargo==Town.GRAIN and p.task<Town.MEET: space-=p.load_count-1
+		return space
+	if t.depot<0:
+		if t.completed<2 or t.completed==t.huts.size() or t.tick-t.founded<8*YEAR: return 0
+		var h:=t.huts.back() as Town.Hut
+		var need:=h.total()-h.delivered
+		return (need.x if good==Town.WOOD else need.y)-t.incoming(good,t.huts.size()-1)
+	var capacity:=Town.DEPOT_LIMIT-t.stock
+	return (capacity.x if good==Town.WOOD else capacity.y)-t.incoming(good,t.depot)
+
+# Find complementary shortages. Do not resell a neighbour's main product
+# back to them. Outgoing cargo never includes a meal or a builder's claim.
+func _offer(a:Town,b:Town,except:int=0) -> Vector2i:
+	var best:=0.
+	var stack:=Vector2i.ZERO
+	for good:int in [Town.GRAIN,Town.FRUIT,Town.WOOD,Town.STONE]:
+		if good==except or (b.specialty==good and b.depot>=0): continue
+		var keep:int=[0,3,14,7,12][good]
+		var want:int=[0,6,18,10,26][good]
+		var available:=_available(a,good)-keep
+		var shortage:=want-_available(b,good)
+		if a.specialty!=good:
+			if good in [Town.GRAIN,Town.FRUIT]:
+				if a.depot>=0 or a.tick-a.founded<8*YEAR: continue
+			elif b.depot>=0:
+				if shortage<5: continue
+				available-=3
+		var amount:=mini(4,mini(available,mini(shortage,_space(b,good))))
+		if amount<2: continue
+		var score:=float(shortage)/want+amount*.15
+		if score>best:
+			stack=Vector2i(good,amount)
+			best=score
+	return stack
+
+func _merchant(t:Town) -> int:
+	var chosen:=-1
+	var best:=-INF
+	for p in t.living:
+		if p.age<18 or p.age>=60 or p.due>0 or p.energy<.45 or p.appetite>.48 or p.thirst>.54: continue
+		var score:=p.skill[Town.Trades.HAUL]*.4+p.energy*7.-p.cell.distance_to(t.site.store)
+		if p.trade==Town.Trades.HAUL: score+=40.
+		if score>best:
+			chosen=p.id
+			best=score
+	return chosen
+
+func _barter() -> bool:
+	for i in links.size():
+		var pair:=links[(swaps+i)%links.size()]
+		var a:=towns[pair.x]
+		var b:=towns[pair.y]
+		if a.granary<0 or b.completed<2 or a.living.is_empty() or b.living.is_empty(): continue
+		if b.granary<0 and b.tick-b.founded<8*YEAR: continue
+		var goods:=_offer(a,b)
+		if goods.y==0 or _offer(b,a,goods.x).y==0: continue
+		var id:=_merchant(a)
+		if id<0: continue
+		_plan(TRADE,a.number,b.number,[id])
+		return true
+	return false
+
+func _load():
+	var a:=towns[origin]
+	var b:=towns[dest]
+	give=_offer(a,b)
+	take=_offer(b,a,give.x)
+	if give.y<2 or take.y<2:
+		_finish()
+		return
+	var p:=a.people[party[0]]
+	# Only cargo on the road is on the person's inventory. The return load
+	# waits in escrow at b until the trader arrives. Both stores reserve space.
+	_add(a,give.x,-give.y)
+	_add(b,take.x,-take.y)
+	b.imports[give.x]=give.y
+	a.imports[take.x]=take.y
+	p.cargo=give.x
+	p.load_count=give.y
+	_dispatch()
+
+func _exchange():
+	var a:=towns[origin]
+	var b:=towns[dest]
+	var p:=a.people[party[0]]
+	var receiver:=b if leg==OUT else a
+	_add(receiver,p.cargo,p.load_count)
+	receiver.imports[p.cargo]=0
+	exchanged[p.cargo]+=p.load_count
+	if leg==OUT:
+		p.cargo=take.x
+		p.load_count=take.y
+		_dispatch()
+		return
+	p.cargo=Town.EMPTY
+	p.load_count=0
+	p.trips+=1
+	a.trades.learn(a,p,Town.Trades.HAUL,6)
+	swaps+=1
+	note("%s ↔ %s · %d %s por %d %s"%[NAMES[origin],NAMES[dest],give.y,Town.GOODS[give.x],take.y,Town.GOODS[take.x]])
+	_finish()
+
+func _progress():
+	var a:=towns[origin]
+	if leg==GATHER:
+		if a.tick-started>1200 or (mode==FOUND and not _ready_to_found(a)):
+			_finish()
+			return
+		if mode==FOUND and charter.cursor<Charter.SIDE*Charter.SIDE: charter.scan(towns)
+		for id in party:
+			var p:=a.people[id]
+			if p.task!=Town.MEET or p.walking(): return
+		if mode==FOUND:
+			var site:=charter.scan(towns)
+			if site: _launch(site)
+			elif charter.source<0: _finish()
+		elif mode==TRADE: _load()
+		else: _dispatch()
+		return
+	for id in party:
+		if a.people[id].walking(): return
+	if mode==TRADE: _exchange()
+	else: _settle()
+
+# Count each physical unit once, including unplanted bags, loads in transit
+# and the payment held at the far market before the outbound delivery.
+func balanced() -> bool:
+	var eco:=towns[0].eco
+	var delta:=[0,-eco.foraged,-eco.logged,-eco.quarried,-Town.SEED_BAGS]
+	if mode==TRADE and leg==OUT: delta[take.x]+=take.y
+	for t in towns:
+		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals
+		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.seeds+t.sown-t.harvested
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()
+		for h in t.huts: materials+=h.delivered
+		delta[Town.WOOD]+=materials.x
+		delta[Town.STONE]+=materials.y
+		for p in t.living:
+			if p.cargo==Town.SEED: delta[Town.GRAIN]+=p.load_count
+			elif p.cargo in [Town.FRUIT,Town.GRAIN,Town.STONE,Town.WOOD]: delta[p.cargo]+=p.load_count
+	return delta==[0,0,0,0,0]
+
+func advance():
+	for t in towns:
+		if t.living.is_empty() and not t.people.is_empty() and t.eco.map.version>1: t.family.clock+=1
+		t.advance()
+	var t:=towns[0]
+	if t.eco.map.version==1 or t.people.is_empty(): return
+	if mode!=IDLE:
+		_progress()
+		return
+	if t.tick<next_decision: return
+	next_decision=t.tick+60
+	if towns.size()<LIMIT and t.tick>=next_found:
+		for a in towns:
+			if not _ready_to_found(a): continue
+			var group:=_pioneers(a)
+			if group.is_empty(): continue
+			_plan(FOUND,a.number,-1,group)
+			next_found=t.tick+YEAR
+			return
+	if towns.size()<2: return
+	if t.tick>=next_move and _migration(): return
+	_barter()

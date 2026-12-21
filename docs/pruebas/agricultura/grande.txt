@@ -1,0 +1,4 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+414 | hitos (ticks) [615, 737, 1303, 2593, 4541] | primera entrega 1891 | suelo % [86, 56, 61] | cosechado 36 | raciones 28 | grano 4 | almacén (25, 8) | retirado (22, 6)
+AGRICULTURA | errores 0

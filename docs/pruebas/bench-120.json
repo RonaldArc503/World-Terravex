@@ -1,0 +1,17 @@
+{
+  "fps": 691.636646083222,
+  "frames": 13834,
+  "generation_ms": 1154,
+  "gpu": "NVIDIA GeForce RTX 2050",
+  "max_ms": 10.815,
+  "over_16_67": 0,
+  "p95_ms": 1.775,
+  "p99_ms": 2.052,
+  "population": 120,
+  "seconds": 20.0018319999999,
+  "seed": 31415,
+  "tick_p95_ms": 0.5,
+  "trees": 5598,
+  "video_mib": 61.5266876220703,
+  "viewport": "(768.0, 432.0)"
+}

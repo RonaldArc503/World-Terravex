@@ -1,0 +1,5 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+30 minutos | máximo del granero 39/42 | últimos 10 minutos de cosecha 154 y raciones 110
+31415 | hitos (ticks) [590, 602, 1099, 2273, 3976, 5301, 7319, 15078] | primera entrega 1721 | suelo % [89, 73, 81, 37, 79, 61, 94, 70] | cosechado 328 | raciones 234 | grano 27 | almacén (15, 12) | retirado (58, 12)
+AGRICULTURA | errores 0

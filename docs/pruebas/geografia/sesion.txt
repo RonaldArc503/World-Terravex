@@ -1,0 +1,67 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 2063
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+OK · antes
+OK · F5 y escritura en segundo plano
+OK · Lectura íntegra de disco
+Tamaño comprimido 245084 bytes
+OK · Sin escrituras automáticas prematuras
+OK · Pausa sin autoguardado
+OK · F9 suspende mundo y reloj de autoguardado
+OK · Autoguardado a 60 segundos activos
+OK · El mundo sigue avanzando durante la escritura
+OK · partidas
+OK · confirmar
+Semilla 31415 | árboles 4540 | fauna 60 | generación ms 1097
+OK · Recuperar manual en pausa con cámara, ciclo, seguimiento y velocidad
+OK · Primer cuadro exacto
+OK · despues
+Píxeles distintos antes y después de la carga 0 / 331776
+Semilla 31415 | árboles 4540 | fauna 60 | generación ms 1079
+OK · Recuperar automático sin afectar al manual
+OK · Copia independiente activa
+OK · nueva
+Semilla 414 | árboles 6356 | fauna 48 | generación ms 2954
+OK · Parámetros del formulario
+OK · Nueva semilla y nuevo mundo
+OK · mundos
+Semilla 31415 | árboles 4537 | fauna 60 | generación ms 1076
+OK · Cambio por clic y recuperación de la copia
+Semilla 31415 | árboles 4540 | fauna 60 | generación ms 1207
+OK · El progreso original conserva el guardado manual
+OK · Rotación manual 1
+OK · Rotación manual 2
+OK · Rotación manual 3
+Semilla 31415 | árboles 4540 | fauna 60 | generación ms 1079
+OK · Recuperación del respaldo por fallo de integridad
+OK · El respaldo coincide con el último punto válido
+OK · Dos archivos dañados conservan el mundo en memoria
+OK · Versión desconocida rechazada sin perder la sesión
+Semilla 414 | árboles 6356 | fauna 48 | generación ms 1857
+OK · El tercer mundo continúa disponible
+OK · Punto de salida
+Semilla 414 | árboles 6370 | fauna 48 | generación ms 1716
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+OK · Inicio limpio en la última partida sin avance fuera de línea
+OK · Parámetros de generación tras reiniciar
+OK · Tres mundos independientes
+OK · Un error de escritura impide abandonar el mundo en memoria
+OK · Reintentar un guardado después de un error
+OK · El atlas pausa simulación y cámara
+OK · Capa 1
+OK · atlas-1
+OK · Capa 2
+OK · atlas-2
+OK · Capa 3
+OK · Capa 4
+OK · Capa 5
+OK · atlas-5
+OK · Capa 6
+OK · atlas-6
+OK · Capa 7
+OK · Capa 8
+OK · atlas-8
+OK · Ir al punto elegido en el atlas
+SESIÓN | errores 0
