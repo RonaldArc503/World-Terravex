@@ -80,7 +80,7 @@ func advance(t,net):
 			var z:int=t.site.water.y+side*d
 			if z<=n.area.position.y+1 or z>=n.area.end.y-1: continue
 			var ends:=_banks(t,z)
-			if not _suitable(t,z,ends) or free.x<7+(ends.y-ends.x)/2: continue
+			if not n.layout.bridge(ends,z) or not _suitable(t,z,ends) or free.x<7+(ends.y-ends.x)/2: continue
 			var a:=n.regions[n.index(Vector2i(ends.x,z))]
 			var b:=n.regions[n.index(Vector2i(ends.y,z))]
 			if start not in [a,b] or mini(n.sizes[a],n.sizes[b])<48: continue
@@ -98,4 +98,5 @@ func advance(t,net):
 	if span==Vector2i.ZERO: return
 	t.stock-=materials()
 	_deck(t,false)
+	n.layout.bridge(span,row,true)
 	net.realms.record(t.family.clock,net.NAMES[t.number]+" tendió un puente")

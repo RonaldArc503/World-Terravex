@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 2895
+GPU NVIDIA GeForce RTX 2050 | (1280, 720)
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1467
+molino | tick 12151 | edificios 11 | parcelas 13
+giro | tick 12158 | edificios 11 | parcelas 13
+panaderia | tick 12158 | edificios 11 | parcelas 13
+silo | tick 12158 | edificios 11 | parcelas 13
+patio | tick 12158 | edificios 11 | parcelas 13
+regreso | tick 12158 | edificios 11 | parcelas 13
+aldea | tick 12158 | edificios 11 | parcelas 13
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1409
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1453
+menu | tick 12151 | edificios 11 | parcelas 13
+Semilla 31415 | árboles 4640 | fauna 60 | generación ms 1657
+obra | tick 10471 | edificios 11 | parcelas 13
+Semilla 31415 | árboles 4618 | fauna 60 | generación ms 1937
+horno | tick 11271 | edificios 11 | parcelas 13
+Semilla 31415 | árboles 4022 | fauna 60 | generación ms 1984
+antigua | tick 110347 | edificios 20 | parcelas 28
+barrios | tick 110347 | edificios 20 | parcelas 28
+Semilla 31415 | árboles 22842 | fauna 60 | generación ms 4640
+aspas | tick 17773 | edificios 21 | parcelas 28
+expansion | tick 17773 | edificios 21 | parcelas 28
+calles | tick 17773 | edificios 21 | parcelas 28
+afueras | tick 17773 | edificios 21 | parcelas 28
+ESCENA DE MOLINOS | errores 0

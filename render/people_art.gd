@@ -20,9 +20,12 @@ func _stroke(x:int,y:int,dx:int,dy:int,c:Color,w:=2):
 func portrait(p:Town.Person) -> Texture2D:
 	return _frame(p,Town.IDLE,0,0)
 
+func combat(p:Town.Person,frame:int) -> Texture2D:
+	return _frame(p,Town.MEET,Town.EMPTY,frame,true)
+
 func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var pose:=Town.ROAM if p.walking() else p.task
-	if pose==Town.SHIPWRIGHT: pose=Town.BUILD
+	if pose in [Town.SHIPWRIGHT,Town.RAISE]: pose=Town.BUILD
 	var frame:=((tick+2*p.id)/2)%4
 	if pose==Town.IDLE or pose==Town.REST: frame=0
 	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
@@ -125,7 +128,28 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 		_box(10,3+y,12,3,Color("dfac49"))
 		_box(6,6+y,20,2,ROPE)
 		_box(11,5+y,11,1,Color("964836"))
-	if pose in [Town.TEACH,Town.STUDY]:
+	if pose in [Town.BAKE,Town.GRIND]:
+		var linen:=Color("fbebcc")
+		_box(8,3+y,16,4,INK)
+		_box(9,3+y,14,4,linen)
+		_box(10,1+y,12,3,linen)
+		_box(9,6+y,14,1,Color("bd8861"))
+		_box(11,17+y,10,9,linen)
+		_box(11,22+y,10,1,Color("b07342"))
+		hand_x=18+frame
+		hand_y=17+y+frame%2
+		if pose==Town.GRIND:
+			_box(18,18+y,9,8,INK)
+			_box(19,18+y,7,7,Color("c49b63"))
+			_box(20,14+y,5,4,linen)
+			_box(20,17+y,5,1,INK)
+			_box(20,20+y,5,3,linen)
+		else:
+			_box(hand_x-1,hand_y+1,11,2,INK)
+			_box(hand_x,hand_y-2,9,3,Color("c4782f"))
+			_box(hand_x+1,hand_y-3,7,2,Color("efae51"))
+			for i in 3: _box(hand_x+2+i*2,hand_y-3,1,2,linen)
+	elif pose in [Town.TEACH,Town.STUDY]:
 		hand_y=17+y+(frame%2)
 		_box(16,hand_y,13,8,INK)
 		_box(17,hand_y+1,11,6,Color("ffedb1"))
@@ -240,7 +264,7 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 				_box(29,16+y,2,3,Color("e1f5ff"))
 		if p.gear&1:
 			if pose in [Town.MEET,Town.MARCH]:
-				var lift:int=[3,6,10,6][frame]
+				var lift:int=[3,1,17,10][frame]
 				_stroke(18,25+y,11,lift-23,INK,3)
 				_stroke(18,25+y,11,lift-23,Color("e6aa68"),1)
 				_stroke(27,lift+y+4,3,-4,Color("efeccb"),2)
@@ -273,10 +297,11 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0) 
 			_box(5,16+y,8,8,heraldry)
 			_box(8,16+y,2,9,ROPE)
 			_box(5,19+y,8,2,ROPE)
-			var dx:int=[-1,2,5,2][frame]
-			_stroke(23,21+y,dx,-14,INK,4)
-			_stroke(24,20+y,dx,-14,Color("a3c8d8"),2)
-			_stroke(24,20+y,dx,-14,Color("f1fdff"),1)
+			var dx:int=[-1,-7,5,4][frame]
+			var dy:int=[-14,-17,-4,-9][frame]
+			_stroke(23,21+y,dx,dy,INK,4)
+			_stroke(24,20+y,dx,dy,Color("a3c8d8"),2)
+			_stroke(24,20+y,dx,dy,Color("f1fdff"),1)
 			_box(21,19+y,9,2,ROPE)
 			_box(24,21+y,2,4,Color("523329"))
 	if phase==0:

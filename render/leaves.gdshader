@@ -8,6 +8,8 @@ uniform float opening=0.;
 uniform float land_span=0.;
 uniform bool fauna=false;
 uniform bool reverse=false;
+uniform float impact=0.;
+uniform float front=0.;
 uniform bool orchard=false;
 uniform vec3 tracked=vec3(0.,-100.,0.);
 varying vec3 to_animal;
@@ -33,7 +35,11 @@ void vertex(){
 		offset.y+=abs(sin(world_clock*9.+INSTANCE_CUSTOM.g*25.))*.087*INSTANCE_CUSTOM.b;
 	}
 	MODELVIEW_MATRIX=VIEW_MATRIX;
+	// Keep the formation readable in front of the yard's weapons rack.
 	VERTEX=base+offset;
+	if(front>0. && dot(INV_VIEW_MATRIX[2].xyz,MAIN_CAM_INV_VIEW_MATRIX[2].xyz)>.9999){
+		VERTEX+=MAIN_CAM_INV_VIEW_MATRIX[2].xyz*front*2.4;
+	}
 	to_animal=(VERTEX-tracked)*mat3(MAIN_CAM_INV_VIEW_MATRIX);
 	NORMAL=normalize(vec3((UV.x-.5)*.62,.86,(UV.y-.5)*.13)+MAIN_CAM_INV_VIEW_MATRIX[2].xyz*.25);
 	if(hide_trees && h>2.0){
@@ -61,6 +67,10 @@ void fragment(){
 		}
 	}
 	ALBEDO=tex.rgb*COLOR.rgb*shade;
-	EMISSION=ALBEDO*.086;
+	if(impact>0.){
+		float light=dot(ALBEDO,vec3(.3,.6,.1));
+		ALBEDO=mix(ALBEDO,vec3(.085+light*1.45,.008+light*.055,.006+light*.035),impact);
+	}
+	EMISSION=ALBEDO*(.086+impact*.6);
 	ROUGHNESS=1.;
 }

@@ -1,0 +1,32 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Valle 31415-384-82 · residentes 88
+Paso 1800 · residentes 88 · camas 6 · campos 1 · obras [] · grano 0 · stock (0, 0) · tecnología [0, 0, 0, 0, 0]
+Paso 3600 · residentes 88 · camas 6 · campos 2 · obras [] · grano 0 · stock (0, 2) · tecnología [0, 0, 0, 0, 0]
+Paso 5400 · residentes 88 · camas 19 · campos 4 · obras [] · grano 0 · stock (15, 9) · tecnología [0, 0, 73, 0, 0]
+Paso 7200 · residentes 88 · camas 44 · campos 11 · obras [] · grano 6 · stock (23, 10) · tecnología [72, 0, 100, 0, 0]
+Paso 9000 · residentes 88 · camas 54 · campos 14 · obras [] · grano 10 · stock (8, 4) · tecnología [100, 72, 100, 0, 0]
+Paso 10800 · residentes 88 · camas 69 · campos 16 · obras [] · grano 8 · stock (13, 6) · tecnología [100, 100, 100, 72, 0]
+Paso 12600 · residentes 87 · camas 84 · campos 21 · obras [] · grano 6 · stock (13, 6) · tecnología [100, 100, 100, 100, 72]
+Paso 14400 · residentes 84 · camas 84 · campos 21 · obras [] · grano 31 · stock (21, 6) · tecnología [100, 100, 100, 100, 100]
+OK · obra · restauración en 14885
+OK · obra · 640 pasos y balance
+Paso 16200 · residentes 71 · camas 89 · campos 28 · obras [(-19, -145), (-20, -131), (-14, -131)] · grano 5 · stock (19, 5) · tecnología [100, 100, 100, 100, 100]
+OK · molienda · restauración en 16812
+OK · horno · restauración en 17058
+OK · ración · restauración en 17091
+OK · molienda · 640 pasos y balance
+OK · horno · 640 pasos y balance
+OK · ración · 640 pasos y balance
+OK · molino · restauración en 17773
+Paso 18000 · residentes 49 · camas 89 · campos 28 · obras [(-19, -145), (-20, -131), (-14, -131)] · grano 43 · stock (22, 9) · tecnología [100, 100, 100, 100, 100]
+OK · molino · 640 pasos y balance
+Final 18413 · residentes 43 · camas 89 · campos 28 · edificios 3 · molido 9 · horneado 9 · consumido 9
+Solares 59 · pares revisados 1711 · menor separación entre edificios 3 m
+OK · Márgenes entre obras
+OK · Accesos desde la plaza de Ámbar
+OK · Del grano al pan y balance de recursos
+OK · Molino funcionando
+OK · Rechaza panes sin hornear
+OK · Rechaza solapamiento
+MOLINOS | errores 0

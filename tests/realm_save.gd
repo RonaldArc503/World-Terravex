@@ -22,6 +22,7 @@ func _initialize():
 	original.region.erase("culture")
 	original.region.erase("river")
 	original.region.erase("districts")
+	original.region.erase("milling")
 	check(var_to_bytes(original)==var_to_bytes(previous.snapshot.world),"Identidades, reservas, viajes y recursos originales")
 	var sim:=Sim.new(Sim.Basin.new(31415,{"size":192}),60,true)
 	var r:=sim.routes

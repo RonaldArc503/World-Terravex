@@ -5,10 +5,10 @@ const Sim=preload("res://simulation/walkers.gd")
 const CREATURES:=8
 const GROUPS:=[
 	["Mundo",70,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
-	["Aldea",50,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Puerto y navegación",KEY_0],["Barrios y defensa",KEY_8],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
+	["Aldea",50,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Puerto y navegación",KEY_0],["Barrios y defensa",KEY_8],["Molino y panadería",KEY_COMMA],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
 	["Reinos",46,KEY_K],["Atlas",40,KEY_M],
 	["Vista",44,[["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
-	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9],["Ejemplo de barrios",KEY_7]]],
+	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9],["Ejemplo de barrios",KEY_7],["Ejemplo de molino",KEY_PERIOD],["Batalla de arqueros",KEY_MINUS]]],
 	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",84,[]],["Río",42,KEY_0]
 ]
 const GLYPHS:=[
@@ -121,7 +121,7 @@ func _draw():
 		draw_rect(box.grow(2),INK)
 		draw_rect(box,ACTIVE if box.has_point(mouse) else BASE)
 		_label(box.position+Vector2(9,16),entry[0],TEXT)
-		_label(box.position+Vector2(144,16),OS.get_keycode_string(entry[1]).left(4),GOLD,10)
+		_label(box.position+Vector2(144,16),{KEY_COMMA:",",KEY_PERIOD:".",KEY_MINUS:"-"}.get(entry[1],OS.get_keycode_string(entry[1]).left(4)),GOLD,10)
 
 func _draw_creatures(mouse:Vector2):
 	var game=get_parent()

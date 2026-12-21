@@ -72,6 +72,7 @@ func _choose(radius:int,level:float,reach:float) -> bool:
 		var attempts:=0
 		for b in choices:
 			if a.distance_squared_to(b)<16 or a.distance_squared_to(b)>88: continue
+			if regional and maxi(absi(a.x-b.x),absi(a.y-b.y))<5: continue
 			var label:=nav.regions[nav.index(a)]
 			if label!=nav.regions[nav.index(b)]: continue
 			if regional:
@@ -121,6 +122,9 @@ func _survey(a:Vector2i,b:Vector2i,sources:Array,colony:=false) -> bool:
 	for source:Vector2i in sources:
 		if eco.map.version>1 and (a.distance_squared_to(source)>529 or (river.size()>0 and a.distance_to(source)>=river.size())): continue
 		if nav.regions[nav.index(source)]!=label: continue
+		if eco.map.version>1:
+			if not nav.layout.fits(source,Vector2i.ONE,nav.layout.SHORE): continue
+			if Rect2i(a-DOOR,Vector2i(2,2)).grow(2).has_point(source) or Rect2i(b-DOOR,Vector2i(2,2)).grow(2).has_point(source): continue
 		var route:=nav.expedition(a,source)
 		if route.is_empty() or route.size()>24: continue
 		if river.is_empty() or route.size()<river.size(): river=route

@@ -42,7 +42,9 @@ func run(n:int,years:int):
 		if sim.tick%20==0:
 			verify(r.campaign.valid(r),"Campaña "+str(sim.tick))
 			var occupied:={}
-			for village in r.towns: verify(village.wards.valid(village,r,occupied),"Barrios "+str(sim.tick))
+			for village in r.towns:
+				verify(village.wards.valid(village,r,occupied),"Barrios "+str(sim.tick))
+				verify(village.mill.valid(village,occupied),"Molienda "+str(sim.tick))
 			verify(r.fishery.valid(r),"Navegación "+str(sim.tick))
 			for i in r.realms.seats.size():
 				verify(r.towns[i].culture.valid(r.towns[i],r),"Cultura "+str(sim.tick))
@@ -87,6 +89,7 @@ func run(n:int,years:int):
 		for i in range(1,path.size()):
 			verify(sim.nav.edge_clear(Vector2i(path[i-1]),Vector2i(path[i])),"Ruta cortada")
 	for t in r.towns:
+		print(n," industria ",t.number," obras ",t.mill.completed," molido ",t.mill.ground," panes ",t.mill.baked," consumidos ",t.mill.eaten)
 		print(n," barrio ",t.number," camas ",t.family.beds(t)," pozos ",t.wards.wells.size()," patio ",t.wards.yard," torres ",t.wards.towers.size()," armas ",t.tech.forged," pérdidas ",t.tech.broken," salvas ",t.wards.volleys," prácticas ",t.wards.drills)
 		print(n," puerto ",t.number," barco ",t.port.built," exploración ",t.port.reach," capturas ",t.port.caught," consumo ",t.port.eaten," trueques fluviales ",t.port.sales," colonias ",t.port.colonies," origen ",t.port.parent)
 		print(n," aldea ",t.number," cultura ",t.culture.nombre()," · ",t.culture.creencia()," · ",t.culture.rites," ritos · ",t.culture.STYLES[t.culture.style]," · fogata ",t.culture.fire," · muelle ",t.culture.dock," · estatua ",t.culture.statue," · puente ",t.crossing.span)

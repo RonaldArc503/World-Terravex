@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Fase 14 · edificios y habitantes intactos
+Valle antes · residentes 81
+Paso 104400 · residentes 79 · camas 84 · campos 24 · obras [] · grano 11 · stock (8, 5) · tecnología [100, 100, 100, 100, 100]
+Paso 106200 · residentes 75 · camas 84 · campos 28 · obras [] · grano 45 · stock (8, 5) · tecnología [100, 100, 100, 100, 100]
+OK · obra · restauración en 107158
+OK · obra · 640 pasos y balance
+Paso 108000 · residentes 70 · camas 84 · campos 28 · obras [(26, -22), (-3, -5)] · grano 45 · stock (4, 6) · tecnología [100, 100, 100, 100, 100]
+OK · molienda · restauración en 108960
+OK · horno · restauración en 109106
+OK · ración · restauración en 109146
+OK · molienda · 640 pasos y balance
+OK · horno · 640 pasos y balance
+OK · ración · 640 pasos y balance
+Paso 109800 · residentes 60 · camas 84 · campos 28 · obras [(26, -22), (-3, -5), (15, -8)] · grano 67 · stock (12, 8) · tecnología [100, 100, 100, 100, 100]
+OK · molino · restauración en 110347
+OK · molino · 640 pasos y balance
+Final 110987 · residentes 48 · camas 84 · campos 28 · edificios 3 · molido 9 · horneado 9 · consumido 8
+Solares 166 · pares revisados 5820 · menor separación entre edificios 3 m
+OK · Márgenes entre obras
+OK · Accesos desde la plaza de Ámbar
+OK · Accesos desde la plaza de Sauceda
+OK · Accesos desde la plaza de Olmeda
+OK · Accesos desde la plaza de Ribera
+OK · Del grano al pan y balance de recursos
+OK · Molino funcionando
+OK · Rechaza panes sin hornear
+OK · Rechaza solapamiento
+MOLINOS | errores 0

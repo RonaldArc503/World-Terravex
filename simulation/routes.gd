@@ -68,7 +68,10 @@ func protect_roads():
 	var nav:=towns[0].nav
 	var streets:=nav.streets
 	streets.clear()
-	for t in towns: t.wards.protect(t)
+	nav.layout.rebuild(towns)
+	for t in towns:
+		t.wards.protect(t)
+		for i in t.mill.sites.size(): streets[t.mill.door(i)]=true
 	var paths:=roads.duplicate()
 	# From the yard to the regional road, keep the whole marching column
 	# clear of new houses and trees. Recover the same lanes after loading.
@@ -553,8 +556,8 @@ func balanced() -> bool:
 	if mode==TRADE and leg==OUT: delta[take.x]+=take.y
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals-t.port.eaten
-		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.seeds+t.sown-t.harvested
-		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()
+		delta[Town.GRAIN]+=t.grain+t.grain_meals+t.mill.flour+t.mill.bread+t.seeds+t.sown-t.harvested
+		var materials:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()+t.mill.materials()
 		for h in t.huts: materials+=h.delivered
 		delta[Town.WOOD]+=materials.x
 		delta[Town.STONE]+=materials.y
@@ -574,6 +577,7 @@ func advance():
 	for village in towns:
 		village.port.advance(village,self)
 		village.wards.develop(village,self)
+		village.mill.develop(village)
 	_decide(t)
 	if mode==WAR: realms.sync(towns)
 	else: realms.advance(towns,campaign.truce)

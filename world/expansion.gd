@@ -5,7 +5,11 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Site=preload("res://world/settlement_site.gd")
 const NONE:=Site.NONE
 const FIELD:=4
-const SIZES:=[Vector2i(2,2),Vector2i(3,3),Vector2i(3,2),Vector2i(4,3),Vector2i(4,3),Vector2i(3,3)]
+const MILL:=6
+const OVEN:=7
+const SILO:=8
+const SIZES:=[Vector2i(2,2),Vector2i(3,3),Vector2i(3,2),Vector2i(4,3),Vector2i(4,3),Vector2i(3,3),
+	Vector2i(3,3),Vector2i(3,2),Vector2i(2,2)]
 var project:=-1
 var cursor:=0
 var best:=NONE
@@ -26,11 +30,8 @@ func _rating(town,origin:Vector2i) -> float:
 	var store:Vector2i=town.site.store
 	if not nav.walkable(gate) or nav.regions[nav.index(gate)]!=nav.regions[nav.index(store)]: return -INF
 	var rect:=Rect2i(origin,size)
-	# Leave a full lane around the entrances and between buildings.
-	for h in town.huts:
-		if rect.grow(1).intersects(Rect2i(h.origin,SIZES[h.kind])): return -INF
-	for f in town.fields:
-		if rect.grow(1).intersects(Rect2i(f.origin,SIZES[FIELD])): return -INF
+	var zone:=nav.layout.FIELD if project==FIELD else (nav.layout.MILL if project==MILL else nav.layout.HOUSE)
+	if not nav.layout.fits(origin,size,zone): return -INF
 	var lo:=INF
 	var hi:=-INF
 	var soil:=0.
@@ -40,9 +41,7 @@ func _rating(town,origin:Vector2i) -> float:
 		for dx in size.x:
 			var c:=origin+Vector2i(dx,dy)
 			if nav.streets.has(c): return -INF
-			if town.living.size()>=24:
-				if not nav.walkable(c) or nav.occupied[nav.index(c)]!=0: return -INF
-			elif not nav.site(c): return -INF
+			if not nav.walkable(c) or nav.occupied[nav.index(c)]!=0: return -INF
 			var index:=nav.index(c)
 			var j:=eco.map.index(c.x,c.y)
 			if eco.map.margin[j]<2.9 or nav.grade_at[index]>.34: return -INF
@@ -55,9 +54,28 @@ func _rating(town,origin:Vector2i) -> float:
 	distance/=rect.get_area()
 	var distance_to_center:=gate.distance_to(store)
 	var quality:=-distance_to_center-34.*(hi-lo)
+	# Favour short streets, parallel rows of crops and service near the grain.
+	var alignment:=0.
+	if project==FIELD or project==MILL:
+		var nearest:=INF
+		for f in town.fields:
+			var delta:Vector2i=(origin-f.origin).abs()
+			nearest=minf(nearest,gate.distance_to(f.gate))
+			if mini(delta.x,delta.y)==0 and maxi(delta.x,delta.y)<=11: alignment=5.
+		if not town.fields.is_empty(): quality-=nearest*.66
+		if project==MILL: return quality+minf(16.,distance_to_center)*1.45+hi*1.6
+		quality-=maxf(0.,10.-distance_to_center)*1.5
+	elif project in [OVEN,SILO]:
+		return quality*.5-gate.distance_to(town.mill.door(0))*.82-gate.distance_to(town.huts[town.granary].door)*.62
+	else:
+		for h in town.huts:
+			var delta:Vector2i=(origin-h.origin).abs()
+			if mini(delta.x,delta.y)==0 and maxi(delta.x,delta.y)<=12: alignment=5.
+	quality+=alignment
 	if town.living.size()>=24:
 		# Prefer new neighbourhoods on the outskirts, without excluding small lots.
-		var belt:=minf(42.,sqrt(float(town.living.size()))*2.65)
+		var settled:=mini(town.living.size(),town.family.beds(town)+8)
+		var belt:=minf(42.,sqrt(float(settled))*2.65)
 		quality-=maxf(0.,belt-distance_to_center)*2.8
 	if project==FIELD:
 		if soil<.37*minf(1.,eco.map.settings.fertility*.01): return -INF
@@ -85,6 +103,7 @@ func _reserve(town,origin:Vector2i) -> bool:
 		return false
 	for y in size.y:
 		for x in size.x: nav.clearings.erase(origin+Vector2i(x,y))
+	nav.layout.add(origin,size,nav.layout.FIELD if project==FIELD else (nav.layout.MILL if project==MILL else nav.layout.HOUSE))
 	var last:=store
 	for p in route:
 		var next:=Vector2i(p)
@@ -94,11 +113,15 @@ func _reserve(town,origin:Vector2i) -> bool:
 		last=next
 	return true
 
+func _reach(town) -> int:
+	if project>=MILL: return 22
+	return 15 if town.living.size()<24 else mini(52,ceili(sqrt(float(mini(town.living.size(),town.family.beds(town)+8)))*3.5)+4)
+
 func advance(town,kind:int) -> Vector2i:
 	if town.tick<retry or kind<0: return NONE
 	if kind!=project:
 		project=kind
-		radius=13 if town.living.size()<24 else mini(48,ceili(sqrt(float(town.living.size()))*2.8)+4)
+		radius=_reach(town)
 		cursor=0
 		best=NONE
 		score=-INF
@@ -106,8 +129,8 @@ func advance(town,kind:int) -> Vector2i:
 	# The most attractive site can seal a small pocket, including its own
 	# door. During a housing shortage, retry from the centre outwards and
 	# advance past rejected sites instead of selecting that same site forever.
-	var urgent:bool=radius>(13 if town.living.size()<24 else mini(48,ceili(sqrt(float(town.living.size()))*2.8)+4)) and town.living.size()>town.family.beds(town)
-	for n in 38:
+	var urgent:bool=radius>_reach(town) and (town.fields.is_empty() or town.living.size()>town.family.beds(town))
+	for n in 56:
 		var offset:=Vector2i(cursor%side,cursor/side)
 		if urgent:
 			offset=Vector2i(_distance(offset.x),_distance(offset.y))

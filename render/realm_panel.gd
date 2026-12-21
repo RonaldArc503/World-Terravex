@@ -13,10 +13,11 @@ var military:=false
 var technology:=false
 var culture:=false
 var districts:=false
+var milling:=false
+var workshop_index:=-1
 var well_index:=-1
 var tower_index:=-1
 var buttons:Dictionary={}
-var pins:Dictionary={}
 
 func select(g,i:int):
 	if i<0 or i>=g.sim.routes.realms.seats.size(): return
@@ -24,12 +25,16 @@ func select(g,i:int):
 	var tech:=technology
 	var local:=culture
 	var neighborhood:=districts
+	var workshop:=milling
 	g.select_town(i)
 	military=keep
 	technology=tech
 	culture=local
 	districts=neighborhood
-	if districts: g.get_parent().view_landmark("yard" if g.town.wards.yard!=Town.Site.NONE else "village")
+	milling=workshop
+	workshop_index=-1
+	if milling: g.get_parent().view_landmark("mill" if not g.town.mill.sites.is_empty() else "village")
+	elif districts: g.get_parent().view_landmark("yard" if g.town.wards.yard!=Town.Site.NONE else "village")
 	if local: g.get_parent().view_landmark("village")
 	g.routes_open=true
 	g.realms_open=true
@@ -47,6 +52,10 @@ func click(g,pos:Vector2):
 		if not buttons[action].has_point(pos): continue
 		match action:
 			"districts": game.command(KEY_8)
+			"milling": game.open_mills()
+			"mill","oven","silo":
+				game.view_landmark(action)
+				g.queue_redraw()
 			"well","tower","yard","neighborhood","bridge","fire","statue","dock","village":
 				if action=="well": well_index=(well_index+1)%g.town.wards.wells.size()
 				if action=="tower": tower_index=(tower_index+1)%g.town.wards.towers.size()
@@ -55,6 +64,7 @@ func click(g,pos:Vector2):
 			"military","technology","government","culture":
 				if (culture or districts) and action!="culture": game._frame_routes()
 				districts=false
+				milling=false
 				culture=action=="culture"
 				if culture: game.view_landmark("village")
 				military=action=="military"
@@ -81,8 +91,8 @@ func click(g,pos:Vector2):
 				game.target_zoom=8.
 			_: select(g,action)
 		return
-	for i in pins:
-		if pins[i].has_point(pos): select(g,i)
+	for i in g.tags.labels:
+		if g.tags.labels[i].has_point(pos): select(g,i)
 
 func _flag(g,pos:Vector2,id:int):
 	g.draw_rect(Rect2(pos+Vector2(-1,-1),Vector2(22,24)),g.INK)
@@ -96,9 +106,7 @@ func _flag(g,pos:Vector2,id:int):
 		g.draw_rect(Rect2(pos+Vector2(x*2,21),Vector2(2,mini(x,9-x)+1)),CLOTH[id])
 
 func map(g):
-	pins.clear()
 	if culture or districts: return
-	var r:Realms=g.sim.routes.realms
 	var net=g.sim.routes
 	if net.mode==net.WAR and net.leg!=net.GATHER:
 		var points:=PackedVector2Array()
@@ -111,23 +119,6 @@ func map(g):
 			var loc:Vector2=g.camera.unproject_position(p.current).round()
 			g.draw_circle(loc,5.,g.INK)
 			g.draw_circle(loc,3.,g.GOLD)
-	for i in r.seats.size():
-		var t:Town=g.sim.routes.towns[i]
-		var at:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()
-		var cap:int=r.seats[i].capital
-		var shade:Color=Realms.COLORS[cap]
-		var tag:=Rect2(at+Vector2(-41,-38),Vector2(84,23))
-		if tag.position.y<56: tag.position.y=at.y+10
-		tag.position.x=clampf(tag.position.x,4,g.size.x-348)
-		tag.position.y=clampf(tag.position.y,54,g.size.y-31)
-		g.draw_line(at,tag.get_center(),g.INK,3.)
-		g.draw_circle(at,5.,g.INK)
-		g.draw_circle(at,3.,shade)
-		g.draw_rect(tag.grow(1),shade if i==g.town.number else g.INK)
-		g.draw_rect(tag,g.BASE)
-		_flag(g,tag.position,cap)
-		g._text(tag.position+Vector2(25,15),Realms.NAMES[i],shade,11)
-		pins[i]=tag
 
 func _button(g,action,box:Rect2,label:String,active:=false):
 	buttons[action]=box
@@ -159,6 +150,9 @@ func draw(g):
 	_flag(g,o+Vector2(12,69),cap)
 	g._text(o+Vector2(42,79),r.title(i),color,14)
 	g._text(o+Vector2(42,94),"%s   ·   %d habitantes"%[Realms.PEOPLES[i],g.town.living.size()],g.DIM,11)
+	if milling:
+		_milling(g,o)
+		return
 	if districts:
 		_districts(g,o)
 		return
@@ -213,6 +207,59 @@ func draw(g):
 	_button(g,"territory",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ver fronteras",true)
 	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
 
+func _milling(g,o:Vector2):
+	var t:Town=g.town
+	var m:=t.mill
+	g.draw_line(o+Vector2(10,102),o+Vector2(232,102),g.LINE)
+	g._text(o+Vector2(10,122),"Molino y panadería",g.GOLD,14)
+	g._text(o+Vector2(180,121),"%d de 3"%m.completed,g.LEAF,11)
+	var labels:=["Grano","Harina","Pan"]
+	var stores:=[t.grain,m.flour,m.bread]
+	var limits:=[t.grain_capacity(),m.capacity(),m.capacity()]
+	for i in 3:
+		var pt:=o+Vector2(10+i*75,132)
+		g.draw_rect(Rect2(pt,Vector2(71,49)),Color("263e39"))
+		var ink:Color=[g.GOLD,g.TEXT,g.LEAF][i]
+		g._text(pt+Vector2(7,15),labels[i],ink,11)
+		g._text(pt+Vector2(7,34),str(stores[i])+" / "+str(limits[i]),g.TEXT,12)
+		g._bar(pt+Vector2(7,40),56,float(stores[i])/limits[i],ink)
+	for i in 3:
+		var pt:=o+Vector2(10,189+i*30)
+		var key:String=["mill","oven","silo"][i]
+		var cost:Vector2i=m.COST[i]
+		if i<m.sites.size():
+			_button(g,key,Rect2(pt,Vector2(222,25)),m.NAMES[i]+"  ›",i==workshop_index)
+			g._text(pt+Vector2(159,16),"Listo" if i<m.completed else "En obra",g.LEAF if i<m.completed else g.GOLD,10)
+		else:
+			g.draw_rect(Rect2(pt,Vector2(222,25)),Color("223834"))
+			g._text(pt+Vector2(7,16),m.NAMES[i],g.DIM,11)
+			g._text(pt+Vector2(109,16),"%d madera · %d piedra"%[cost.x,cost.y],g.DIM,10)
+	var state:="Esperando cereal de reserva"
+	if m.worker>=0:
+		var p:=t.people[m.worker]
+		state=p.first_name+" · "+p.activity()
+		if not p.walking():
+			var ticks:int=m.LABOR[m.completed] if p.task==Town.RAISE else (42 if p.task==Town.GRIND else 32)
+			g._bar(o+Vector2(10,299),222,1.-float(p.remaining)/ticks,g.LEAF)
+	elif m.sites.size()>m.completed: state="Se necesita un constructor"
+	elif m.completed<3:
+		if t.lodge<0: state="Falta la casa comunal"
+		elif t.living.size()<8: state="Se necesitan ocho habitantes"
+		elif t.fields.size()<(6 if m.completed==2 else 4): state="Se necesitan más cultivos"
+		elif not t.tech.known(t.tech.LAMELLAR): state="Falta estudiar Ensamblaje"
+		elif t.family.expected(t)>t.family.beds(t) or t.completed<t.huts.size(): state="Primero se terminan las viviendas"
+		elif m.survey.project>=0: state="Buscando un solar con espacio"
+		else: state="Reuniendo materiales"
+	elif m.bread>=m.capacity(): state="Despensa llena"
+	elif t.grain-t.held_grain>maxi(8,t.living.size()/3) or m.flour>0: state="A la espera de un trabajador"
+	g._text(o+Vector2(10,294),state,g.GOLD,11)
+	g.draw_line(o+Vector2(10,304),o+Vector2(232,304),g.LINE)
+	g._text(o+Vector2(10,321),"Grano molido   %d"%m.ground,g.TEXT,11)
+	g._text(o+Vector2(10,339),"Pan horneado   %d     ·     Comido   %d"%[m.baked,m.eaten],g.TEXT,11)
+	g._text(o+Vector2(10,357),"%d campos    ·    %d madera    ·    %d piedra"%[t.fields.size(),t.stock.x,t.stock.y],g.DIM,10)
+	_button(g,"districts",Rect2(o+Vector2(10,370),Vector2(111,26)),"Barrios y defensa")
+	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
+
 func _districts(g,o:Vector2):
 	var t:Town=g.town
 	var w:=t.wards
@@ -257,7 +304,7 @@ func _districts(g,o:Vector2):
 	g._text(o+Vector2(10,343),next,g.LEAF,10)
 	g._text(o+Vector2(10,359),"Corazas %d   ·   En uso %d"%[tech.total(1),tech.armor.size()],g.DIM,10)
 	_button(g,"military",Rect2(o+Vector2(10,370),Vector2(110,26)),"Ejércitos ›")
-	_button(g,"visit",Rect2(o+Vector2(124,370),Vector2(108,26)),"Visitar aldea")
+	_button(g,"milling",Rect2(o+Vector2(124,370),Vector2(108,26)),"Molino y pan ›")
 
 func _culture(g,o:Vector2):
 	var t:Town=g.town

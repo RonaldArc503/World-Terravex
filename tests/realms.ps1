@@ -1,10 +1,10 @@
-param([int[]]$Seeds=@(31415,31416,414,42,8765),[int]$Years=150,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[int]$Size=192,
+param([int[]]$Seeds=@(31415,31416,414,42,8765),[int]$Years=150,[switch]$Wars,[switch]$Tech,[switch]$Culture,[switch]$River,[switch]$Districts,[switch]$Mills,[int]$Size=192,
     [string]$Godot="$HOME\Desktop\Godot_v4.6.3-stable_win64.exe\Godot_v4.6.3-stable_win64.exe")
 $ErrorActionPreference='Stop'
 $project=Split-Path -Parent $PSScriptRoot
 $oldProfile=$env:APPDATA
 $jobs=@()
-$phase=if ($Districts) { 'barrios' } elseif ($River) { 'fluvial' } elseif ($Culture) { 'culturas' } elseif ($Tech) { 'tecnologia' } elseif ($Wars) { 'guerras' } else { 'reinos' }
+$phase=if ($Mills) { 'molinos' } elseif ($Districts) { 'barrios' } elseif ($River) { 'fluvial' } elseif ($Culture) { 'culturas' } elseif ($Tech) { 'tecnologia' } elseif ($Wars) { 'guerras' } else { 'reinos' }
 try {
     foreach ($seed in $Seeds) {
         $env:APPDATA=Join-Path $project "build\lab\$phase-$seed"

@@ -91,7 +91,7 @@ func _site(t,net,anchor:=NONE,spaced:Array=[]) -> Vector2i:
 				if absi(x)!=radius and absi(y)!=radius: continue
 				var c:=center+Vector2i(x,y)
 				if not nav.walkable(c) or nav.streets.has(c) or protected.has(c) or nav.regions[nav.index(c)]!=region: continue
-				if nav.occupied[nav.index(c)]!=0: continue
+				if nav.occupied[nav.index(c)]!=0 or not nav.layout.fits(c): continue
 				if nav.grade_at[nav.index(c)]>.32 or t.eco.map.distance_to_bank(c.x,c.y)<3.: continue
 				if fire!=NONE and c.distance_squared_to(fire)<5: continue
 				var near:=false
@@ -108,6 +108,7 @@ func _site(t,net,anchor:=NONE,spaced:Array=[]) -> Vector2i:
 				if not clear: continue
 				nav.clearings.erase(c)
 				nav.block(c,true)
+				nav.layout.add(c,Vector2i.ONE)
 				return c
 	return NONE
 

@@ -124,6 +124,7 @@ func _yard_site(t) -> Vector2i:
 			var d:=c.distance_to(center)
 			var cost:=absf(10.-d)
 			if cost>=score or not _reachable(t,c): continue
+			if not t.nav.layout.fits(c-Vector2i(2,1),Vector2i(5,3)): continue
 			var ok:=true
 			for j in range(-1,2):
 				for i in range(-2,3):
@@ -185,6 +186,7 @@ func develop(t,net):
 		if free.x<keep.x+cost.x or free.y<keep.y+cost.y: return
 		yard=_yard_site(t)
 		if yard==NONE: return
+		t.nav.layout.add(yard-Vector2i(2,1),Vector2i(5,3))
 		protect(t)
 		title="Patio de armas"
 	elif yard!=NONE and t.tech.known(t.tech.LAMELLAR) and towers.size()<ceili(t.living.size()/40.):

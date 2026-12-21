@@ -25,7 +25,7 @@ func begin(id:int):
 func _lot(t:Town,c:Vector2i) -> bool:
 	var nav:=t.nav
 	var gate:=c+Site.DOOR
-	if not nav.walkable(gate): return false
+	if not nav.walkable(gate) or not nav.layout.fits(c,Vector2i(2,2)): return false
 	if t.port.job!=t.port.COLONY and nav.regions[nav.index(gate)]!=nav.regions[nav.index(t.site.store)]: return false
 	var lo:=INF
 	var hi:=-INF
@@ -78,7 +78,7 @@ func _sample(t:Town,all:Array,c:Vector2i):
 func _claim(t:Town,a:Vector2i) -> Site:
 	if not _lot(t,a): return null
 	var nav:=t.nav
-	for offset in [Vector2i(5,0),Vector2i(-5,0),Vector2i(0,5),Vector2i(0,-5),Vector2i(4,3),Vector2i(-4,-3)]:
+	for offset in [Vector2i(5,0),Vector2i(-5,0),Vector2i(0,5),Vector2i(0,-5),Vector2i(5,3),Vector2i(-5,-3)]:
 		var b:Vector2i=a+offset
 		if not _lot(t,b): continue
 		var sailing:=t.port.job==t.port.COLONY

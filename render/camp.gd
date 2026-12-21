@@ -10,10 +10,14 @@ const Flame=preload("res://render/hearth.gdshader")
 var village:=VillageArt.new()
 var civic:=CivicArt.new()
 var works:=preload("res://render/watch_art.gd").new()
+var mill_art:=preload("res://render/mill_art.gd").new()
+var workshops:Array[MeshInstance3D]=[]
+var sails:MeshInstance3D
+var mill_state:=-1
 var wells:Array[MeshInstance3D]=[]
 var towers:Array[MeshInstance3D]=[]
 var yard:MeshInstance3D
-var arrows:Dictionary[int,MeshInstance3D]={}
+var battle:=preload("res://render/battle.gd").new()
 var bridge:MeshInstance3D
 var dock:MeshInstance3D
 const Boat=preload("res://render/river_boat.gd")
@@ -110,12 +114,42 @@ func set_far(value:bool):
 	if yard: yard.visible=not far
 	for well in wells: well.visible=not far
 
+func _workshops():
+	var m:=town.mill
+	var state:=m.sites.size()+4*m.completed+16*int(far)
+	if state==mill_state: return
+	mill_state=state
+	for i in m.sites.size():
+		if i==workshops.size():
+			workshops.append(_object(m.base(town,i)))
+			_footprint(m.sites[i],Town.Plan.MILL+i)
+		workshops[i].mesh=mill_art.structure_mesh(i,i<m.completed,not far)
+	if m.completed>0:
+		if not sails: sails=_object(workshops[0].position+mill_art.HUB)
+		sails.mesh=mill_art.sails(not far)
+
+# Give older, densely built streets more daylight without relocating a home,
+# invalidating a path, or changing the household's stored coordinates.
+func _compact(hut:Town.Hut) -> bool:
+	var lot:=Rect2i(hut.origin,Town.Plan.SIZES[hut.kind]).grow(2)
+	for other in town.huts:
+		if other!=hut and lot.intersects(Rect2i(other.origin,Town.Plan.SIZES[other.kind])): return true
+	for c in town.wards.wells+town.wards.towers+[town.culture.fire,town.culture.statue]:
+		if lot.has_point(c): return true
+	return town.wards.yard!=Town.Site.NONE and lot.intersects(Rect2i(town.wards.yard-Vector2i(2,1),Vector2i(5,3)))
+
+func _tight_corner(c:Vector2i) -> bool:
+	for h in town.huts:
+		if Rect2i(h.origin,Town.Plan.SIZES[h.kind]).grow(2).has_point(c): return true
+	return false
+
 func _landmarks():
 	var d:=town.wards
 	while wells.size()<d.wells.size():
 		var c:=d.wells[wells.size()]
 		var well:=_object(town.point(c))
 		well.mesh=works.well()
+		if _tight_corner(c): well.scale=Vector3.ONE*.78
 		well.visible=not far
 		wells.append(well)
 		_clear_brush(c)
@@ -123,6 +157,7 @@ func _landmarks():
 		var c:=d.towers[towers.size()]
 		var tower:=_object(town.point(c))
 		tower.mesh=works.tower(town)
+		if _tight_corner(c): tower.scale=Vector3(.76,.88,.76)
 		towers.append(tower)
 		_clear_brush(c)
 	if not yard and d.yard!=Town.Site.NONE:
@@ -175,19 +210,7 @@ func _clear_brush(c:Vector2i):
 	paths.set_pixelv(at,Color(paths.get_pixelv(at).r,1.,0.))
 	painted=true
 
-func shot(id:int,source:Vector3,target:Vector3,u:float):
-	if not arrows.has(id):
-		var node:=_object(source)
-		node.mesh=works.arrow()
-		arrows[id]=node
-	var arrow:=arrows[id]
-	arrow.visible=true
-	var lift:=Vector3.UP*.85
-	arrow.position=source.lerp(target,u)+lift*4.*u*(1.-u)
-	arrow.basis=Basis.looking_at(target-source+lift*4.*(1.-2.*u),Vector3.UP)
-
 func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
-	for arrow in arrows.values(): arrow.visible=false
 	if not town or town.people.is_empty(): return
 	if town.number==0:
 		var population:=Vector2i(town.people.size(),0)
@@ -208,6 +231,8 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			figure.visible=not p.sheltered
 			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else p.previous.lerp(p.current,blend)
 			if not p.sheltered and p.task!=Town.SAIL and not p.walking():
+				if p.task==Town.BAKE: figure.position+=Vector3(-.57,0.,.63)
+				elif p.task==Town.GRIND: figure.position+=Vector3(0.,0.,.22)
 				var seat:int=standing.get(p.cell,0)
 				standing[p.cell]=seat+1
 				if seat>0:
@@ -226,6 +251,8 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				var tool:=town.trades.specialty(town,p.task)
 				var tier:=town.tech.era() if tool>=0 and town.trades.knows(p,tool) else 0
 				mat.set_shader_parameter("atlas",art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier))
+	_workshops()
+	if sails and not far: sails.rotation.z=fposmod((town.tick+blend)*.063,TAU)
 	if last_tick==town.tick: return
 	last_tick=town.tick
 	_landmarks()
@@ -237,6 +264,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 		var hut:=town.huts[i]
 		if i==meshes.size():
 			meshes.append(_object(hut.base))
+			if _compact(hut): meshes[i].scale=Vector3(.84,.91,.84)
 			signatures.append(Vector3i(-1,-1,-1))
 			_footprint(hut.origin,hut.kind)
 		var signature:=Vector3i(floori(hut.progress()*16.)+town.culture.style*20,hut.delivered.x,hut.delivered.y)

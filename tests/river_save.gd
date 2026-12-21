@@ -42,6 +42,7 @@ func _initialize():
 		var base:=State.capture(sim)
 		base.region.erase("river")
 		base.region.erase("districts")
+		base.region.erase("milling")
 		check(var_to_bytes(base)==var_to_bytes(item.snapshot.world),"Fase 12 · identidad, gobierno, inventarios y cultura")
 	var r:=sim.routes
 	var end:=sim.tick+years*360

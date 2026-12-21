@@ -1,0 +1,114 @@
+extends RefCounted
+
+const Network=preload("res://simulation/routes.gd")
+const Realms=Network.Realms
+var labels:Dictionary[int,Rect2]={}
+var fighting:=PackedInt32Array()
+
+# Pixel blades, brass guards and the spark at their intersection.
+func _swords(g,c:Vector2):
+	g.draw_rect(Rect2(c-Vector2(9,9),Vector2(18,18)),Color("83382e"))
+	for side in [-1,1]:
+		var d:=Vector2(side,-1)
+		var n:=Vector2(1,side)
+		g.draw_line(c-d*7,c+d*6,g.INK,4.)
+		g.draw_line(c-d*3,c+d*6,Color("acf0fa"),2.)
+		g.draw_line(c-d*3+n,c+d*6+n,Color("fff8df"),1.)
+		g.draw_line(c-d*4-n*2,c-d*4+n*2,g.GOLD,2.)
+		g.draw_rect(Rect2(c-d*7-Vector2.ONE,Vector2(2,2)),g.GOLD)
+	g.draw_rect(Rect2(c-Vector2(2,1),Vector2(5,2)),Color("fff289"))
+	g.draw_rect(Rect2(c-Vector2(1,2),Vector2(2,5)),Color("fff289"))
+
+func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
+	var r:Realms=g.sim.routes.realms
+	var seat:=id<r.seats.size()
+	var cap:int=r.seats[id].capital if seat else id
+	var tint:Color=Realms.COLORS[cap]
+	var war:=id in fighting
+	var crown:=seat and r.crown(id) and not political
+	var name:String=Realms.NAMES[id]
+	var w:=84 if political else ceili(g.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x)+18
+	if crown: w+=14
+	if war: w+=22
+	var h:=23 if political else 19
+	var pos:=(at-Vector2(w*.5,h+maxf(12.,minf(94.,1050./g.camera.size)))).round()
+	if pinned: pos=Vector2(at.x-w*.5,46).round()
+	elif pos.y<43: pos.y=43
+	pos=pos.clamp(Vector2(4,43),limit-Vector2(w,h))
+	var box:=Rect2(pos,Vector2(w,h))
+	for step in 7:
+		var overlap:=false
+		for other in labels.values():
+			if box.grow(4.).intersects(other):
+				overlap=true
+				break
+		if not overlap: break
+		var row:=(step/2+1)*(h+6)
+		var y:=pos.y+row*(1 if step%2==0 else -1)
+		box.position.y=clampf(y,43,limit.y-h)
+	labels[id]=box
+	pos=box.position
+	if not pinned and (political or (g.routes_open and not g.realms_open and not g.port_open)):
+		g.draw_line(at,box.get_center(),g.INK,2.)
+		g.draw_circle(at,4.,g.INK)
+		g.draw_circle(at,2.5,tint)
+	g.draw_rect(box.grow(1),tint if political and id==g.town.number else g.INK)
+	g.draw_rect(box,g.BASE)
+	if political:
+		g.realm_panel._flag(g,pos,cap)
+	else:
+		g.draw_rect(Rect2(pos,Vector2(3,h)),tint)
+	if crown:
+		for i in 9:
+			var high:=6-mini(abs(i-4),mini(i,8-i))*2
+			g.draw_rect(Rect2(pos+Vector2(i+8,12-high),Vector2(1,high)),g.GOLD)
+		g.draw_rect(Rect2(pos+Vector2(8,13),Vector2(9,1)),g.GOLD)
+	g._text(pos+Vector2(25 if political else (23 if crown else 9),15 if political else 14),name,tint,11)
+	if war: _swords(g,pos+Vector2(w-11,h/2))
+
+# When the plaza leaves the frame at close zoom, identify the visible
+# neighbourhood from its actual buildings, not the last town selected.
+func _neighbourhood(g,limit:Vector2) -> int:
+	if g.get_parent().camp_view: return g.town.number
+	var area:=Rect2(Vector2.ZERO,limit)
+	var nearest:=INF
+	var number:=-1
+	for local in g.get_parent().camps:
+		for group in [local.meshes,local.workshops,local.plots]:
+			for node:MeshInstance3D in group:
+				var p:Vector2=g.camera.unproject_position(node.position)
+				if not area.has_point(p): continue
+				var distance:=p.distance_squared_to(area.get_center())
+				if distance<nearest:
+					nearest=distance
+					number=local.town.number
+	return number
+
+func draw(g):
+	labels.clear()
+	fighting.clear()
+	if not g.town or g.sim.map.version<2: return
+	var net:Network=g.sim.routes
+	var political:bool=g.realms_open and not g.realm_panel.culture and not g.realm_panel.districts
+	var regional:bool=political or (g.routes_open and not g.realms_open and not g.port_open)
+	var limit:Vector2=g.size-Vector2(5,40)
+	if g.routes_open: limit.x-=256
+	elif g.camp_open or g.opened: limit.x-=208
+	if g.followed>=0 or g.hut_id>=0 or g.field_id>=0: limit.y-=54
+	var points:Dictionary[int,Vector2]={}
+	for t in net.towns:
+		if t.site.store==t.Site.NONE: continue
+		var at:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()
+		if regional or Rect2(Vector2.ZERO,limit+Vector2(8,40)).has_point(at):
+			points[t.number]=at
+	# Off screen, keep both names together while the player follows the troops.
+	if net.mode==net.WAR and net.leg!=net.BACK:
+		fighting=PackedInt32Array([net.origin,net.dest])
+		if not points.has(net.origin) or not points.has(net.dest):
+			for i in 2:
+				_draw_tag(g,fighting[i],Vector2(limit.x*.5+(i-.5)*112,0),limit,political,true)
+	if labels.is_empty() and points.is_empty():
+		var id:=_neighbourhood(g,limit)
+		if id>=0: _draw_tag(g,id,Vector2(limit.x*.5,0),limit,false,true)
+	for id in points:
+		if not labels.has(id): _draw_tag(g,id,points[id],limit,political)

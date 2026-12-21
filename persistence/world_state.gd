@@ -132,6 +132,8 @@ static func capture(sim:Sim) -> Dictionary:
 			for t in r.towns: area.river.ports.append(_row(t.port,t.port.FIELDS))
 			area.districts={"version":1,"villages":[]}
 			for t in r.towns: area.districts.villages.append([_row(t.wards,t.wards.FIELDS),_row(t.tech,t.tech.EXTRA)])
+			area.milling={"version":1,"villages":[]}
+			for t in r.towns: area.milling.villages.append([_row(t.mill,t.mill.FIELDS),_row(t.mill.survey,SURVEY)])
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
@@ -155,6 +157,8 @@ static func capture_view(game:Node) -> Dictionary:
 		"selection":tree.cell if tree and tree.alive else null,"field":game.guide.field_id,
 		"settlement":game.guide.town.number if game.guide.town else 0,"routes":game.guide.routes_open,
 		"port":game.guide.port_open,"tracking":game.guide.port_open and game.guide.harbor.tracking,
+		"workshop":game.guide.realm_panel.workshop_index if game.guide.realm_panel.milling else -1,
+		"milling":game.guide.realms_open and game.guide.realm_panel.milling,
 		"districts":game.guide.realms_open and game.guide.realm_panel.districts,
 		"well_index":game.guide.realm_panel.well_index if game.guide.realm_panel.districts else -1,
 		"tower_index":game.guide.realm_panel.tower_index if game.guide.realm_panel.districts else -1,
@@ -173,6 +177,8 @@ static func apply_view(game:Node,data:Dictionary):
 	game.guide.port_open=data.get("port",false)
 	game.guide.harbor.tracking=data.get("tracking",false)
 	game.guide.realms_open=data.get("realms",false)
+	game.guide.realm_panel.workshop_index=data.get("workshop",-1)
+	game.guide.realm_panel.milling=data.get("milling",false)
 	game.guide.realm_panel.districts=data.get("districts",false)
 	game.guide.realm_panel.well_index=data.get("well_index",-1)
 	game.guide.realm_panel.tower_index=data.get("tower_index",-1)
@@ -213,9 +219,13 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("port",false) is bool or not data.get("tracking",false) is bool: return false
 	if data.get("port",false) and (not data.get("routes",false) or data.get("realms",false)): return false
 	if data.get("tracking",false) and (not data.get("port",false) or sim.routes.towns[id].port.built==0): return false
+	if not data.get("milling",false) is bool or (data.get("milling",false) and not data.get("districts",false)): return false
 	if not data.get("districts",false) is bool: return false
 	if data.get("districts",false):
 		if not data.get("realms",false) or data.get("military",false) or data.get("technology",false) or data.get("culture",false) or sim.routes.towns.is_empty(): return false
+		if data.get("milling",false):
+			var index=data.get("workshop",-1)
+			if not index is int or index< -1 or index>=sim.routes.towns[id].mill.sites.size(): return false
 		var wards=sim.routes.towns[id].wards
 		for key in ["well_index","tower_index"]:
 			var idx=data.get(key,-1)
@@ -493,6 +503,21 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		for t in r.towns:
 			for id in t.port.crew: t.people[id].booked=true
 	elif r.towns.size()>3: return false
+	if area.has("milling"):
+		var mills=area.milling
+		if not area.has("districts") or not mills is Dictionary or mills.get("version")!=1: return false
+		if not mills.get("villages") is Array or mills.villages.size()!=r.towns.size(): return false
+		for t in r.towns:
+			var entry=mills.villages[t.number]
+			if not entry is Array or entry.size()!=2 or not entry[0] is Array or not entry[1] is Array: return false
+			if entry[0].size()!=t.mill.FIELDS.size() or entry[1].size()!=SURVEY.size() or not entry[0][0] is Array: return false
+			for pos in entry[0][0]:
+				if not pos is Vector2i: return false
+			if not _assign(t.mill,t.mill.FIELDS,entry[0]) or not _assign(t.mill.survey,SURVEY,entry[1]): return false
+			for p in t.living:
+				if p.task>=Town.RAISE:
+					if p.booked: return false
+					p.booked=true
 	if area.has("districts"):
 		var used:={}
 		for t in r.towns:
@@ -505,7 +530,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 				for y in Town.Plan.SIZES[Town.Plan.FIELD].y:
 					for x in Town.Plan.SIZES[Town.Plan.FIELD].x: used[f.origin+Vector2i(x,y)]=true
 		for t in r.towns:
-			if not t.wards.valid(t,r,used): return false
+			if not t.wards.valid(t,r,used) or not t.mill.valid(t,used): return false
 	if not d.has("family"): return true
 	var births:=0
 	var arrivals:=0

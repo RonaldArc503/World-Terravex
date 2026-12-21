@@ -14,13 +14,6 @@ func _banner(at:Vector3,color:Color):
 		if i>1 and i<6:
 			_box(p,Vector3(.11,.3-.11*absf(i-3.5),.069),GOLD)
 
-func arrow() -> ArrayMesh:
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_pole(Vector3(0,0,.37),Vector3(0,0,-.33),.022,GOLD,4)
-	_pole(Vector3(0,0,-.31),Vector3(0,0,-.44),.05,IRON,4)
-	_box(Vector3(0,0,.29),Vector3(.036,.13,.14),Color("fff1c6"))
-	return st.commit()
-
 func well() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_pole(Vector3.DOWN*.22,Vector3.UP*.16,.72,STONE[1],12)

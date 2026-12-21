@@ -102,7 +102,7 @@ func _run():
 		click(panel.buttons.follow.get_center())
 		game.zoom=game.target_zoom
 		await snap("batalla")
-		check(not game.camp.arrows.is_empty(),"Flechas en combate")
+		check(not game.camp.battle.arrows.is_empty(),"Flechas en combate")
 	await arrivals()
 	print("ESCENA DE BARRIOS | errores ",errors)
 	quit(1 if errors else 0)

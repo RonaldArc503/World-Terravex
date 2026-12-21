@@ -1,5 +1,13 @@
 # Partidas de Cuenca del Ámbar
 
+## Urbanismo y molinos en la fase 15
+
+**Partida → Ejemplo de molino** y **Partida → Batalla de arqueros** abren copias independientes en pausa del [molino de Ámbar](../examples/molinos.sav) y de la [batalla entre Sauceda y Ámbar](../examples/batalla.sav). Para volver a tu mundo, elige **Partida → Cargar, copiar o crear**.
+
+El bloque opcional `region.milling` versión 1 guarda en cada aldea los solares, las obras terminadas, el trabajador asignado, la búsqueda en curso, la harina, el pan y sus reservas y totales. Las tareas guardan la ruta y el tiempo restante del adulto que las realiza. `view.milling` y `view.workshop` identifican el panel y el edificio seleccionado. En combate, la hora del ataque y los participantes de la campaña permiten reconstruir las animaciones al cargar.
+
+Las partidas anteriores arrancan sin talleres ni pan añadidos. Se comprueban los accesos, el consumo de materiales, las reservas y la producción al restaurar. Las obras existentes mantienen su ubicación aunque sean anteriores a la regla de separación. El planificador protege sus alrededores al elegir nuevos solares.
+
 ## Barrios y defensa en la fase 14
 
 **Partida → Ejemplo de barrios** guarda el mundo actual y abre una copia en pausa del [entrenamiento de Ámbar](../examples/barrios.sav). Para volver a tu mundo, usa **Partida → Cargar, copiar o crear**.

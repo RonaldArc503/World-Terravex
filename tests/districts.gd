@@ -73,6 +73,7 @@ func _initialize():
 		return
 	var original:=State.capture(sim)
 	original.region.erase("districts")
+	original.region.erase("milling")
 	check(var_to_bytes(original)==var_to_bytes(item.snapshot.world),"Fase 13 · identidades, caminos y recursos")
 	var t:=sim.town
 	var initial_fields:=t.fields.size()

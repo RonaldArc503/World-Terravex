@@ -1,0 +1,29 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Valle 31415-192-26 · residentes 32
+Paso 1800 · residentes 32 · camas 6 · campos 1 · obras [] · grano 0 · stock (0, 0) · tecnología [0, 0, 0, 0, 0]
+Paso 3600 · residentes 32 · camas 9 · campos 3 · obras [] · grano 1 · stock (0, 3) · tecnología [0, 0, 16, 0, 0]
+Paso 5400 · residentes 32 · camas 34 · campos 6 · obras [] · grano 0 · stock (10, 10) · tecnología [0, 0, 100, 0, 0]
+Paso 7200 · residentes 32 · camas 34 · campos 12 · obras [] · grano 0 · stock (11, 11) · tecnología [100, 0, 100, 0, 0]
+Paso 9000 · residentes 34 · camas 39 · campos 12 · obras [] · grano 20 · stock (8, 7) · tecnología [100, 100, 100, 0, 0]
+OK · obra · restauración en 10471
+Paso 10800 · residentes 35 · camas 39 · campos 13 · obras [(1, 28), (-8, -1)] · grano 23 · stock (11, 6) · tecnología [100, 100, 100, 100, 0]
+OK · molienda · restauración en 10872
+OK · obra · 640 pasos y balance
+OK · horno · restauración en 11271
+OK · ración · restauración en 11381
+OK · molienda · 640 pasos y balance
+OK · horno · 640 pasos y balance
+OK · ración · 640 pasos y balance
+OK · molino · restauración en 12151
+Paso 12600 · residentes 34 · camas 39 · campos 13 · obras [(1, 28), (-8, -1), (-2, -3)] · grano 23 · stock (8, 9) · tecnología [100, 100, 100, 100, 100]
+OK · molino · 640 pasos y balance
+Final 12791 · residentes 34 · camas 39 · campos 13 · edificios 3 · molido 9 · horneado 9 · consumido 9
+Solares 34 · pares revisados 561 · menor separación entre edificios 3 m
+OK · Márgenes entre obras
+OK · Accesos desde la plaza de Ámbar
+OK · Del grano al pan y balance de recursos
+OK · Molino funcionando
+OK · Rechaza panes sin hornear
+OK · Rechaza solapamiento
+MOLINOS | errores 0

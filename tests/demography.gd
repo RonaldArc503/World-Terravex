@@ -53,8 +53,8 @@ func run(n:int,years:int):
 		for h in t.huts:
 			if h.owner>=0: verify(t.people[h.owner].alive and h.stage==4 and h.kind in [Town.HOUSE,Town.SHELTER],"Titular de casa")
 		var delivered:=0
-		var stored:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()
-		var food:=t.grain+t.grain_meals+t.extra_seed
+		var stored:=t.stock+Town.Trades.TOOL_COST*t.trades.tools.size()+t.tech.materials()+t.culture.materials()+t.crossing.materials()+t.port.materials()+t.wards.materials()+t.mill.materials()
+		var food:=t.grain+t.grain_meals+t.mill.flour+t.mill.bread+t.extra_seed
 		var seeds:=t.seeds+t.sown
 		for h in t.huts: stored+=h.delivered
 		for f in t.fields: delivered+=f.harvests

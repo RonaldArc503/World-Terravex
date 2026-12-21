@@ -1,0 +1,39 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · aldeas · carga y vista
+OK · aldeas · conserva datos de procedencia
+OK · aldeas · nuevo guardado
+OK · aldeas · 180 pasos idénticos y balance
+OK · reinos · carga y vista
+OK · reinos · conserva datos de procedencia
+OK · reinos · nuevo guardado
+OK · reinos · 180 pasos idénticos y balance
+OK · guerra · carga y vista
+OK · guerra · conserva datos de procedencia
+OK · guerra · nuevo guardado
+OK · guerra · 180 pasos idénticos y balance
+OK · tecnologia · carga y vista
+OK · tecnologia · conserva datos de procedencia
+OK · tecnologia · nuevo guardado
+OK · tecnologia · 180 pasos idénticos y balance
+OK · culturas · carga y vista
+OK · culturas · conserva datos de procedencia
+OK · culturas · nuevo guardado
+OK · culturas · 180 pasos idénticos y balance
+OK · navegacion · carga y vista
+OK · navegacion · conserva datos de procedencia
+OK · navegacion · nuevo guardado
+OK · navegacion · 180 pasos idénticos y balance
+OK · barrios · carga y vista
+OK · barrios · conserva datos de procedencia
+OK · barrios · nuevo guardado
+OK · barrios · 180 pasos idénticos y balance
+OK · molinos · carga y vista
+OK · molinos · conserva datos de procedencia
+OK · molinos · nuevo guardado
+OK · molinos · 180 pasos idénticos y balance
+OK · batalla · carga y vista
+OK · batalla · conserva datos de procedencia
+OK · batalla · nuevo guardado
+OK · batalla · 180 pasos idénticos y balance
+PARTIDAS | errores 0

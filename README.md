@@ -2,6 +2,17 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 15 · Urbanismo, molinos y combate
+
+![Luis trabaja junto al molino de Ámbar](docs/pruebas/molinos/aspas.png)
+
+- En **Partida → Ejemplo de molino**, pulsa **▶** para ver girar las aspas. Desde **Aldea → Molino y panadería** puedes visitar el molino, la panadería y el silo de cada aldea y ver las reservas de harina y pan.
+- Las aldeas dejan espacio entre edificios y organizan el crecimiento en calles y campos. Las nuevas obras respetan una separación mínima de 3 m entre edificios, 2 m junto a cultivos y accesos al agua y 4 m alrededor del molino. Las construcciones antiguas conservan su posición.
+- Los nombres se ven sin abrir ningún menú. Las espadas cruzadas identifican a los dos bandos de una campaña activa. Para consultar los trayectos, abre **Aldea → Aldeas y rutas**.
+- En **Partida → Batalla de arqueros**, reanuda el tiempo a ×1. Cada golpe o proyectil que alcanza a un combatiente lo tiñe de rojo brevemente. Las flechas son varillas con punta metálica que llegan en 0,35 s.
+
+[Reglas y pruebas de la fase 15](docs/MOLINOS.md) · [Calles](docs/pruebas/molinos/calles.png) · [Batalla](docs/pruebas/molinos/arqueros.png) · [Nombres sin rutas](docs/pruebas/molinos/nombres.png)
+
 ## Fase 14 · Barrios y defensa
 
 ![Entrenamiento en el patio de armas de Ámbar](docs/pruebas/barrios/patio.png)
@@ -159,6 +170,8 @@ Ejecuta `build/CuencaDelAmbar.exe` o importa `project.godot` en Godot y pulsa F5
 | K | Consultar reinos, gobernantes, diplomacia y crónica |
 | F7 | Guardar y crear una copia independiente del ejemplo de reinos |
 | M | Consultar las nueve capas del atlas en mundos regionales |
+| Coma / punto | Abrir Molino y panadería / crear una copia del ejemplo de molino |
+| Guion | Abrir una copia de la batalla de arqueros |
 | 8 / 7 | Abrir Barrios y defensa / crear una copia del ejemplo de barrios |
 | 0 / 9 | Abrir Río / crear una copia independiente del ejemplo de navegación |
 | V | Abrir Aldeas y rutas. En esta vista, usar 1–4 para visitar una aldea |

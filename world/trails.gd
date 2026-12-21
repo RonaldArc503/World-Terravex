@@ -13,6 +13,7 @@ var grade_at:=PackedFloat32Array()
 var bank:=PackedByteArray()
 var occupied:=PackedInt32Array()
 # Rebuilt from roads, bridge decks, civic spaces and entrances after load.
+var layout:=preload("res://world/layout.gd").new()
 var streets:Dictionary[Vector2i,bool]={}
 var regions:=PackedInt32Array()
 var sizes:=PackedInt32Array([0])

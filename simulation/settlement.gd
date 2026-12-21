@@ -9,6 +9,7 @@ const Crossing=preload("res://world/crossing.gd")
 var culture:=Culture.new()
 const Harbor=preload("res://simulation/harbor.gd")
 var port:=Harbor.new()
+var mill:=preload("res://simulation/milling.gd").new()
 var wards:=preload("res://simulation/districts.gd").new()
 var crossing:=Crossing.new()
 const Family=preload("res://simulation/families.gd")
@@ -18,8 +19,8 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Site=preload("res://world/settlement_site.gd")
 const Trails=preload("res://world/trails.gd")
 const NAMES:=["Alba","Nilo","Mara","Ivo","Lina","Elio"]
-const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco","Entrenamiento"]
-const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle","Va al patio"]
+const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco","Entrenamiento","Construye","Muele grano","Hornea pan"]
+const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle","Va al patio","Va a la obra","Va al molino","Va al horno"]
 const GOODS:=["","fruta","madera","piedra","grano","semilla","agua"]
 enum {SHELTER,GRANARY,DEPOT,LODGE,FIELD,HOUSE}
 const BUILDINGS:=["Refugio","Granero","Almacén","Casa comunal","Campo","Vivienda"]
@@ -32,7 +33,7 @@ const LABOR:=[32,40,46,52]
 const TOTAL:=Vector2i(14,3)
 const PANTRY_TARGET:=10
 enum {IDLE, PICK, CHOP, MINE, DELIVER, BUILD, EAT, DRINK, REST, ROAM,
-	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT,TRAIN}
+	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT,TRAIN,RAISE,GRIND,BAKE}
 enum {EMPTY, FRUIT, WOOD, STONE, GRAIN, SEED, PAIL}
 const BILLS:=[COSTS,
 	[Vector2i(0,4),Vector2i(5,0),Vector2i(5,0),Vector2i(6,0)],
@@ -279,6 +280,9 @@ func _release(p:Person):
 			other.travel=0.
 			other.current=point(other.cell)
 		_release(other)
+	if p.task in [RAISE,GRIND,BAKE]:
+		p.booked=false
+		mill.worker=-1
 	if p.task==TRAIN:
 		p.booked=false
 		tech.release(self,p.id)
@@ -288,6 +292,7 @@ func _release(p:Person):
 	if p.task==PICK and p.plant: p.plant.reserved-=p.reserved
 	if p.task==EAT:
 		if p.reserved==1: port.held-=1
+		elif p.reserved==2: mill.held-=1
 		else: held_meals-=1
 	if p.task==EAT_GRAIN: held_grain-=1
 	if p.plot>=0 and p.cargo not in [SEED,PAIL]:
@@ -451,6 +456,10 @@ func _choose(p:Person):
 		port.held+=1
 		p.reserved=1
 		return
+	if p.appetite>.53 and mill.bread>mill.held and _plan(p,EAT,wards.meal(self,p,mill.door(1)),14):
+		mill.held+=1
+		p.reserved=2
+		return
 	var fruit_day:=specialty!=EMPTY and p.meals%3==0 and pantry>held_meals
 	if p.appetite>.53 and not fruit_day and grain>held_grain and _plan(p,EAT_GRAIN,wards.meal(self,p,huts[granary].door if granary>=0 else site.store),16):
 		held_grain+=1
@@ -476,6 +485,7 @@ func _choose(p:Person):
 	if pantry-held_meals+supply+grain-held_grain<4 and supply<4 and _resource(p,FRUIT,-1): return
 	if specialty==FRUIT and pantry+supply<12 and supply<4 and (p.trade==Trades.FRUIT or pantry<8) and _resource(p,FRUIT,-1): return
 	if wards.train(self,p): return
+	if mill.assign(self,p): return
 	if p.trade>=0:
 		if trades.try_lesson(self,p): return
 		match p.trade:
@@ -623,6 +633,7 @@ func _work(p:Person):
 			p.drinks+=1
 			if p.cell!=site.water: wards.draws+=1
 		TRAIN: wards.drills+=1
+		RAISE,GRIND,BAKE: mill.finish(self,p)
 		PLOW,GET_SEED,SOW,FILL,WATER,REAP: _field_work(p)
 		TAKE_WOOD,TAKE_STONE:
 			var amount:=Vector2i(p.reserved,0) if p.task==TAKE_WOOD else Vector2i(0,p.reserved)
@@ -636,6 +647,11 @@ func _work(p:Person):
 			if p.task==EAT and p.reserved==1:
 				port.fish-=1
 				port.eaten+=1
+			elif p.task==EAT and p.reserved==2:
+				mill.bread-=1
+				mill.eaten+=1
+				grain_meals+=1
+				p.energy=minf(1.,p.energy+.09)
 			elif p.task==EAT: pantry-=1
 			else:
 				grain-=1
@@ -678,7 +694,7 @@ func advance():
 			if p.remaining>0: p.remaining-=1
 			else: _choose(p)
 		elif p.walking(): _move(p)
-		elif p.task<MEET or p.task==TRAIN: _work(p)
+		elif p.task<MEET or p.task>=TRAIN: _work(p)
 
 func grain_capacity() -> int:
 	# Completed homes beyond the original four have six storage spaces each.
@@ -688,7 +704,9 @@ func _project() -> int:
 	if depot<0 and imports[WOOD]+imports[STONE]>0: return -1
 	if fields.is_empty(): return Plan.FIELD
 	if completed<huts.size():
-		if completed<5 or huts.size()-completed>=2 or family.expected(self)<=family.beds(self)+5: return -1
+		var missing:=family.expected(self)-family.beds(self)
+		var projects:=4 if missing>20 else 2
+		if completed<5 or huts.size()-completed>=projects or missing<=5: return -1
 	if granary<0: return GRANARY
 	# Growth depends on food actually brought home, not the age of the camp.
 	if grain+grain_meals<1: return -1

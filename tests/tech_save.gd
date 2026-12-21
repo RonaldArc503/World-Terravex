@@ -14,6 +14,7 @@ func _initialize():
 	original.region.erase("culture")
 	original.region.erase("river")
 	original.region.erase("districts")
+	original.region.erase("milling")
 	check(var_to_bytes(original)==var_to_bytes(item.snapshot.world),"Fase 10 · misma guerra, personas y recursos")
 	var march:PackedByteArray
 	var fallen:=0

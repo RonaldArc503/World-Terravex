@@ -5,7 +5,6 @@ const Town=Network.Town
 const COLORS:=Network.Realms.COLORS
 const GOODS:=["","Fruta","Madera","Piedra","Grano"]
 var cards:Dictionary[int,Rect2]={}
-var labels:Dictionary[int,Rect2]={}
 var traveler:=Rect2()
 var close:=Rect2()
 var example:=Rect2()
@@ -27,25 +26,14 @@ func click(g,pos:Vector2) -> bool:
 		game.follow_party()
 		return true
 	if box.has_point(pos): return true
-	for id in labels:
-		if labels[id].has_point(pos):
+	for id in g.tags.labels:
+		if g.tags.labels[id].has_point(pos):
 			game.visit_town(id)
 			return true
 	return false
 
-func _label(g,c:Vector2,title:String,color:Color) -> Rect2:
-	var w:float=g.font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x+18
-	var tag:=Rect2((c-Vector2(w*.5,28)).round(),Vector2(w,19))
-	if tag.position.y<38: tag.position.y=c.y+10
-	g.draw_rect(tag.grow(1.),g.INK)
-	g.draw_rect(tag,g.BASE)
-	g.draw_rect(Rect2(tag.position,Vector2(3,19)),color)
-	g._text(tag.position+Vector2(9,14),title,color,11)
-	return tag
-
 func map(g):
 	var r:Network=g.sim.routes
-	labels.clear()
 	for i in r.roads.size():
 		var path:=PackedVector2Array()
 		for point in r.roads[i]:
@@ -60,11 +48,6 @@ func map(g):
 			line.append(g.camera.unproject_position(source.port.sample(source,j*.01)))
 		g.draw_polyline(line,g.INK,4.)
 		g.draw_polyline(line,Color("84e7dd"),2.)
-	for t in r.towns:
-		var pos:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()
-		g.draw_circle(pos,6.,g.INK)
-		g.draw_circle(pos,4.,COLORS[t.number])
-		labels[t.number]=_label(g,pos,Network.NAMES[t.number],COLORS[t.number])
 	if r.leg!=Network.GATHER:
 		var p:Town.Person=g.town.people[r.party[0]]
 		var pos:Vector2=g.camera.unproject_position(p.current).round()

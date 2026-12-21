@@ -32,6 +32,14 @@ La [fase de los primeros humanos](ASENTAMIENTO.md) añade la elección de parcel
 
 `persistence/world_state.gd` captura el modelo y la vista entre pasos de simulación. `persistence/save_store.gd` comprime, comprueba y rota los ficheros en un hilo separado. `persistence/session.gd` coordina la sesión y `render/save_menu.gd` muestra las partidas. El reloj de los shaders se restaura junto con el ciclo solar. La espuma de los saltos se calcula con fases deterministas sobre un MultiMesh.
 
+## Urbanismo y producción de alimentos
+
+`world/layout.gd` reserva por casilla los tipos de obra que invadirían el margen de un solar. Los asentamientos comparten este registro en la red de navegación. `world/expansion.gd` examina hasta 56 candidatos por paso y búsqueda, valora pendiente, alineación y distancias, y vuelve a comprobar el solar ganador antes de cerrar el terreno. Si se pierde conectividad, revierte el bloqueo. Al cargar una partida se reconstruyen los márgenes a partir de las obras y sus accesos.
+
+`simulation/milling.gd` gestiona las obras, el puesto de trabajo y las existencias locales. Cada tarea tiene destino y duración. El cereal sigue contabilizado como harina, como pan o como ración consumida. Los materiales invertidos se suman a los de las demás estructuras en el balance regional.
+
+`render/mill_art.gd` genera los edificios y la pieza móvil del molino. `render/battle.gd` usa el reloj de la campaña para animar la formación, los golpes y el vuelo de los proyectiles. El efecto de impacto se aplica al material del combatiente alcanzado. `render/town_tags.gd` es común a las vistas normal, regional y política. El trazado de rutas se mantiene en los paneles de rutas y reinos. [Detalles y pruebas](MOLINOS.md).
+
 ## Barrios y defensa local
 
 Cada asentamiento conserva sus obras y estadísticas en `simulation/districts.gd`. El planificador valora el perímetro según la población y reserva terreno sin aislar celdas transitables. La selección de agua y paseos consulta la ocupación actual y los destinos de los viajeros. El registro de destinos se reconstruye al principio de cada paso. Los caminos regionales, los accesos a los edificios, los puentes y el patio se protegen frente a nuevas obras.
@@ -128,6 +136,7 @@ La [fase del generador regional](GEOGRAFIA.md) precede a la construcción avanza
 | 6d · Culturas y arquitectura | [Fase 12](CULTURAS.md) con cultos locales, tres estilos, obras de ribera, ampliación de viviendas, cámara con ratón y vista lejana en mapas de 384 m. |
 | 6e · Navegación | [Fase 13](NAVEGACION.md) con barcos construidos en los muelles, pesca compartida, trueque por río, exploración y fundación de una cuarta aldea. |
 | 6f · Barrios y defensa | [Fase 14](BARRIOS.md) con expansión periférica, pozos, patios de armas, torres, arqueros y caballeros según la tecnología de la aldea. |
+| 6g · Urbanismo y alimentos | [Fase 15](MOLINOS.md) con separación de obras, molienda, panadería, silos, nombres permanentes y animación de los impactos en combate. |
 | 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.

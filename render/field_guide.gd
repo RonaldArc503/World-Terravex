@@ -11,6 +11,7 @@ var town:Town
 const Network=Walkers.Routes
 const RoutePanel=preload("res://render/route_panel.gd")
 var route_panel:=RoutePanel.new()
+var tags:=preload("res://render/town_tags.gd").new()
 var routes_open:=false
 var port_open:=false
 var harbor:=preload("res://render/harbor_panel.gd").new()
@@ -100,6 +101,8 @@ func clear():
 	realm_panel.technology=false
 	realm_panel.culture=false
 	realm_panel.districts=false
+	realm_panel.milling=false
+	realm_panel.workshop_index=-1
 	realm_panel.well_index=-1
 	realm_panel.tower_index=-1
 	routes_open=false
@@ -268,6 +271,14 @@ func click(screen:Vector2) -> int:
 				if absf(diff.x)<maxf(5.,px*.46) and absf(diff.y)<maxf(6.,px*.9):
 					select_town(local.number)
 					return sim.animals.size()+p.id
+			for i in local.mill.sites.size():
+				var base:=local.mill.base(local,i)
+				var height:float=[5.2,2.7,3.1][i] if i<local.mill.completed else 1.4
+				var top:=camera.unproject_position(base+Vector3.UP*height)
+				if Geometry2D.get_closest_point_to_segment(screen,camera.unproject_position(base),top).distance_to(screen)<px*1.2:
+					select_town(local.number)
+					get_parent().open_mills(i)
+					return -2
 			for i in local.huts.size():
 				var h:=local.huts[i]
 				var top:=h.base+Vector3.UP*(.16+h.progress()*1.18)
@@ -397,6 +408,7 @@ func _draw_group():
 		draw_texture_rect_region(camp.art.portrait(p),Rect2(at+Vector2(14,1),Vector2(18,18)),Rect2(6,0,18,18))
 		_text(at+Vector2(36,14),p.first_name,TEXT,11)
 		var label:=p.activity()
+		if p.task==Town.EAT and p.reserved==2: label="Come pan"
 		if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: label="Va al patio" if p.walking() else "En el patio"
 		if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: label="Va al pozo"
 		if p.task==Town.TRAIN and p.gear!=0: label=town.tech.role(p.gear)
@@ -674,6 +686,7 @@ func _draw_details(o:Vector2):
 	var age:="%d años"%p.age if p.age!=1 else "1 año"
 	if p.age<1: age="Menos de 1 año"
 	var activity:=p.activity()
+	if p.task==Town.EAT and p.reserved==2: activity="Come pan"
 	if p.task==Town.DRINK and p.walking() and p.objective!=town.site.water: activity="Va al pozo"
 	if p.task==Town.MEET and p.objective!=town.site.store and p.objective!=town.site.water: activity="Va al patio" if p.walking() else "En el patio"
 	if p.task==Town.CRAFT and town.tech.order>=0: activity="Fabrica "+town.tech.ITEMS[town.tech.order].to_lower()
@@ -809,7 +822,9 @@ func _draw():
 	buildings.clear()
 	residents.clear()
 	relatives.clear()
+	camp.battle.draw(self)
 	if creature>=0:
+		tags.draw(self)
 		_draw_placement()
 		return
 	if camp.far: pass
@@ -839,6 +854,7 @@ func _draw():
 		var shade:=LEAF if eco.suitable(preview) else Color("ff805f")
 		draw_arc(p,10.,0.,TAU,16,INK,4.)
 		draw_arc(p,10.,0.,TAU,16,shade,2.)
+	tags.draw(self)
 	if realms_open: realm_panel.draw(self)
 	elif port_open: harbor.draw(self)
 	elif routes_open: route_panel.draw(self)

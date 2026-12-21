@@ -37,7 +37,7 @@ func run_case(value:int):
 				if p.task==Town.CHOP and p.plant:
 					stolen=eco.fell(p.plant)>0
 					break
-		var total:=town.stock+Town.Trades.TOOL_COST*town.trades.tools.size()+town.tech.materials()+town.culture.materials()+town.crossing.materials()+town.port.materials()+town.wards.materials()
+		var total:=town.stock+Town.Trades.TOOL_COST*town.trades.tools.size()+town.tech.materials()+town.culture.materials()+town.crossing.materials()+town.port.materials()+town.wards.materials()+town.mill.materials()
 		var wood:=total.x
 		var rock:=total.y
 		var food:=town.pantry+town.meals-town.grain_meals-town.port.eaten
