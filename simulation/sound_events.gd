@@ -2,7 +2,7 @@ extends RefCounted
 
 # Transient, not part of the snapshot. Only the simulation writes during a
 # step. The listener drains the queue after the worker has joined.
-enum {AXE, PICK, WOOD, SAW, METAL, FINISH}
+enum {AXE, PICK, WOOD, SAW, METAL, FINISH, FALL, HOE, REAP}
 var center:=Vector2.ZERO
 var radius_sq:=0.
 var tracked:=-1

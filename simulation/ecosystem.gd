@@ -253,13 +253,15 @@ func _remove(t:Plant):
 	trails.block(t.cell,false)
 	changes[t.cell]=true
 
-func fell(t:Plant,worker:=false) -> int:
+func fell(t:Plant,worker:=false,actor:=-1) -> int:
 	if not t or not t.alive or t.timber()==0: return 0
 	var amount:=t.timber()
 	if worker: logged+=amount
 	else: wood+=amount
 	cut+=1
 	_remove(t)
+	# Both manual and village felling reach this point only after a successful cut.
+	if sounds.radius_sq>0.: sounds.emit(SoundEvents.FALL,t.cell,actor)
 	return amount
 
 func harvest(t:Plant) -> int:

@@ -100,6 +100,7 @@ var options:=Basin.Options.normalize({})
 var world_seed:=31415
 var benchmark:=0.0
 var benchmark_village:=false
+var village_speed:=4
 var benchmark_routes:=false
 var benchmark_steps:=4900
 var elapsed:=0.0
@@ -174,7 +175,9 @@ func _ready():
 			"--seed": world_seed=int(value)
 			"--count","--fauna": population=maxi(int(value),2)
 			"--benchmark": benchmark=float(value)
-			"--benchmark-village": benchmark_village=true
+			"--benchmark-village":
+				benchmark_village=true
+				if value.is_valid_int(): village_speed=clampi(int(value),1,5)
 			"--benchmark-routes": benchmark_routes=true
 			"--benchmark-culture": benchmark_culture=true
 			"--benchmark-legion":
@@ -296,7 +299,7 @@ func _ready():
 			_camp_focus()
 			guide.family_open=benchmark_steps==17400
 			guide.trades_open=benchmark_steps==17700
-			guide.speed=4
+			guide.speed=village_speed
 		_view(0.)
 	print("GPU ",RenderingServer.get_video_adapter_name()," | ",get_viewport().size)
 
@@ -1352,6 +1355,7 @@ func _measure():
 				report["grain_meals"]=report.get("grain_meals",0)+t.grain_meals
 		report["valley_audio"]=soundscape.available
 		report["valley_audio_events"]=soundscape.emitted
+		report["valley_audio_clips"]=soundscape.played
 		report["valley_audio_peak"]=soundscape.peak_voices
 		report["valley_audio_surveys"]=soundscape.surveys
 		report["valley_audio_ms_frame"]=soundscape.cost_us*.001/maxi(1,soundscape.frames)

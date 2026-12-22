@@ -49,7 +49,7 @@ func _run():
 		push_error("La prueba de sonido requiere una ventana y los recursos importados")
 		quit(1)
 		return
-	check(mix.bank.size()==42 and mix.layers.size()==4 and mix.voices.size()==6,"Banco y reproductores")
+	check(mix.bank.size()==46 and mix.layers.size()==4 and mix.voices.size()==6,"Banco y reproductores")
 	capture.buffer_length=2.
 	AudioServer.add_bus_effect(mix.bus(0),capture)
 	# Keep the automated test silent on the speakers, after capturing the mix.
@@ -164,6 +164,11 @@ func _run():
 	check(mix.levels==mix.DEFAULTS and not mix.muted,"Restablecer")
 	click(panel.CLOSE.get_center())
 	check(not panel.opened,"Cerrar")
+	_save_mix("res://build/lab/audio/mezcla.wav")
+	print("SONIDO | ",mix.bank.size()," recursos · pico ",highest," · errores ",errors)
+	quit(int(errors>0))
+
+func _save_mix(path:String):
 	var wav:=AudioStreamWAV.new()
 	var pcm:=PackedByteArray()
 	pcm.resize(output.size()*4)
@@ -174,6 +179,4 @@ func _run():
 	wav.mix_rate=int(AudioServer.get_mix_rate())
 	wav.format=AudioStreamWAV.FORMAT_16_BITS
 	wav.stereo=true
-	check(wav.save_to_wav(ProjectSettings.globalize_path("res://build/lab/audio/mezcla.wav"))==OK,"Captura estéreo")
-	print("SONIDO | ",mix.bank.size()," recursos · pico ",highest," · errores ",errors)
-	quit(int(errors>0))
+	check(wav.save_to_wav(ProjectSettings.globalize_path(path))==OK,"Captura estéreo")

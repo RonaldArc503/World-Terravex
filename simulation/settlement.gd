@@ -660,6 +660,7 @@ func _work_sound(p:Person,units:int):
 	var kind:=-1
 	match p.task:
 		CHOP: kind=Eco.SoundEvents.AXE
+		PLOW: kind=Eco.SoundEvents.HOE
 		MINE: kind=Eco.SoundEvents.PICK
 		BUILD:
 			if huts[p.hut].bill().y>0: kind=Eco.SoundEvents.PICK
@@ -677,7 +678,7 @@ func _work(p:Person):
 		trades.conduct(self,p)
 		return
 	var units:=trades.work_units(self,p) if eco.map.version>1 else 1
-	if eco.sounds.radius_sq>0. and p.task in [CHOP,MINE,BUILD,ENGINEER,RAISE,CRAFT]:
+	if eco.sounds.radius_sq>0. and p.task in [CHOP,MINE,BUILD,ENGINEER,RAISE,CRAFT,PLOW]:
 		_work_sound(p,units)
 	if p.task in [CHOP,MINE,PICK]:
 		p.direction=Vector2(p.objective-p.cell)
@@ -708,7 +709,7 @@ func _work(p:Person):
 			if depot>=0 and p.hut==depot and p.plant and p.plant.timber()>p.reserved:
 				var promised:=stock.x+imports[WOOD]+incoming(WOOD,depot)-p.reserved
 				fits=promised+p.plant.timber()<=DEPOT_LIMIT.x
-			p.load_count=eco.fell(p.plant,true) if fits else 0
+			p.load_count=eco.fell(p.plant,true,p.id) if fits else 0
 			if p.load_count: p.cargo=WOOD
 		MINE:
 			p.load_count=eco.mine(p.objective,true)
@@ -955,6 +956,8 @@ func _field_work(p:Person):
 			p.load_count=f.output
 			p.hut=granary if granary>=0 else 0
 			harvested+=f.output
+			if eco.sounds.radius_sq>0. and f.crop%2==0:
+				eco.sounds.emit(Eco.SoundEvents.REAP,p.cell,p.id)
 			_event("%s cosechó %d de %s"%[p.first_name,f.output,f.title().to_lower()])
 
 # Reserve the stack until the carrier has arrived. Removing a path cancels

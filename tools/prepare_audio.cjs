@@ -36,7 +36,11 @@ const sources = {
   "26": "d3e19293dace789ccbe77050a6edcfa5b2ab04b6a2b91d518b31d8764ad3fe69",
   "27": "3186fef0afa76a93601ff997b519ec7b85ff79c0be8faf586de4bb3e4bbf86b9",
   "28": "c932daea5e124925368c308d0fa2efb94ebe6c1c4eed536b5e8ad3c99529876b",
-  "29": "f6370d705af6e1fbb249a1310b4e0681dafa4bc6ed3aa0555f7ff1a71e3fde95"
+  "29": "f6370d705af6e1fbb249a1310b4e0681dafa4bc6ed3aa0555f7ff1a71e3fde95",
+  "30": "f8a376e97b710d80f280c59e26fee2bc4d3620cd15d045d98be6ce4426f9462d",
+  "31": "8be92167a17320e2768eeee3bdd487c817135177f78af65e5bbb53eba10d7cc4",
+  "32": "53505fff8235c5e4eb55a29cadcd54c1ac9897787d038d7f4f9256a5b21d2eea",
+  "33": "5e9b48957d05de3950b4571a13d6dbddc240a9f2c7ed3734b09007316ed08cf7"
 }
 const jobs = []
 const loop = (n, name, cross) => jobs.push({n, name, cross, stereo:true})
@@ -64,6 +68,11 @@ shots(27, "alas", [[.18,1.34],[5.15,6.42]])
 shots(28, "hacha", [.66,1.66,2.66,3.62,4.56,5.58,6.7,7.66].map(t=>[t-.08,t+.56]))
 shots(29, "sierra", [[.03,1.34]])
 shots(29, "remate", [[1.345,1.99]])
+// Keep the cracking branches and final impact. Align both hoe attacks at ~35 ms.
+shots(30, "caida", [[0,3]])
+shots(31, "azada1", [[.068,1.37]])
+shots(32, "azada2", [[.048,1.36]])
+shots(33, "siega", [[.04,.86]])
 const manifest = ["origen,archivo,segundos,bucle,fundido_s,LUFS,dBTP"]
 const opts = {maxBuffer:32*1024*1024,windowsHide:true}
 const ff = (args,input) => execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-y",...args],{...opts,input})
@@ -99,7 +108,10 @@ for (const {n,name,cross=0,stereo,start=0,end} of jobs) {
   const rms=Math.sqrt(energy/pcm.length)
   if (!rms || !peak) throw Error("Corte vacío "+name)
   // Gentle soft knee only on transient peaks. Reserve extra space for the codec.
-  const scale=Math.min((stereo ? .061 : .091)/rms,1.85/peak)
+  // A very short spike dominates each hoe strike. Bring the scrape up
+  // under the same soft ceiling without raising the playback bus.
+  const limit=name.startsWith("azada") ? 3.8 : 1.85
+  const scale=Math.min((stereo ? .061 : .091)/rms,limit/peak)
   for(let i=0;i<pcm.length;i++) pcm[i]=.56*Math.tanh(pcm[i]*scale/.56)
   const asset=name+(stereo?".ogg":".wav")
   const dest=path.join(library,asset)

@@ -2,6 +2,12 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4.8 · Tala y labores del campo
+
+Acércate a un leñador para oír las ramas cuando cae el árbol. En los cultivos, dos golpes de azada se alternan al arar y la siega suena cuando se recoge el trigo. Regula estos efectos en **Vista → Sonido → Oficios**.
+
+[Guía y pruebas de sonido](docs/SONIDO.md) · [Niveles de los 46 recursos](docs/pruebas/sonido/niveles.csv)
+
 ## Fase 16.4.7 · Población, expansión y guerras
 
 Abre **Aldea → Familias** para ver quién espera un bebé y qué puede frenar el crecimiento. **Reinos → Anales del mundo** reúne nacimientos, bajas, expediciones, fundaciones y tratados con su año.
@@ -16,7 +22,7 @@ Abre **Vista → Sonido** para ajustar ambiente, oficios, fauna, combate, músic
 
 Acércate al río, cambia entre día y noche y busca una fogata. El viento de la vista mundial cede espacio a las aves, el agua y el trabajo de los aldeanos. Cerca de un frente de guerra se suma una entrada musical.
 
-[Guía de sonido y pruebas](docs/SONIDO.md) · [Mezclador](docs/pruebas/sonido/mezclador.png) · [Niveles de los 42 recursos](docs/pruebas/sonido/niveles.csv)
+[Guía de sonido y pruebas](docs/SONIDO.md) · [Mezclador](docs/pruebas/sonido/mezclador.png) · [Niveles del banco](docs/pruebas/sonido/niveles.csv)
 
 ## Fase 16.4.5 · Fase C · Casas, vasallaje y guerras civiles
 

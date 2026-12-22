@@ -44,5 +44,51 @@ func _initialize():
 	check(q.pending.is_empty(),"Se descarta el trabajo alejado")
 	for id in 1000: q.emit(Events.AXE,Vector2i(id%10,0),id)
 	check(q.pending.size()==1 and q.pending[Events.AXE].x==2.,"Prioridad del trabajador seguido sobre la multitud")
+	_farm_and_forest()
 	print("OFICIOS Y AUDIO | errores ",errors)
 	quit(int(errors>0))
+
+func _farm_and_forest():
+	var sim:=Sim.new(Sim.Basin.new(31415,{"size":192}),60,true)
+	var clone:=State.restore(State.capture(sim))
+	var q:=sim.eco.sounds
+	q.radius_sq=1000000.
+	var fell:=0
+	var tilled:=0
+	var harvested:=0
+	var barley:=0
+	var aligned:=true
+	var t:=sim.town
+	for tick in 5200:
+		var previous:=sim.eco.cut
+		var wheat:=0
+		var other:=0
+		for f in t.fields:
+			if f.crop%2==0: wheat+=f.harvests
+			else: other+=f.harvests
+		sim.advance()
+		clone.advance()
+		for f in t.fields:
+			if f.crop%2==0: wheat-=f.harvests
+			else: other-=f.harvests
+		if q.pending.has(Events.FALL)!=(sim.eco.cut>previous): aligned=false
+		if q.pending.has(Events.REAP)!=(wheat<0): aligned=false
+		if q.pending.has(Events.HOE): tilled+=1
+		if q.pending.has(Events.FALL): fell+=1
+		if q.pending.has(Events.REAP): harvested+=1
+		if other<0: barley+=1
+		q.pending.clear()
+	print("En 5200 pasos · caída ",fell," · azada ",tilled," · trigo ",harvested," · cebada ",barley)
+	check(aligned and mini(mini(fell,tilled),mini(harvested,barley))>0,"Solo talas efectivas y cosechas de trigo")
+	check(var_to_bytes(State.capture(sim))==var_to_bytes(State.capture(clone)),"Mismo valle con y sin eventos de campo")
+	for plant in sim.eco.trees.values():
+		if not plant.timber(): continue
+		check(sim.eco.fell(plant)>0 and q.pending.has(Events.FALL),"Caída en tala manual")
+		q.pending.clear()
+		check(sim.eco.fell(plant)==0 and q.pending.is_empty(),"Sin segunda caída en el mismo árbol")
+		break
+	q.radius_sq=121.
+	for id in 1000:
+		for kind in [Events.FALL,Events.HOE,Events.REAP]:
+			q.emit(kind,Vector2i(id%10,0),id)
+	check(q.pending.size()==3,"3000 eventos cercanos dejan tres candidatos")

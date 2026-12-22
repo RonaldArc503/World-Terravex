@@ -41,3 +41,7 @@ origen,archivo,segundos,bucle,fundido_s,LUFS,dBTP
 28,hacha8.wav,0.420,0,0,-25.02,-4.30
 29,sierra.wav,1.310,0,0,-21.07,-6.63
 29,remate.wav,0.645,0,0,-24.14,-5.13
+30,caida.wav,3.000,0,0,-19.18,-4.58
+31,azada1.wav,1.302,0,0,-27.43,-2.43
+32,azada2.wav,1.312,0,0,-26.96,-2.75
+33,siega.wav,0.820,0,0,-17.80,-4.90

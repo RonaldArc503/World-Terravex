@@ -7,10 +7,13 @@ const DEFAULTS:=[85,85,82,72,85,60,55]
 const SETTINGS:="user://sonido.cfg"
 const BEDS:=["amanecer","corriente","noche","ribera","incendio","fogata","cascada","viento"]
 const HITS:=[["hacha1","hacha2","hacha3","hacha4","hacha5","hacha6","hacha7","hacha8","astilla1","astilla2"],
-	["piedra1","piedra2","piedra3"],["tabla1","tabla2"],["sierra"],["yunque"],["remate"]]
+	["piedra1","piedra2","piedra3"],["tabla1","tabla2"],["sierra"],["yunque"],["remate"],
+	["caida"],["azada1","azada2"],["siega"]]
 const WILDLIFE:=[["ulula1","ulula2","ulula3"],["claro"],["grillo1","grillo2"],["vuelo"],
 	["rana1","rana2"],["alas1","alas2"],["hojas1","hojas2","hojas3","hojas4"]]
-const WORK_GAIN:=[.54,.43,.44,.31,.32,.43]
+# Indexed by SoundEvents. Seconds are real time, including at speed ×5.
+const WORK_GAIN:=[.54,.43,.44,.31,.32,.43,.40,.64,.30]
+const WORK_GAP:=[.32,.32,.32,1.45,.66,.32,2.,.52,.72]
 const FAUNA_GAIN:=[.22,.17,.20,.11,.16,.10,.29]
 const TRACKS:=4
 const EFFECTS:=6
@@ -188,12 +191,12 @@ func manual(cell:Vector2i,wood:bool):
 func _workers(events:Events):
 	if events.pending.is_empty(): return
 	var ordered:=events.pending.keys()
-	ordered.sort_custom(func(a,b): return events.pending[a].z<events.pending[b].z)
+	if ordered.size()>1:
+		ordered.sort_custom(func(a,b): return events.pending[a].z<events.pending[b].z)
 	var hits:=0
 	for k:int in ordered:
 		var p:Vector3=events.pending[k]
-		var delay:=1.45 if k==Events.SAW else (.66 if k==Events.METAL else .32)
-		if _cue(HITS[k],Vector2(p.x,p.y),detail*WORK_GAIN[k],2,delay): hits+=1
+		if _cue(HITS[k],Vector2(p.x,p.y),detail*WORK_GAIN[k],2,WORK_GAP[k]): hits+=1
 		if hits>=2: break
 	events.pending.clear()
 

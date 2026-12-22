@@ -1,3 +1,44 @@
+# Fase 16.4.8 · Tala y labores del campo
+
+Los cuatro efectos se controlan desde **Vista → Sonido → Oficios**. Al acercarte a los trabajadores oirás el golpe de hacha y, cuando el árbol realmente cae, el crujido de las ramas. Al preparar la tierra se alternan dos azadas. Al terminar de segar el trigo se oye el corte de las espigas. La cebada, la siembra y el riego conservan su comportamiento anterior.
+
+| Toma | Archivo en el juego | Duración | Sonoridad | Pico verdadero | Ganancia de proximidad | Intervalo mínimo |
+|---|---|---:|---:|---:|---:|---:|
+| 30 · Complete fall of trees, with branches breaking | caida.wav | 3,000 s | −19,18 LUFS | −4,58 dBTP | 40 % | 2,00 s |
+| 31 · hoe 01 | azada1.wav | 1,302 s | −27,43 LUFS | −2,43 dBTP | 64 % | 0,52 s |
+| 32 · hoe 02 | azada2.wav | 1,312 s | −26,96 LUFS | −2,75 dBTP | 64 % | 0,52 s |
+| 33 · wheat harvest | siega.wav | 0,820 s | −17,80 LUFS | −4,90 dBTP | 30 % | 0,72 s |
+
+Las ganancias de la tabla se aplican antes de la distancia y de los controles del mezclador. Las dos azadas comparten un solo intervalo. El ataque se alineó a unos 35 ms y se controlaron los picos al preparar los archivos para conservar el roce con el suelo. Se conservó la caída completa. La [tabla de niveles](pruebas/sonido/niveles.csv) incluye los 46 recursos actuales.
+
+## Activación y coste
+
+- La tala manual y la automática pasan por la misma operación en [el ecosistema](../simulation/ecosystem.gd). Solo se envía una caída cuando se obtiene madera. Los golpes de hacha siguen teniendo su propio ritmo.
+- [La aldea](../simulation/settlement.gd) emite la azada durante el arado y la siega al entregar el grano de trigo al trabajador. Los trabajos cancelados antes de completar la cosecha no reproducen la siega.
+- [La cola](../simulation/sound_events.gd) conserva un candidato por tipo de sonido y da preferencia al personaje seguido dentro del radio audible. [El mezclador](../render/soundscape.gd) reutiliza los seis reproductores de efectos e inicia como máximo dos sonidos de oficios por tanda. Si coinciden muchos trabajos se omiten los sobrantes para evitar que se oigan tarde.
+- Las cuatro muestras son WAV mono de 16 bits a 32 kHz. Suman 412.088 bytes en disco y se cargan al iniciar. La simulación no lee archivos ni busca trabajadores adicionales para decidir qué reproducir. Los intervalos usan tiempo real a todas las velocidades. Al pausar, mirar el Atlas o alejar la cámara se descartan los avisos de trabajo pendientes.
+
+## Comprobaciones
+
+En [5.200 pasos de simulación](pruebas/sonido/1648/work_audio.txt) hubo 24 avisos de caída, 32 de azada y tres de siega de trigo. Las dos cosechas de cebada no dispararon siega. La partida terminó con el mismo estado serializado con y sin avisos. Se comprobó también que intentar talar dos veces el mismo árbol solo emite una caída. En una ráfaga de 3.000 avisos de mil trabajadores quedaron tres candidatos y se iniciaron dos voces. La [prueba agrícola](pruebas/sonido/1648/agriculture.txt) verificó cosecha, siembra y balance de recursos.
+
+La [captura de oficios](pruebas/sonido/1648/campo.txt) reprodujo las cuatro muestras a través de los canales de Godot con el resto de grupos silenciados. Se verificaron la alternancia, el tiempo mínimo entre repeticiones, la pausa, el zoom mundial y el control de Oficios. El pico de la captura fue 0,156 sobre 1. La [prueba general](pruebas/sonido/1648/mezcla.txt) incluyó ambientes, herramientas, música, batalla y el menú de volumen. Su pico fue 0,404 sobre 1.
+
+## Medición a ×5
+
+Se usó el ejecutable de Windows x64 de la 16.4.8, una RTX 2050, Vulkan Forward+, una ventana de 1.536 × 864 y un valle de 192 m con semilla 31415. Se midieron dos perfiles aislados, primero nuevos y luego con sus cachés. Había otra instancia del juego abierta durante las pruebas. Los parámetros del motor fueron `--audio-driver Dummy -- --benchmark=12 --seed=31415 --size=192 --benchmark-village=5`, añadiendo `--sin-audio` en los controles. Ese controlador evita emitir sonido por los altavoces durante la medición. La captura del mezclador de la prueba anterior se hizo aparte con salida de audio real.
+
+| Perfil | FPS medios | Fotograma p95 | Máximo | Gestión de audio por fotograma |
+|---|---:|---:|---:|---:|
+| [Nuevo con audio](pruebas/sonido/1648/aldea-con.json) | 168,42 | 7,69 ms | 3.145,88 ms | 0,027 ms |
+| [Nuevo sin audio](pruebas/sonido/1648/aldea-sin.json) | 225,06 | 7,12 ms | 21,93 ms | 0 ms |
+| [Repetición con audio](pruebas/sonido/1648/aldea-con-caliente.json) | 222,35 | 6,98 ms | 22,65 ms | 0,023 ms |
+| [Repetición sin audio](pruebas/sonido/1648/aldea-sin-caliente.json) | 239,04 | 6,68 ms | 22,07 ms | 0 ms |
+
+Los cuatro efectos aparecen entre las dos ejecuciones con audio. En la primera hubo un fotograma de 3,15 s. El contador incluyó ese pico y registró 14 s. Su causa no se aisló. Con caché, ambas pruebas midieron 12 s, alcanzaron el paso 5606 y terminaron con once habitantes. No se reprodujo la pausa larga. El tiempo de gestión mide el método de actualización del mezclador en el hilo principal. Quedan fuera el trabajo interno del motor de audio y la preparación de los eventos en la simulación. Son ensayos breves en una aldea pequeña. El ensayo de 1.000 trabajadores verifica la agrupación, no los FPS de una ciudad de ese tamaño.
+
+Para repetir las pruebas desde la raíz del proyecto, usa las órdenes de Godot que figuran al final de esta guía con un perfil de prueba y añade `godot --path . --resolution 1536x864 --script res://tests/harvest_audio.gd`. La captura de los cuatro efectos se guarda en `build/lab/1648/campo.wav`. [El preparador](../tools/prepare_audio.cjs) usa las 26 grabaciones originales identificadas por contenido y deja fuera del repositorio los MP3.
+
 # Fase 16.4.6 · El sonido del valle
 
 **Vista → Sonido** abre el mezclador. Arrastra una barra o pulsa en un punto de la escala. **Silenciar** conserva los valores. **Restablecer** recupera los niveles iniciales. El juego escribe los ajustes en `user://sonido.cfg`, al margen de las partidas y del volumen de Windows.
@@ -31,7 +72,7 @@ El banco procede de las 22 grabaciones aportadas para las etapas 1 y 2. Se inclu
 | 24, 28 | astilla, hacha | Diez variantes para la tala |
 | 25, 26 | cascada, viento | Desnivel del río y vista lejana |
 
-[Mediciones de los 42 recursos](pruebas/sonido/niveles.csv). Se eliminaron graves residuales y se ajustaron la ganancia y los transitorios. Los cruces de los bucles se prepararon antes de importar. Se comprobó el pico verdadero al volver a decodificar cada archivo. El mayor fue −2,04 dBTP. En las muestras breves se añadieron 420 ms de silencio únicamente para la medición de sonoridad. El limitador del bus general queda a −1 dB.
+[Mediciones del banco actual](pruebas/sonido/niveles.csv). Se eliminaron graves residuales y se ajustaron la ganancia y los transitorios. Los cruces de los bucles se prepararon antes de importar. Se comprobó el pico verdadero al volver a decodificar cada archivo. El mayor fue −2,04 dBTP. En las muestras breves se añadieron 420 ms de silencio únicamente para la medición de sonoridad. El limitador del bus general queda a −1 dB.
 
 Para repetir la preparación a partir de las descargas originales, usa Node.js con FFmpeg en el PATH y ejecuta `node tools/prepare_audio.cjs "ruta de los MP3"`. El script identifica cada fuente por su contenido, genera de nuevo los cortes en `audio/` y actualiza la tabla de niveles. Después ejecuta `godot --headless --path . --import`.
 
