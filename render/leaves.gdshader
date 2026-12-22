@@ -7,6 +7,7 @@ uniform sampler2D plots:filter_nearest,repeat_disable;
 uniform float opening=0.;
 uniform float land_span=0.;
 uniform bool fauna=false;
+uniform bool residents=false;
 uniform bool reverse=false;
 uniform float impact=0.;
 uniform float breath=-1.;
@@ -28,12 +29,13 @@ void vertex(){
 	vec3 up=normalize(mix(vec3(0.,1.,0.),MAIN_CAM_INV_VIEW_MATRIX[1].xyz,.63));
 	vec3 base=MODEL_MATRIX[3].xyz;
 	if(land_span>0. && textureLod(plots,(base.xz+.5)/land_span+.5,0.).g>.5){base.y-=300.;}
-	if(reverse){ UV.x=1.-UV.x; }
+	if(reverse || (residents && INSTANCE_CUSTOM.r>.5)){ UV.x=1.-UV.x; }
 	shade=canopy_domain(base.xz,sky_shade(base.xz,world_clock));
 	float w=length(MODEL_MATRIX[0].xyz);
 	float h=length(MODEL_MATRIX[1].xyz);
 	// Only the upper body expands, with the base anchored at ground level.
-	if(breath>=0.){ h*=1.+.008*sin(world_clock*2.34+breath); }
+	float phase=residents?INSTANCE_CUSTOM.g:breath;
+	if(phase>=0.){ h*=1.+.008*sin(world_clock*2.34+phase); }
 	vec3 offset=right*VERTEX.x*w+up*(VERTEX.y+.5)*h;
 	offset+=right*lean*(1.-UV.y)*h;
 	if(fall>0.){offset=mix(offset,right*(VERTEX.y+.5)*h*.75+up*(VERTEX.x+.5)*w*.35,fall);}

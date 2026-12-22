@@ -182,6 +182,10 @@ func _pair(town,p,other):
 	unions+=1
 	record(town,p.first_name+" y "+other.first_name+" forman pareja")
 
+# Shared by all villages, just like the append-only resident register.
+# Rebuild lazily on load. Retired names become available again.
+var names_used:={}
+
 func _newcomer(town,female:bool,age:int,home:int):
 	var p=town.new_resident(home)
 	p.female=female
@@ -193,10 +197,18 @@ func _newcomer(town,female:bool,age:int,home:int):
 	p.pace=rng.randf_range(1.51,1.89)
 	p.rate=rng.randf_range(.88,1.1)
 	var names:Array=DAUGHTERS if female else SONS
-	var taken:={}
-	for resident in town.people:
-		if resident.alive: taken[resident.first_name]=true
+	var taken:=names_used
+	for i in range(taken.get(-1,0),p.id):
+		var resident:Town.Person=town.people[i]
+		if resident.alive and not resident.first_name.contains(" "): taken[resident.first_name]=true
 	var first:=rng.randi_range(0,names.size()-1)
+	# Once a name pool is exhausted the last candidate acquires the
+	# resident ID. Preserve the same random draw and exact naming order.
+	var full:=-2 if female else -3
+	if taken.has(full):
+		p.first_name=names[posmod(first-1,names.size())]+" "+str(p.id)
+		taken[-1]=p.id+1
+		return p
 	for n in names.size():
 		p.first_name=names[(first+n)%names.size()]
 		if not taken.has(p.first_name): break
@@ -206,7 +218,11 @@ func _newcomer(town,female:bool,age:int,home:int):
 			if not taken.has(name):
 				p.first_name=name
 				break
-		if taken.has(p.first_name): p.first_name+=" "+str(p.id)
+		if taken.has(p.first_name):
+			taken[full]=true
+			p.first_name+=" "+str(p.id)
+	taken[p.first_name]=true
+	taken[-1]=p.id+1
 	return p
 
 func _birth(town,mom):

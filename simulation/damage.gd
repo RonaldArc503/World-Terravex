@@ -72,8 +72,8 @@ func advance(t,danger:bool):
 	for k:Vector2i in sites.keys():
 		var d:Dictionary=sites[k]
 		if d.fire>0:
-			d.hp=maxi(0,d.hp-5)
-			d.fire=maxi(0,d.fire-(30 if not danger and workers>0 else 10)) if d.hp>0 else 0
+			d.hp=maxi(0,d.hp-(5 if danger else 2))
+			d.fire=maxi(0,d.fire-(10 if danger else 4)) if d.hp>0 else 0
 			revision+=1
 			continue
 		if danger or workers<1 or t.tick-d.since<180 or t.tick%60!=0: continue

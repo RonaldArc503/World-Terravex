@@ -25,7 +25,10 @@ func portrait(p:Town.Person) -> Texture2D:
 func combat(p:Town.Person,frame:int,action:int) -> Texture2D:
 	return _frame(p,Town.MEET,Town.EMPTY,frame,p.service.unit!=0,0,action)
 
-func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
+static func walk_frame(tick:int,id:int,speed2:float) -> int:
+	return ((tick+2*id)/(1 if speed2>.052 else 2))%4
+
+func sprite(p:Town.Person,tick:int,guard:=false,tier:=0,era:=0) -> Texture2D:
 	# A path is intent. Movement requires a change of ground position.
 	var delta:=p.current-p.previous
 	var speed2:=delta.x*delta.x+delta.z*delta.z
@@ -33,12 +36,14 @@ func sprite(p:Town.Person,tick:int,guard:=false,tier:=0) -> Texture2D:
 	var pose:=Town.ROAM if moving else p.task
 	if not moving and (p.walking() or pose in [Town.ROAM,Town.MARCH,Town.WITHDRAW,Town.MEET,Town.TRAIN]): pose=Town.IDLE
 	if pose in [Town.SHIPWRIGHT,Town.RAISE,Town.ENGINEER]: pose=Town.BUILD
-	var frame:=((tick+2*p.id)/(1 if speed2>.052 else 2))%4
+	var frame:=walk_frame(tick,p.id,speed2)
 	if pose==Town.REST: pose=Town.IDLE
+	if pose==Town.FETCH: pose=Town.FILL
 	if pose==Town.IDLE: frame=0
-	return _frame(p,pose,0 if pose==Town.SAIL else p.cargo,frame,p.service.unit!=0 or guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier)
+	var carried:=Town.PAIL if p.task==Town.DOUSE and p.walking() else p.cargo
+	return _frame(p,pose,0 if pose==Town.SAIL else carried,frame,p.service.unit!=0 or guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier,-1,era)
 
-func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,action:=-1) -> Texture2D:
+func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,action:=-1,era:=0) -> Texture2D:
 	var id:=p.style
 	var phase:=0 if p.age<3 else (1 if p.age<13 else (2 if p.age<18 else (4 if p.age>=60 else 3)))
 	var tunic:=p.id%6
@@ -46,8 +51,9 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	var sample:=frame
 	var rig:Array=Rig.CLIPS[action][sample] if action>=0 else []
 	if action>=0: frame=0 if sample<2 else (1 if sample<5 else (2 if sample<7 else 3))
-	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1400+pose*40+cargo*4+frame
+	var key:=(((phase*6+tunic)*6+id)*7+job+1)*1536+pose*40+cargo*4+frame
 	key+=tier<<22
+	if not military and phase>0: key+=era<<32
 	if military: key+=((1+p.gear)<<25)+((p.service.army+1)<<49)
 	if action>=0: key+=((action+1+p.service.tool*16)<<35)+(sample<<45)
 	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
@@ -107,6 +113,29 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	if id==1 or id==2:
 		_box(9,6+y,14,1,ROPE)
 		_box(8,6+y,3,2,cloth)
+	if era>0 and phase>0 and not military:
+		# Keep profession, age, hair and skin visible above each period's clothing.
+		var sash:=cloth.lightened(.38)
+		if era==1:
+			_box(9,15+y,5,4,Color("854731"))
+			_box(10,15+y,5,2,Color("d8b37d"))
+			_box(12,17+y,2,2,ROPE)
+			_box(11,23+y,9,2,Color("a86c40"))
+		else:
+			_box(8,15+y,5,10,cloth.darkened(.37))
+			_box(9,17+y,1,7,sash)
+			_box(11,23+y,10,2,sash)
+			_box(13,15+y,8,2,Color("f7e2ba"))
+			_box(14,17+y,2,2,ROPE)
+			if era==3:
+				_box(7,16+y,4,11,cloth.darkened(.46))
+				_box(7,25+y,4,1,ROPE)
+				_box(9,2+y,12,3,INK)
+				_box(10,2+y,11,2,cloth)
+				_box(8,5+y,15,1,ROPE)
+				_box(9,3+y,2,2,ROPE)
+				_box(17,17+y,1,4,ROPE)
+				_box(11,23+y,10,1,ROPE)
 	# Distinguish specialists even between jobs, while preserving the personal palette.
 	match -1 if military else job:
 		Town.Trades.FARM:
@@ -250,9 +279,10 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 		hand_x=21+frame
 		hand_y=13+y+frame
 		_box(hand_x,hand_y-2,4,4,ROPE if pose==Town.EAT_GRAIN else (Color("d84727") if pose!=Town.DRINK else Color("68bace")))
-	_stroke(13,17+y,hand_x-13,hand_y-17,skin.darkened(.26),3)
-	_box(13,17+y,4,4,cloth.lightened(.12))
-	_box(hand_x,hand_y,3,3,skin)
+	if pose!=Town.DOUSE:
+		_stroke(13,17+y,hand_x-13,hand_y-17,skin.darkened(.26),3)
+		_box(13,17+y,4,4,cloth.lightened(.12))
+		_box(hand_x,hand_y,3,3,skin)
 	if military:
 		var heraldry:Color=[Color("cc8039"),Color("378a7c"),Color("bc5441"),Color("8760ab")][p.service.army%4]
 		if p.service.army>=0 and p.service.army<colors.size(): heraldry=colors[p.service.army]

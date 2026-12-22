@@ -22,6 +22,7 @@ var individual:=PackedInt32Array()
 
 func point(camp,id:int) -> Vector3:
 	if formation.positions.has(id): return formation.positions[id]
+	if not camp.figures.has(id): return camp.town.people[id].current
 	return camp.figures[id].position
 
 # New columns already walked to the engagement. Only the old staged battle

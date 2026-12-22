@@ -25,8 +25,8 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Site=preload("res://world/settlement_site.gd")
 const Trails=preload("res://world/trails.gd")
 const NAMES:=["Alba","Nilo","Mara","Ivo","Lina","Elio"]
-const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco","Entrenamiento","Construye","Muele grano","Hornea pan","En obra pública"]
-const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle","Va al patio","Va a la obra","Va al molino","Va al horno","Va a la obra"]
+const ACTIONS:=["Observando","Recolectando","Talando","Extrayendo","Entregando","Construyendo","Comiendo","Bebiendo","Descansando","Explorando","Arando","Carga semillas","Sembrando","Llena el cubo","Regando","Cosechando","Come cereal","Retira madera","Retira piedra","Enseñando","Aprendiendo","Hace su útil","En la plaza","De mudanza","En el mercado","Entrega trueque","En campaña","Vuelve del frente","Navegando","Construye barco","Entrenamiento","Construye","Muele grano","Hornea pan","En obra pública","Llena cubeta","Arroja agua"]
+const TRAVEL:=["","Busca fruta","Busca madera","Busca piedra","Transporta","Va a la obra","Va a comer","Va al río","Busca descanso","Explorando","Va a arar","Busca semillas","Va a sembrar","Busca agua","Va a regar","Va a segar","Va al granero","Busca madera","Busca piedra","Va a enseñar","Va a aprender","Va al taller","Va a la plaza","De mudanza","Comerciando","De regreso","Marcha al frente","Retirada","Embarcando","Va al muelle","Va al patio","Va a la obra","Va al molino","Va al horno","Va a la obra","Busca cubeta","Lleva agua"]
 const GOODS:=["","fruta","madera","piedra","grano","semilla","agua"]
 enum {SHELTER,GRANARY,DEPOT,LODGE,FIELD,HOUSE}
 const BUILDINGS:=["Refugio","Granero","Almacén","Casa comunal","Campo","Vivienda"]
@@ -39,7 +39,8 @@ const LABOR:=[32,40,46,52]
 const TOTAL:=Vector2i(14,3)
 const PANTRY_TARGET:=10
 enum {IDLE, PICK, CHOP, MINE, DELIVER, BUILD, EAT, DRINK, REST, ROAM,
-	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT,TRAIN,RAISE,GRIND,BAKE,ENGINEER}
+	PLOW,GET_SEED,SOW,FILL,WATER,REAP,EAT_GRAIN,TAKE_WOOD,TAKE_STONE,TEACH,STUDY,CRAFT,MEET,MIGRATE,EXPORT,RETURNING,MARCH,WITHDRAW,SAIL,SHIPWRIGHT,TRAIN,RAISE,GRIND,BAKE,ENGINEER,FETCH,DOUSE}
+var buckets:Dictionary[int,Vector2i]={}
 enum {EMPTY, FRUIT, WOOD, STONE, GRAIN, SEED, PAIL}
 const BILLS:=[COSTS,
 	[Vector2i(0,4),Vector2i(5,0),Vector2i(5,0),Vector2i(6,0)],
@@ -279,6 +280,9 @@ func retire(p:Person):
 	_release(p)
 	nav.occupied[nav.index(p.cell)]-=1
 	p.alive=false
+	if family.names_used.erase(p.first_name):
+		family.names_used.erase(-2)
+		family.names_used.erase(-3)
 	p.died=family.clock
 	living.erase(p)
 	guard.changed(number)
@@ -320,6 +324,9 @@ func _release(p:Person):
 			other.travel=0.
 			other.current=point(other.cell)
 		_release(other)
+	if p.task in [FETCH,DOUSE]:
+		p.booked=false
+		buckets.erase(p.id)
 	if p.task==ENGINEER:
 		p.booked=false
 		works.worker=-1
@@ -557,7 +564,11 @@ func _choose(p:Person):
 	# workers claim resources. Meals, cargo and military orders come first.
 	if p.home<0 and p.trips==0 and living.size()>=24:
 		_new_seekers+=1
-		if _new_seekers>4 and wards.stroll(self,p): return
+		# A crowd arriving at the same cell can fan out immediately.
+		# Rotate long resource surveys across towns until the plaza clears.
+		var crowded:=nav.occupied[nav.index(p.cell)]>12
+		var surveys:=int((tick+number)%3==0) if crowded else 4
+		if _new_seekers>surveys and wards.stroll(self,p): return
 	var supply:=incoming(FRUIT,-1)
 	if pantry-held_meals+supply+grain-held_grain<4 and supply<4 and _resource(p,FRUIT,-1): return
 	if specialty==FRUIT and pantry+supply<12 and supply<4 and (p.trade==Trades.FRUIT or pantry<8) and _resource(p,FRUIT,-1): return
@@ -612,6 +623,7 @@ func _move(p:Person):
 		p.direction=Vector2(dest-p.cell).normalized()
 	var speed:=p.pace*(.72 if p.cargo!=EMPTY else 1.)
 	if p.service.alert in [Army.FLEE,Army.EXILE]: speed*=1.6
+	elif p.task in [FETCH,DOUSE]: speed*=1.45
 	if p.task>=MIGRATE: speed*=1.+.025*steps.get(dest,0)
 	if nav.paved.has(dest): speed*=1.25
 	if p.age<13 or p.age>=Family.SENIOR: speed*=.78
@@ -793,6 +805,7 @@ func advance():
 			for i in fields.size():
 				if damage.available(Damage.CROP,i): fields[i].advance()
 			_expand()
+	var hauling:=.00091 if mill.active(self,mill.STABLE) else .00119
 	for p in living:
 		if p.deployed_step(): continue
 		if not p.service.unit and p.service.alert!=Army.CALM:
@@ -811,7 +824,7 @@ func advance():
 			continue
 		p.thirst=minf(1.,p.thirst+p.rate*.00148)
 		if p.task!=REST:
-			p.energy=maxf(0.,p.energy-p.rate*(.00119 if p.cargo!=EMPTY or p.task==BUILD else .00084))
+			p.energy=maxf(0.,p.energy-p.rate*(hauling if p.cargo!=EMPTY else (.00119 if p.task==BUILD else .00084)))
 		if p.travel==0. and _invalid(p):
 			_release(p)
 			cancellations+=1
@@ -819,6 +832,7 @@ func advance():
 			if p.remaining>0: p.remaining-=1
 			else: _choose(p)
 		elif p.walking(): _move(p)
+		elif p.task in [FETCH,DOUSE]: p.remaining=maxi(0,p.remaining-1)
 		elif p.task<MEET or p.task>=TRAIN: _work(p)
 
 func grain_capacity() -> int:

@@ -135,7 +135,9 @@ func measure(net,i:int):
 	var supply:=minf(1.,float(food+1)/maxi(1,row.army))
 	h.power=roundi(quality*.01*(.35+.65*supply)*(.50+.003*h.stability+.002*a[LEAD]))
 	var civil:=sqrt(float(row.own))*.85+sqrt(float(row.total-row.own))*.55+sqrt(float(wealth+food))*.65
-	var standing:float=h.stability*.12+h.prestige*.14+mini(10,allies*3)+clampi((h.wins-h.losses)*2,-10,10)
+	var seat=net.towns[i]
+	var patronage:=4 if seat.mill.active(seat,seat.mill.MANOR) else 0
+	var standing:float=patronage+h.stability*.12+h.prestige*.14+mini(10,allies*3)+clampi((h.wins-h.losses)*2,-10,10)
 	var scale:float=mini(10,land/550)+mini(12,row.cities*3+row.houses)
 	h.influence=clampi(roundi(civil+standing+scale+sqrt(float(h.power))*4.-h.strain*.25),0,100) if row.total else 0
 

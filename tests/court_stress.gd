@@ -19,12 +19,14 @@ func _initialize():
 			if placed: break
 		if not placed: break
 	var start:=Time.get_ticks_msec()
+	var newcomers:=n.total()
 	var cursor:=0
 	while n.total()<2200:
 		var t:=n.towns[cursor%n.towns.size()]
 		if not sim.place(Sim.HUMAN,t.site.store): break
 		cursor+=1
 	var initial:=n.total()
+	print("Altas · ",initial-newcomers," · ms ",Time.get_ticks_msec()-start)
 	var fronts:=s.fronts.size()
 	var before:=s.wars.size()
 	var seats:=n.realms.seats.size()
@@ -38,6 +40,7 @@ func _initialize():
 		var us:=Time.get_ticks_usec()
 		sim.advance()
 		samples.append(Time.get_ticks_usec()-us)
+		if frame==0: print("Primer paso µs ",samples[0]," · estrategia µs ",s.timings-prior)
 		if samples[-1]>worst:
 			worst=samples[-1]
 			if worst>50000: print("Pico · paso ",sim.tick," · µs ",worst," · desplegados ",s.deployed.size()," · estrategia µs ",s.timings-prior)

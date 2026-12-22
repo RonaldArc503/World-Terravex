@@ -147,7 +147,7 @@ func draw(g):
 	if not groups.size():
 		g._text(Vector2(16,60),"Sin ejércitos · aún no hay soldados",g.GOLD,12)
 		return
-	var far:bool=g.tags.tier==g.tags.WORLD
+	var far:bool=g.tags.tier==g.tags.WORLD or g.tags.dense
 	var visible:={}
 	for id in groups:
 		var row:Dictionary=groups[id]
@@ -167,14 +167,19 @@ func draw(g):
 		var item:Dictionary=visible[id]
 		var ink:Color=net.territory.colors[row.cap]
 		var title:=("Guardia " if row.role!="party" else "Ejército ")+Realms.place_name(row.home)
+		var tiny:bool=far and g.tags.dense and selected!=id and g.get_local_mouse_position().distance_to(item.pt)>15.
 		var label:=str(item.count) if far else title+" · "+str(item.count)
 		var w:=ceili(g.font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x)+36
 		var h:=18 if far else 32
+		if tiny:
+			w=17
+			h=14
 		var anchor:Vector2=item.pt
 		var pos:=Vector2(clampf(anchor.x-w*.5,5.,g.size.x-w-6.),anchor.y+11).round()
 		var area:=Rect2(4,44,g.size.x-8,g.size.y-52)
 		var box:=Rect2(pos,Vector2(w,h))
-		for step in 20:
+		var placed:=false
+		for step in (2 if far else 4):
 			box.position=pos+Vector2(0,(step+1)/2*(h+3)*(1 if step%2 else -1))
 			if not area.encloses(box): continue
 			var collision:=false
@@ -182,14 +187,21 @@ func draw(g):
 				if box.grow(2).intersects(other):
 					collision=true
 					break
-			if not collision: break
-		if not area.encloses(box): continue
+			if not collision:
+				placed=true
+				break
+		if not placed: continue
 		boxes[box]=id
-		g.draw_line(anchor,box.get_center(),g.INK,2.)
-		g.draw_circle(anchor,3.,ink)
+		if not far:
+			g.draw_line(anchor,box.get_center(),g.INK,2.)
+			g.draw_circle(anchor,3.,ink)
 		g.draw_rect(box.grow(1),g.GOLD if selected==id else g.INK)
 		g.draw_rect(box,g.BASE)
 		var o:=box.position
+		if tiny:
+			g.draw_line(o+Vector2(3,2),o+Vector2(3,12),g.TEXT,1.)
+			g.draw_colored_polygon(PackedVector2Array([o+Vector2(4,2),o+Vector2(15,5),o+Vector2(4,9)]),ink)
+			continue
 		g.draw_rect(Rect2(o+Vector2(5,4),Vector2(2,12)),g.TEXT)
 		g.draw_colored_polygon(PackedVector2Array([o+Vector2(7,4),o+Vector2(17,4),o+Vector2(14,8),o+Vector2(17,11),o+Vector2(7,11)]),ink)
 		g._text(o+Vector2(21,13),label,ink.lightened(.17),10)

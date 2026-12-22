@@ -339,6 +339,9 @@ func _exit_tree():
 func loading_stage(label:String,progress:float):
 	if saves.enabled and DisplayServer.get_name()!="headless": loading.stage(label,progress)
 
+const Firelight=preload("res://render/firelight.gd")
+var firelight:Firelight
+
 func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	soundscape.reset()
 	queued=0.
@@ -383,6 +386,8 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	camps.append(camp)
 	camp.art.colors=sim.routes.territory.colors
 	camp.build(sim.town,terrain.turf,terrain.stream,sim.routes.towns)
+	firelight=Firelight.new()
+	camp.add_child(firelight)
 	if soundscape.available: camp.battle.sound.connect_mix(soundscape.bus_names[4])
 	elif "--sin-audio" in OS.get_cmdline_user_args(): camp.battle.sound.disabled=true
 	_add_camps()
@@ -659,6 +664,10 @@ func _select_territory(pos:Vector2) -> bool:
 	if guide.planting or guide.port_open: return false
 	for rect in guide.panels:
 		if rect.has_point(pos): return false
+	if guide.tags.dense and guide.tags.hovered>=0 and guide.tags.anchors[guide.tags.hovered].distance_to(pos)<11.:
+		var pin:=guide.tags.hovered
+		if not guide.strategy_panel.select(self,pin): inspect_house(pin)
+		return true
 	for id in guide.tags.labels:
 		if guide.tags.labels[id].has_point(pos):
 			if not guide.strategy_panel.select(self,id): inspect_house(id)
@@ -688,7 +697,7 @@ func open_mills(index:=0):
 	if not guide.realms_open: return
 	guide.realm_panel.districts=true
 	guide.realm_panel.milling=true
-	view_landmark(["mill","oven","silo"][index] if index<guide.town.mill.sites.size() else "village")
+	view_landmark(guide.town.mill.LANDMARKS[index] if index<guide.town.mill.sites.size() else "village")
 	guide.queue_redraw()
 
 func view_landmark(kind:String):
@@ -720,13 +729,13 @@ func view_landmark(kind:String):
 			if t.works.job==t.works.IDLE: return
 			at=t.point(t.works.site)+Vector3.UP*.65
 			target_zoom=10.
-		"mill","oven","silo":
-			var i:=["mill","oven","silo"].find(kind)
+		"mill","oven","silo","stable","manor":
+			var i:=t.mill.LANDMARKS.find(kind)
 			if i>=t.mill.sites.size(): return
 			guide.realm_panel.workshop_index=i
 			yaw=.42 if i==0 else -.38
-			at=t.mill.base(t,i)+Vector3.UP*float([2.65,1.22,1.52][i])
-			target_zoom=11. if i==0 else 7.6
+			at=t.mill.base(t,i)+Vector3.UP*float([2.65,1.22,1.52,1.42,2.1][i])
+			target_zoom=11. if i in [0,4] else 7.6
 		"yard":
 			if t.wards.yard==t.Site.NONE: return
 			at=t.point(t.wards.yard)+Vector3.UP*.94
@@ -871,6 +880,9 @@ func _left_click(pos:Vector2):
 	if guide.creature>=0:
 		_place_creature(pos)
 		return
+	if guide.fire_tool:
+		guide.fire_at(pos)
+		return
 	if _select_territory(pos): return
 	if guide.port_open:
 		guide.harbor.click(guide,pos)
@@ -938,10 +950,24 @@ func _unhandled_input(e:InputEvent):
 		command(e.keycode)
 
 func command(code:int):
+	var active_fire:=guide.fire_tool
 	if code in [KEY_H,KEY_TAB,KEY_Y,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]: zoom_point=false
-	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]: guide.creature=-1
+	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]:
+		guide.creature=-1
+		guide.fire_tool=0
 	match code:
 		KEY_0: open_port(guide.town.number if has_camp() else 0)
+		KEY_F15,KEY_F16:
+			if sim.map.version<2:
+				guide.notify("Requiere un mundo con ecosistema")
+				return
+			follow=-1
+			guide.clear()
+			guide.camp_open=false
+			guide.opened=false
+			var tool:=1 if code==KEY_F15 else 2
+			guide.fire_tool=0 if active_fire==tool else tool
+			guide.timeout=0.
 		KEY_F14:
 			if saves.enabled: saves._example(Session.CIVIL,"Guerra civil · Ejemplo")
 		KEY_F13:
@@ -1146,7 +1172,7 @@ func _process(delta:float):
 	if not paused and (not benchmark_army or elapsed>=2.):
 		var revision:=guide.town.revision if has_camp() else 0
 		var consumed:=0.
-		if sim.routes.strategy.deployed.size()>=160 and is_processing() and DisplayServer.get_name()!="headless":
+		if (sim.routes.strategy.deployed.size()>=160 or camp.last_population.y>=512) and is_processing() and DisplayServer.get_name()!="headless":
 			queued+=due
 		else:
 			accumulator+=due+queued
@@ -1200,6 +1226,7 @@ func _sync_visuals(delta:float):
 	for key in sim.eco.stone_changes: terrain.draw_stones(key)
 	sim.eco.stone_changes.clear()
 	forest.sync_plants()
+	firelight.sync(self)
 	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 	var sample_start:=Time.get_ticks_usec() if benchmark_army and elapsed>=2. else 0
 	camp.art.colors=sim.routes.territory.colors
@@ -1207,6 +1234,7 @@ func _sync_visuals(delta:float):
 	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
+	if camp.crowd.enabled: camp.crowd.finish()
 	var upload:=false
 	for local in camps:
 		local.gates(sim.routes,blend)

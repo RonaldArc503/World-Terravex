@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.5.1 · Incendios y vida en el valle
+
+En **Mundo → Prender fuego**, elige un árbol cerca de una aldea. Los vecinos que detecten el incendio recogerán agua y correrán a apagarlo. **Mundo → Apagar incendio** permite intervenir directamente. Para soltar la herramienta, repite la opción del menú o pulsa Esc.
+
+La aldea cambia de aspecto con cada época. Visita **Aldea → Molino, establo y mansión** para ver sus obras. Los lobos hambrientos y los jabalíes pueden herir a los adultos. Los vecinos también pueden cazar. Al alejar la cámara, señala un punto de color para ver el nombre completo del reino y su población.
+
+[Ver el lanzamiento de agua](docs/pruebas/1651/cubeta.mp4) · [Guía, capturas y rendimiento con 3.000 llegadas](docs/VALLE-16.5.1.md)
+
 ## Fase 16.5 · Fase C · Dinastías y política
 
 Pulsa el nombre de un reino o abre **Reinos → Casas y población → Corte**. En **Rasgos** puedes comparar los 15 atributos del gobernante. **Linaje** muestra su familia, el consejo y la ley sucesoria. **Pactos** identifica a los aliados, los vasallos, quién inició una guerra y por qué. **Anales** conserva la historia de la casa.

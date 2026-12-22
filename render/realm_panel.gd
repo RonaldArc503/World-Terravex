@@ -114,7 +114,7 @@ func click(g,pos:Vector2):
 			"gate0","gate1","gate2":
 				gate_index=int(action.right(1))
 				game.view_landmark("gate")
-			"mill","oven","silo":
+			"mill","oven","silo","stable","manor":
 				game.view_landmark(action)
 				g.queue_redraw()
 			"well","tower","yard","neighborhood","bridge","fire","statue","dock","village":
@@ -329,8 +329,8 @@ func _milling(g,o:Vector2):
 	var t:Town=g.town
 	var m:=t.mill
 	g.draw_line(o+Vector2(10,102),o+Vector2(232,102),g.LINE)
-	g._text(o+Vector2(10,122),"Molino y panadería",g.GOLD,14)
-	g._text(o+Vector2(180,121),"%d de 3"%m.completed,g.LEAF,11)
+	g._text(o+Vector2(10,122),"Edificios y oficios",g.GOLD,14)
+	g._text(o+Vector2(180,121),"%d de %d"%[m.completed,m.NAMES.size()],g.LEAF,11)
 	var labels:=["Grano","Harina","Pan"]
 	var stores:=[t.grain,m.flour,m.bread]
 	var limits:=[t.grain_capacity(),m.capacity(),m.capacity()]
@@ -341,15 +341,15 @@ func _milling(g,o:Vector2):
 		g._text(pt+Vector2(7,15),labels[i],ink,11)
 		g._text(pt+Vector2(7,34),str(stores[i])+" / "+str(limits[i]),g.TEXT,12)
 		g._bar(pt+Vector2(7,40),56,float(stores[i])/limits[i],ink)
-	for i in 3:
-		var pt:=o+Vector2(10,189+i*30)
-		var key:String=["mill","oven","silo"][i]
+	for i in m.NAMES.size():
+		var pt:=o+Vector2(10,186+i*26)
+		var key:String=m.LANDMARKS[i]
 		var cost:Vector2i=m.COST[i]
 		if i<m.sites.size():
-			_button(g,key,Rect2(pt,Vector2(222,25)),m.NAMES[i]+"  ›",i==workshop_index)
+			_button(g,key,Rect2(pt,Vector2(222,23)),m.NAMES[i]+"  ›",i==workshop_index)
 			g._text(pt+Vector2(159,16),"Listo" if i<m.completed else "En obra",g.LEAF if i<m.completed else g.GOLD,10)
 		else:
-			g.draw_rect(Rect2(pt,Vector2(222,25)),Color("223834"))
+			g.draw_rect(Rect2(pt,Vector2(222,23)),Color("223834"))
 			g._text(pt+Vector2(7,16),m.NAMES[i],g.DIM,11)
 			g._text(pt+Vector2(109,16),"%d madera · %d piedra"%[cost.x,cost.y],g.DIM,10)
 	var state:="Esperando cereal de reserva"
@@ -358,10 +358,11 @@ func _milling(g,o:Vector2):
 		state=p.first_name+" · "+p.activity()
 		if not p.walking():
 			var ticks:int=m.LABOR[m.completed] if p.task==Town.RAISE else (42 if p.task==Town.GRIND else 32)
-			g._bar(o+Vector2(10,299),222,1.-float(p.remaining)/ticks,g.LEAF)
+			g._bar(o+Vector2(10,334),222,1.-float(p.remaining)/ticks,g.LEAF)
 	elif m.sites.size()>m.completed: state="Se necesita un constructor"
-	elif m.completed<3:
-		if t.lodge<0: state="Falta la casa comunal"
+	elif m.completed<m.NAMES.size():
+		if m.completed==m.MANOR and t.tech.era()<3: state="Mansión · falta Fortificación"
+		elif t.lodge<0: state="Falta la casa comunal"
 		elif t.living.size()<8: state="Se necesitan ocho habitantes"
 		elif t.fields.size()<(6 if m.completed==2 else 4): state="Se necesitan más cultivos"
 		elif not t.tech.known(t.tech.LAMELLAR): state="Falta estudiar Ensamblaje"
@@ -370,11 +371,9 @@ func _milling(g,o:Vector2):
 		else: state="Reuniendo materiales"
 	elif m.bread>=m.capacity(): state="Despensa llena"
 	elif t.grain-t.held_grain>maxi(8,t.living.size()/3) or m.flour>0: state="A la espera de un trabajador"
-	g._text(o+Vector2(10,294),state,g.GOLD,11)
-	g.draw_line(o+Vector2(10,304),o+Vector2(232,304),g.LINE)
-	g._text(o+Vector2(10,321),"Grano molido   %d"%m.ground,g.TEXT,11)
-	g._text(o+Vector2(10,339),"Pan horneado   %d     ·     Comido   %d"%[m.baked,m.eaten],g.TEXT,11)
-	g._text(o+Vector2(10,357),"%d campos    ·    %d madera    ·    %d piedra"%[t.fields.size(),t.stock.x,t.stock.y],g.DIM,10)
+	g._text(o+Vector2(10,329),state,g.GOLD,11)
+	g._text(o+Vector2(10,347),"Molido %d   ·   Pan %d   ·   Comido %d"%[m.ground,m.baked,m.eaten],g.TEXT,10)
+	g._text(o+Vector2(10,361),"%d campos    ·    %d madera    ·    %d piedra"%[t.fields.size(),t.stock.x,t.stock.y],g.DIM,10)
 	_button(g,"districts",Rect2(o+Vector2(10,370),Vector2(111,26)),"Barrios y defensa")
 	_button(g,"visit",Rect2(o+Vector2(125,370),Vector2(107,26)),"Visitar aldea")
 

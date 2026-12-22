@@ -151,6 +151,78 @@ func _silo(detail:bool):
 	_sack(Vector3(-.47,0,.93))
 	_sack(Vector3(-.78,0,.72))
 
+# A pair of open stalls and a two-storey residence use separate lots.
+func _gable(x:float,z:float,y:float,peak:float,palette:Array,detail:bool):
+	var rows:=6 if detail else 1
+	var cols:=14 if detail else 1
+	for end in [-z,z]:
+		_tri(Vector3(-x,y,end),Vector3(x,y,end),Vector3(0,peak,end),Vector3.BACK*signf(end),LINEN)
+		if detail: _pole(Vector3(0,y,end),Vector3(0,peak,end),.082,TIMBER)
+	for side in [-1.,1.]:
+		for i in cols:
+			var depth:=(z+.23)*(2.*(i+.5)/cols-1.)
+			var a:=Vector3((x+.26)*side,y-.08,depth)
+			var b:=Vector3(0,peak+.08,depth)
+			for j in rows:
+				var u:=float(j)/rows
+				_tile(a.lerp(b,u)+Vector3.UP*(.021*j),a.lerp(b,u+1.12/rows)+Vector3.UP*(.021*j),2.*(z+.23)/cols+.006,palette[(i*7+j*5+i*j)%palette.size()])
+		for end in [-z-.25,z+.25]:
+			_pole(Vector3(side*(x+.25),y-.07,end),Vector3(0,peak+.19,end),.082,TIMBER)
+	_pole(Vector3(0,peak+.2,-z-.33),Vector3(0,peak+.2,z+.33),.105,TIMBER)
+
+func _stable(detail:bool):
+	_box(Vector3(0,.12,0),Vector3(3.68,.44,2.47),STONE[1])
+	_box(Vector3(0,1.,-1.13),Vector3(3.53,2.,.12),WOOD[1])
+	for side in [-1.,1.]:
+		_box(Vector3(1.76*side,1.,0),Vector3(.13,2.,2.37),WOOD[0])
+	_box(Vector3(0,1.95,0),Vector3(3.68,.16,2.55),TIMBER)
+	_gable(1.8,1.25,2.,3.,CLAY,detail)
+	for x in [-1.76,0.,1.76]:
+		_box(Vector3(x,1.,1.18),Vector3(.18,2.,.18),TIMBER)
+	if not detail: return
+	for side in [-1.,1.]:
+		var x:float=side*.88
+		for j in 4:
+			_box(Vector3(x,.39+.16*j,1.16),Vector3(1.56,.147,.14),WOOD[j])
+		_pole(Vector3(x-.65,.32,1.26),Vector3(x+.65,.97,1.26),.067,TIMBER,4)
+		# Chestnut and grey horses with manes, ears and leather halters.
+		var coat:=Color("a9572e") if side<0. else Color("d7c3a6")
+		_box(Vector3(x,.97,.35),Vector3(.67,.79,1.19),coat.darkened(.16))
+		_pole(Vector3(x,1.,.69),Vector3(x,1.56,1.09),.234,coat,8)
+		_box(Vector3(x,1.47,1.21),Vector3(.36,.39,.53),coat)
+		_box(Vector3(x,1.33,1.51),Vector3(.32,.26,.22),SHADOW)
+		_box(Vector3(x,1.45,1.38),Vector3(.39,.4,.055),CORD)
+		_box(Vector3(x,1.673,1.16),Vector3(.18,.1,.35),SHADOW)
+		for sign_x in [-1.,1.]:
+			_box(Vector3(x+.14*sign_x,1.72,1.06),Vector3(.081,.21,.093),coat)
+			_box(Vector3(x+.181*sign_x,1.55,1.28),Vector3(.035,.061,.058),SHADOW)
+	for j in 3:
+		_box(Vector3(-1.51+j*.25,.38,1.39),Vector3(.24,.48,.31),STRAW[j])
+
+func _manor(detail:bool):
+	_box(Vector3(0,.19,0),Vector3(3.47,.67,3.39),STONE[1])
+	_box(Vector3(0,1.09,0),Vector3(3.22,1.39,3.15),STONE[2])
+	_box(Vector3(0,2.52,0),Vector3(3.46,1.51,3.32),VANILLA)
+	for y in [1.79,3.23]: _box(Vector3(0,y,0),Vector3(3.57,.18,3.47),TIMBER)
+	_gable(1.74,1.69,3.29,4.65,SLATE,detail)
+	_box(Vector3(0,.93,1.61),Vector3(.81,1.57,.19),SHADOW)
+	if not detail: return
+	for side in [-1.,1.]:
+		for x in [.51,1.63]:
+			_box(Vector3(x*side,2.46,1.69),Vector3(.13,1.48,.1),TIMBER)
+		for y in [1.14,2.52]:
+			_window(Vector3(1.04*side,y,1.61 if y<2. else 1.68),Vector3.BACK)
+			for z in [-.91,.91]: _window(Vector3((1.62 if y<2. else 1.74)*side,y,z),Vector3.RIGHT*side)
+		_box(Vector3(1.13*side,3.68,-.77),Vector3(.37,1.68,.4),STONE[1])
+		_box(Vector3(1.13*side,4.53,-.77),Vector3(.53,.19,.55),TIMBER)
+		_box(Vector3(.61*side,1.,1.83),Vector3(.15,1.84,.16),STONE[0])
+	_box(Vector3(0,1.81,1.95),Vector3(1.67,.16,.77),TIMBER)
+	_box(Vector3(0,2.23,2.28),Vector3(1.67,.084,.083),GOLD)
+	for i in 9: _box(Vector3((i-4)*.19,2.,2.28),Vector3(.056,.43,.07),TIMBER)
+	_window(Vector3(0,2.54,1.69),Vector3.BACK)
+	_pole(Vector3(0,3.82,1.69),Vector3(0,3.82,1.82),.36,GOLD,8)
+	_pole(Vector3(0,3.82,1.81),Vector3(0,3.82,1.86),.24,RED,6)
+
 func structure_mesh(index:int,complete:bool,detail:bool) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if not complete:
@@ -163,5 +235,7 @@ func structure_mesh(index:int,complete:bool,detail:bool) -> ArrayMesh:
 			_pole(a,b+Vector3.UP*1.43,.056,WOOD[2])
 	elif index==0: _mill(detail)
 	elif index==1: _bakery(detail)
-	else: _silo(detail)
+	elif index==2: _silo(detail)
+	elif index==3: _stable(detail)
+	else: _manor(detail)
 	return st.commit()

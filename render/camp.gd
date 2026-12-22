@@ -22,6 +22,10 @@ var walls:Array[MeshInstance3D]=[]
 var grilles:Array[MeshInstance3D]=[]
 var stages:Array[int]=[]
 var road_count:=0
+var paving_state:=Vector3i(-1,-1,-1)
+var card_mesh:=QuadMesh.new()
+var indexed:=0
+var crowd:=preload("res://render/civilian_batch.gd").new()
 var damage_revision:=-1
 var livery:=Color.TRANSPARENT
 var battle:=preload("res://render/battle.gd").new()
@@ -82,6 +86,7 @@ func build(model:Town,ground:ShaderMaterial,stream:ShaderMaterial,all:Array[Town
 		path_tex=primary.path_tex
 		material=primary.material
 		figures=primary.figures
+		crowd=primary.crowd
 		art=primary.art
 		battle=primary.battle
 	else:
@@ -115,18 +120,32 @@ func _population():
 		if not town.people[id].alive:
 			figures[id].queue_free()
 			figures.erase(id)
-	for p in town.people:
-		if not p.alive or figures.has(p.id): continue
-		var person:=_object(p.current)
-		person.mesh=QuadMesh.new()
-		var mat:=ShaderMaterial.new()
-		mat.shader=CARD
-		mat.set_shader_parameter("sway",0.)
-		mat.set_shader_parameter("atlas",art.portrait(p))
-		person.material_override=mat
-		person.extra_cull_margin=2.
-		figures[p.id]=person
-		person.visible=not far
+	# IDs are append-only. Newly arrived residents share the same quad.
+	for i in range(indexed,town.people.size()):
+		var p:=town.people[i]
+		if p.alive and not crowd.enabled: _figure(p)
+	indexed=town.people.size()
+
+func _figure(p:Town.Person) -> MeshInstance3D:
+	var person:=_object(p.current)
+	person.mesh=card_mesh
+	var mat:=ShaderMaterial.new()
+	mat.shader=CARD
+	mat.set_shader_parameter("sway",0.)
+	mat.set_shader_parameter("atlas",art.portrait(p))
+	person.material_override=mat
+	person.extra_cull_margin=2.
+	figures[p.id]=person
+	person.visible=not far
+	return person
+
+static func height_of(p:Town.Person) -> float:
+	var height:=1.55+.05*(p.id%3)
+	if p.age<3: height=.87
+	elif p.age<18: height=.87+p.age*.036
+	elif p.age>=60: height-=.11
+	if p.task==Town.SAIL: height*=.72
+	return height
 
 func set_far(value:bool):
 	if value==far: return
@@ -157,7 +176,7 @@ func set_far(value:bool):
 
 func _signature(i:int) -> Vector3i:
 	var hut:=town.huts[i]
-	var state:=Vector3i(floori(hut.progress()*16.)+town.culture.style*20,hut.delivered.x,hut.delivered.y)
+	var state:=Vector3i(floori(hut.progress()*16.)+town.culture.style*20+128*town.tech.era(),hut.delivered.x,hut.delivered.y)
 	if i==town.granary: state.y=mini(6,ceili(town.grain/7.))
 	elif i==town.depot:
 		state.y=mini(16,ceili(town.stock.x*.5))
@@ -166,7 +185,7 @@ func _signature(i:int) -> Vector3i:
 
 func _house(i:int) -> ArrayMesh:
 	var hut:=town.huts[i]
-	if hut.kind==Town.SHELTER: return builder.build(hut,town.eco.map,i,town.culture)
+	if hut.kind==Town.SHELTER: return builder.build(hut,town.eco.map,i,town.culture,town.tech.era())
 	return village.structure(hut,i,town)
 
 # Update the retained meshes before crossing the zoom threshold. On a camera
@@ -195,7 +214,7 @@ func _prepare_crop(i:int,f:Town.Field) -> int:
 
 func _workshops():
 	var m:=town.mill
-	var state:=m.sites.size()+4*m.completed+16*int(far)
+	var state:=m.sites.size()+8*m.completed+64*int(far)
 	if state==mill_state: return
 	mill_state=state
 	for i in m.sites.size():
@@ -289,6 +308,28 @@ func _clear_brush(c:Vector2i):
 	paths.set_pixelv(at,Color(paths.get_pixelv(at).r,1.,paths.get_pixelv(at).b))
 	painted=true
 
+# Stone follows real walkable entrances. The path texture is shared by
+# every village. The blue channel already contains the intercity roads.
+func _paving():
+	var era:=town.tech.era()
+	if era<2: return
+	var state:=Vector3i(era,town.completed,town.mill.completed)
+	if state==paving_state: return
+	paving_state=state
+	var doors:Array[Vector2i]=[]
+	for h in town.huts:
+		if h.stage==4 and (era==3 or h.kind not in [Town.SHELTER,Town.HOUSE]): doors.append(h.door)
+	for i in town.mill.completed: doors.append(town.mill.door(i))
+	for door in doors:
+		for step in town.nav.expedition(town.site.store,door):
+			var c:=Vector2i(step)
+			if c.distance_squared_to(town.site.store)>1600: continue
+			var at:=c+Vector2i.ONE*town.eco.map.extent
+			var pixel:=paths.get_pixelv(at)
+			pixel.b=maxf(pixel.b,.78 if era==2 else 1.)
+			paths.set_pixelv(at,pixel)
+	painted=true
+
 func _defenses():
 	var w:=town.works
 	for i in w.gates.size():
@@ -338,8 +379,10 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 		var population:=Vector2i(town.people.size(),0)
 		for t in settlements: population.y+=t.living.size()
 		if population!=last_population:
+			if population.y>=384: crowd.enabled=true
 			_population()
 			last_population=population
+		if crowd.enabled: crowd.begin(town.tick)
 	if not far:
 		if town.port.built>0:
 			if not vessel:
@@ -347,6 +390,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 				add_child(vessel)
 				vessel.build(town,material)
 			vessel.update(town,blend,settlements)
+		var era:=town.tech.era()
 		var standing:={}
 		# Orthographic bounds include sprite height, standing offsets and cast shadows.
 		var sides:=Vector2.ZERO
@@ -355,43 +399,46 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 			view=screen_camera.global_transform.affine_inverse()
 			sides=Vector2(get_viewport().get_visible_rect().size.aspect(),1.)*(screen_camera.size*.5)+Vector2(6.,6.)
 		for p in town.living:
-			var figure:=figures[p.id]
+			var figure:MeshInstance3D=figures.get(p.id)
+			if not figure and (p.service.unit or p.service.alert or p.service.joined>=0 or town.tick-p.service.hit<6 or p.task in [Town.SAIL,Town.MEET,Town.MARCH,Town.WITHDRAW,Town.TRAIN]):
+				figure=_figure(p)
 			if battle.formation.active and battle.formation.supports(p):
-				if figure.visible: figure.visible=false
+				if figure and figure.visible: figure.visible=false
 				continue
-			var reenter:=not figure.visible and not p.sheltered
+			var reenter:=figure and not figure.visible and not p.sheltered
 			var position3:=p.previous.lerp(p.current,blend)
 			if screen_camera and p.service.joined<0 and p.task!=Town.SAIL:
 				var pt:Vector3=view*position3
 				if absf(pt.x)>sides.x or absf(pt.y)>sides.y:
-					if figure.visible: figure.visible=false
+					if figure and figure.visible: figure.visible=false
 					continue
-			figure.visible=not p.sheltered
-			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else position3
+
 			if not p.sheltered and p.task!=Town.SAIL and not p.walking() and p.service.joined<0 and p.task not in [Town.MARCH,Town.WITHDRAW]:
-				if p.task==Town.BAKE: figure.position+=Vector3(-.57,0.,.63)
-				elif p.task==Town.GRIND: figure.position+=Vector3(0.,0.,.22)
+				if p.task==Town.BAKE: position3+=Vector3(-.57,0.,.63)
+				elif p.task==Town.GRIND: position3+=Vector3(0.,0.,.22)
 				var seat:int=standing.get(p.cell,0)
 				standing[p.cell]=seat+1
 				if seat>0:
 					var angle:=seat*2.39996
 					var radius:=minf(1.28,.45+.16*sqrt(seat))
-					figure.position+=Vector3(cos(angle),0,sin(angle))*radius
+					position3+=Vector3(cos(angle),0,sin(angle))*radius
+			var flip:=p.direction.dot(Vector2(right.x,right.z))<0.
+			if not figure:
+				if not p.sheltered: crowd.draw(self,p,position3,flip,era,height_of(p))
+				continue
+			figure.visible=not p.sheltered
+			figure.position=vessel.seat(town,p.id) if p.task==Town.SAIL and vessel else position3
 			var mat:=figure.material_override as ShaderMaterial
-			var mirror:=p.direction.dot(Vector2(right.x,right.z))<0.
-			if mat.get_shader_parameter("reverse")!=mirror: mat.set_shader_parameter("reverse",mirror)
+			if p.service.joined<0 and (reenter or town.tick-p.service.hit<=5):
+				mat.set_shader_parameter("impact",clampf(1.-(town.tick-p.service.hit)*.2,0.,1.))
+			if mat.get_shader_parameter("reverse")!=flip: mat.set_shader_parameter("reverse",flip)
 			if last_tick!=town.tick or figure.scale==Vector3.ONE or (screen_camera and reenter):
-				var height:=1.55+.05*(p.id%3)
-				if p.age<3: height=.87
-				elif p.age<18: height=.87+p.age*.036
-				elif p.age>=60: height-=.11
-				if p.task==Town.SAIL: height*=.72
-				figure.scale=Vector3.ONE*height
+				figure.scale=Vector3.ONE*height_of(p)
 				var tool:=town.trades.specialty(town,p.task)
-				var tier:=town.tech.era() if tool>=0 and town.trades.knows(p,tool) else 0
+				var tier:=era if tool>=0 and town.trades.knows(p,tool) else 0
 				var resting:=p.current.distance_squared_to(p.previous)<.000025 and p.service.joined<0 and not p.sheltered
 				mat.set_shader_parameter("breath",fposmod(p.id*2.4,TAU) if resting else -1.)
-				var sprite:=art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier)
+				var sprite:=art.sprite(p,town.tick,p.task==Town.MEET and p.id in defense,tier,era)
 				if mat.get_shader_parameter("atlas")!=sprite: mat.set_shader_parameter("atlas",sprite)
 	_workshops()
 	if sails and not far and town.damage.available(Town.Damage.MILL): sails.rotation.z=fposmod((town.tick+blend)*.063,TAU)
@@ -404,6 +451,7 @@ func sync(blend:float,right:Vector3,defense:=PackedInt32Array()):
 		if vessel: vessel.reflag(town)
 	_landmarks()
 	_defenses()
+	_paving()
 	var drawing_water:=false
 	for person in town.living:
 		if (person.task==Town.DRINK or person.task==Town.FILL) and person.cell==town.site.water and not person.walking(): drawing_water=true

@@ -8,8 +8,10 @@ const FIELD:=4
 const MILL:=6
 const OVEN:=7
 const SILO:=8
+const STABLE:=9
+const MANOR:=10
 const SIZES:=[Vector2i(2,2),Vector2i(3,3),Vector2i(3,2),Vector2i(4,3),Vector2i(4,3),Vector2i(3,3),
-	Vector2i(3,3),Vector2i(3,2),Vector2i(2,2)]
+	Vector2i(3,3),Vector2i(3,2),Vector2i(2,2),Vector2i(4,3),Vector2i(4,4)]
 var project:=-1
 var cursor:=0
 var best:=NONE
@@ -65,6 +67,10 @@ func _rating(town,origin:Vector2i) -> float:
 		if not town.fields.is_empty(): quality-=nearest*.66
 		if project==MILL: return quality+minf(16.,distance_to_center)*1.45+hi*1.6
 		quality-=maxf(0.,10.-distance_to_center)*1.5
+	elif project==STABLE:
+		return quality-absf(distance_to_center-15.)-gate.distance_to(town.fields[0].gate)*.45
+	elif project==MANOR:
+		return quality+hi*.65-gate.distance_to(town.huts[town.lodge].door)
 	elif project in [OVEN,SILO]:
 		return quality*.5-gate.distance_to(town.mill.door(0))*.82-gate.distance_to(town.huts[town.granary].door)*.62
 	else:

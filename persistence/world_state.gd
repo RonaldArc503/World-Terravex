@@ -233,6 +233,8 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 		var wildlife:=[]
 		for a in sim.animals: wildlife.append([a.kind,a.home,a.prey,a.danger])
 		data.wildlife=wildlife
+		if sim.wild.burned or sim.wild.attacks or sim.wild.hunted or sim.wild.extinguished or not sim.wild.fires.is_empty() or not sim.wild.wet.is_empty() or sim.routes.towns.any(func(v): return not v.buckets.is_empty()):
+			data.wilderness=sim.wild.capture(sim)
 		data.kills=sim.kills
 		data.arrivals=sim.arrivals
 	else:
@@ -523,6 +525,9 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 		if not net.strategy.restore_districts(net): return null
 		# Building surveys run before the first regional tick.
 		net.protect_roads()
+	if data.has("wilderness"):
+		if sim.map.version<2 or not sim.wild.restore(sim,data.wilderness): return null
+	elif sim.town and not sim.wild.Brigade.restore(sim,{}): return null
 	sim.rng.state=data.fauna_rng
 	e.rng.state=data.forest_rng
 	return sim
@@ -600,6 +605,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		var row:Array=d.people[i]
 		if row.size()!=PERSON.size()+1 or not _assign(p,PERSON,row) or not _moving_ok(p,s.nav.area): return false
 		if not _valid_id(row[-1],plants) or p.id!=i or p.hut< -1 or p.hut>=s.huts.size(): return false
+		if p.task in [Town.FETCH,Town.DOUSE] and not area.has("milling"): return false
 		if p.task<0 or p.task>=Town.ACTIONS.size() or p.cargo<0 or p.cargo>=Town.GOODS.size(): return false
 		if d.has("farming"):
 			if not d.farming.workers[i] is Array or not _assign(p,[&"plot",&"source"],d.farming.workers[i]): return false

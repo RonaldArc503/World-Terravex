@@ -156,7 +156,7 @@ static func _escape(net,t:Town,p:Town.Person,danger:Vector2i,used:Dictionary,ris
 static func _exposed(t,p) -> bool:
 	if p.service.unit or p.id in t.port.crew or p.task in [t.SAIL,t.SHIPWRIGHT]: return false
 	if p.service.alert in [Army.RESIST,Army.DOWN,Army.RALLY,Army.SURRENDER]: return false
-	return not p.booked or p.task in [t.ENGINEER,t.GRIND,t.BAKE,t.RAISE]
+	return not p.booked or p.task in [t.ENGINEER,t.GRIND,t.BAKE,t.RAISE,t.FETCH,t.DOUSE]
 
 static func _alarm(net,t:Town,p:Town.Person,risk:Danger,used:Dictionary):
 	var s:=p.service

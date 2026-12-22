@@ -53,6 +53,7 @@ var previous:=PackedVector3Array()
 var headings:=PackedFloat32Array()
 var speeds:=PackedFloat32Array()
 var animals:Array[Animal]=[]
+var wild:=preload("res://simulation/wilderness.gd").new()
 var kills:=0
 var arrivals:=0
 var habitats:Array[Array]=[]
@@ -145,6 +146,7 @@ func host(c:Vector2i) -> Settlement:
 		if t.huts.is_empty() or not t.settled(): continue
 		if nav.regions[nav.index(c)]!=nav.regions[nav.index(t.site.store)]: continue
 		var distance:=c.distance_squared_to(t.site.store)
+		if distance==0: return t
 		if distance>JOIN_RADIUS*JOIN_RADIUS:
 			var closest:=INF
 			for h in t.huts: closest=minf(closest,c.distance_squared_to(h.door))
@@ -163,11 +165,12 @@ func can_place(kind:int,c:Vector2i) -> bool:
 	return kind>=0 and kind<SPECIES.size()
 
 func place(kind:int,c:Vector2i) -> bool:
-	if not can_place(kind,c): return false
 	if kind==HUMAN:
+		if map.version<2 or not town or town.huts.is_empty() or not nav.walkable(c): return false
 		var t:=host(c)
 		var founding:=t==null
 		if founding:
+			if nav.sizes[nav.regions[nav.index(c)]]<PioneerSite.MIN_AREA: return false
 			if nav.streets.is_empty(): routes.protect_roads()
 			var site:=PioneerSite.survey(eco,c)
 			if not site: return false
@@ -185,10 +188,16 @@ func place(kind:int,c:Vector2i) -> bool:
 		# Accept the arrival even when the last bed is already reserved.
 		# Expansion uses the full census, including residents waiting for a home.
 		p.home=-1
-		if t.completed>=2 and t.family.expected(t)<=t.family.beds(t): t.family.house(t)
+		if t.completed>=2 and t.living.size()<=t.family.beds(t) and t.family.expected(t)<=t.family.beds(t):
+			t.family.house(t)
+		elif t.living.size()>=24:
+			# Everyone belongs to the town immediately. Spread first job
+			# searches over two simulated seconds, including across saves.
+			p.remaining=(t.living.size()*7+t.number*11)%20
 		t.family.record(t,p.first_name+" llegó al valle")
-		routes.realms.sync(routes.towns)
-		routes.campaign.sync(routes.realms)
+		if founding or t.number>=routes.realms.seats.size() or routes.realms.seats[t.number].leader<0:
+			routes.realms.sync(routes.towns)
+			routes.campaign.sync(routes.realms)
 		if founding:
 			routes.territory.found(routes)
 			routes.territory.active=true
@@ -197,6 +206,7 @@ func place(kind:int,c:Vector2i) -> bool:
 			routes.note(news)
 			routes.realms.record(t.family.clock,news)
 	else:
+		if not can_place(kind,c): return false
 		var a:=Animal.new()
 		a.cell=c
 		a.kind=kind
@@ -303,23 +313,28 @@ func _evade(a:Animal):
 
 # At contact, release the prey's fruit claim and every reserved part of
 # its unfinished edge. Its slot remains stable for camera and save IDs.
+func take_prey(index:int):
+	var victim:=animals[index]
+	_release(victim)
+	if victim.travel>0.:
+		nav.reserve(victim.cell,Vector2i(victim.path[victim.waypoint]),-1)
+		victim.travel=0.
+	nav.occupied[nav.index(victim.cell)]-=1
+	_stop(victim,ABSENT,rng.randi_range(470,920))
+	speeds[index]=0.
+	victim.danger=-1
+	victim.prey=-1
+	kills+=1
+
 func _pursue(index:int,hunter:Animal) -> bool:
 	var victim:=animals[hunter.prey]
 	if _edible(hunter,victim) and tick<hunter.target_expires:
 		if victim.cell.distance_squared_to(hunter.cell)<=1 and positions[index].distance_to(positions[hunter.prey])<=1.16:
-			_release(victim)
-			if victim.travel>0.:
-				nav.reserve(victim.cell,Vector2i(victim.path[victim.waypoint]),-1)
-				victim.travel=0.
-			nav.occupied[nav.index(victim.cell)]-=1
-			_stop(victim,ABSENT,rng.randi_range(470,920))
-			speeds[hunter.prey]=0.
+			take_prey(hunter.prey)
 			speeds[index]=0.
-			victim.danger=-1
 			hunter.prey=-1
 			hunter.appetite=.035
 			_stop(hunter,FEED,32)
-			kills+=1
 			return false
 		if victim.cell.distance_squared_to(hunter.cell)<36 and victim.action!=FLEE: victim.danger=index
 		if hunter.waypoint<hunter.path.size() and Vector2i(hunter.path[-1])==victim.cell: return true
@@ -464,8 +479,10 @@ func advance_slice():
 	if phase==0:
 		tick+=1
 		eco.advance(tick)
+		if map.version>1: wild.advance(self)
 		if town:
 			routes.advance()
+			if map.version>1: wild.Brigade.advance(self)
 			if tick%5==0: _watch()
 	var size:=(animals.size()+GROUPS-1-phase)/GROUPS
 	var budget:=maxi(2,ceili(size/31.))

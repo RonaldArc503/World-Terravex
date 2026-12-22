@@ -1,0 +1,60 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Llegada local
+Fundación 1 en (-27, 44) · agua (-21, 46) · interior false · ms 10.527
+OK · Territorio propio al fundar en pausa
+OK · Color propio frente al concejo 0
+OK · Un fundador en el punto elegido
+OK · Concejo independiente
+OK · Un humano por clic en la misma aldea
+OK · Sin materiales ni grano regalados
+OK · Aldeas conectadas pero independientes
+Fundación 2 en (33, -66) · agua (16, -79) · interior false · ms 13.141
+OK · Territorio propio al fundar en pausa
+OK · Color propio frente al concejo 0
+OK · Color propio frente al concejo 1
+OK · Un fundador en el punto elegido
+OK · Concejo independiente
+OK · Un humano por clic en la misma aldea
+OK · Sin materiales ni grano regalados
+OK · Otra orilla sin camino
+Fundación 3 en (-72, -66) · agua (-72, -68) · interior true · ms 11.928
+OK · Territorio propio al fundar en pausa
+OK · Color propio frente al concejo 0
+OK · Color propio frente al concejo 1
+OK · Color propio frente al concejo 2
+OK · Un fundador en el punto elegido
+OK · Concejo independiente
+OK · Un humano por clic en la misma aldea
+OK · Sin materiales ni grano regalados
+OK · Fundación · restauración en 0
+OK · Vida local 120 · restauración en 121
+OK · Fundación · 640 pasos y balance
+OK · Vida local 120 · 640 pasos y balance
+1800 · Sauceda · vecinos 8 · edificios 3 · cultivos 1 · recogido 12 · despensa 10 · avances [0, 0, 0, 0, 0]
+1800 · Olmeda · vecinos 6 · edificios 2 · cultivos 1 · recogido 1 · despensa 1 · avances [0, 0, 0, 0, 0]
+1800 · Ribera · vecinos 1 · edificios 0 · cultivos 0 · recogido 0 · despensa 11 · avances [0, 0, 0, 0, 0]
+3600 · Sauceda · vecinos 9 · edificios 5 · cultivos 3 · recogido 23 · despensa 8 · avances [65, 0, 0, 0, 0]
+3600 · Olmeda · vecinos 6 · edificios 3 · cultivos 1 · recogido 7 · despensa 2 · avances [0, 0, 0, 0, 0]
+3600 · Ribera · vecinos 1 · edificios 2 · cultivos 1 · recogido 1 · despensa 11 · avances [0, 0, 0, 0, 0]
+5400 · Sauceda · vecinos 13 · edificios 6 · cultivos 4 · recogido 44 · despensa 2 · avances [100, 72, 0, 0, 0]
+5400 · Olmeda · vecinos 6 · edificios 4 · cultivos 2 · recogido 13 · despensa 0 · avances [0, 0, 0, 0, 0]
+5400 · Ribera · vecinos 1 · edificios 2 · cultivos 1 · recogido 7 · despensa 10 · avances [0, 0, 0, 0, 0]
+OK · Traslado posterior en expedición de 11 en paso 6575
+OK · Traslado posterior en expedición de 14 en paso 6575
+7200 · Sauceda · vecinos 14 · edificios 6 · cultivos 4 · recogido 92 · despensa 0 · avances [100, 100, 71, 0, 0]
+7200 · Olmeda · vecinos 6 · edificios 4 · cultivos 2 · recogido 25 · despensa 0 · avances [0, 0, 0, 0, 0]
+7200 · Ribera · vecinos 4 · edificios 3 · cultivos 1 · recogido 13 · despensa 7 · avances [0, 0, 0, 0, 0]
+OK · Vida local 7200 · restauración en 7201
+OK · Vida local 7200 · 640 pasos y balance
+9000 · Sauceda · vecinos 13 · edificios 7 · cultivos 4 · recogido 123 · despensa 0 · avances [100, 100, 100, 54, 0]
+9000 · Olmeda · vecinos 6 · edificios 5 · cultivos 2 · recogido 37 · despensa 0 · avances [100, 0, 0, 0, 0]
+9000 · Ribera · vecinos 4 · edificios 4 · cultivos 2 · recogido 25 · despensa 3 · avances [0, 0, 0, 0, 0]
+10800 · Sauceda · vecinos 18 · edificios 7 · cultivos 7 · recogido 172 · despensa 0 · avances [100, 100, 100, 100, 0]
+10800 · Olmeda · vecinos 6 · edificios 5 · cultivos 3 · recogido 55 · despensa 0 · avances [100, 0, 100, 0, 0]
+10800 · Ribera · vecinos 5 · edificios 5 · cultivos 3 · recogido 25 · despensa 3 · avances [96, 0, 0, 0, 0]
+OK · Viviendas y cosechas de Sauceda
+OK · Viviendas y cosechas de Olmeda
+OK · Viviendas y cosechas de Ribera
+OK · Partida final
+PIONEROS | errores 0

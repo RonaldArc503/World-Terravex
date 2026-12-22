@@ -78,15 +78,21 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 	var shed:=h.kind==Town.DEPOT
 	var lodge:=h.kind==Town.LODGE
 	var cottage:=h.kind==Town.HOUSE
+	var era:=town.tech.era()
+	var variant:=(id+town.number)%3
 	var style:=town.culture.style
 	var trim:Color=town.culture.livery.darkened(.32) if style>0 else Color("26716b")
 	trim.a=.5
 	var plaster:=Color("ead19e") if id%2==1 else Color("ddac82")
+	if cottage:
+		plaster=[Color("f6d59b"),Color("d29b71"),Color("f6e6c3")][variant]
 	var x:=1.69 if lodge else 1.19
 	var z:=.74 if shed else 1.19
 	var floor_y:=.49 if granary else .14
 	var wall_y:=1.75 if shed else 2.1
+	if cottage and era>=2 and variant==2: wall_y+=.53
 	var peak:=wall_y+(.67 if shed else 1.38)
+	if cottage: peak+=[-.22,.23,.04][variant]
 	var work:=floorf(h.progress()*16.)*.25
 	var corners:=[Vector3(-x,0,-z),Vector3(x,0,-z),Vector3(x,0,z),Vector3(-x,0,z)]
 	for i in 4:
@@ -148,7 +154,9 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 					_box(Vector3(dx,1.28,z+.2),Vector3(.056,.6,.076),WOOD[1])
 					_box(Vector3(dx,1.28,z+.2),Vector3(.54,.06,.076),WOOD[1])
 		var palette:Array=SLATE if shed else (STRAW if lodge else CLAY)
-		if cottage and id%2==0: palette=SLATE
+		if cottage:
+			if era==0 or (era==1 and variant==0): palette=STRAW
+			elif variant==2 or (era==3 and variant==0): palette=SLATE
 		if style==2: palette=[trim.darkened(.18),trim,trim.lightened(.12),trim.lightened(.2)]
 		for side:float in [-1.,1.]:
 			for layer in floori((work-3.)*4.):
@@ -181,8 +189,27 @@ func structure(h:Town.Hut,id:int,town:Town) -> ArrayMesh:
 			_box(Vector3(.86,3.97,-.63),Vector3(.59,.15,.59),TIMBER)
 			for i in 4: _box(Vector3(-.33+i*.22,1.97,z+.17),Vector3(.22,.36,.065),trim if i%2 else trim.lightened(.25))
 		if cottage:
-			_box(Vector3(-.62,2.93,-.61),Vector3(.36,1.65,.39),STONE[1])
-			_box(Vector3(-.62,3.77,-.61),Vector3(.49,.17,.5),TIMBER)
+			if era>=1:
+				var flue:=Vector3(-.68,peak-.48,-.61)
+				_box(flue,Vector3(.36,1.65,.39),STONE[1])
+				_box(flue+Vector3.UP*.85,Vector3(.49,.17,.5),TIMBER)
+				for side in [-1.,1.]:
+					_pole(Vector3(0,wall_y,z+.14),Vector3(side*.53,wall_y+.59,z+.14),.066,TIMBER)
+			if era>=2 and variant!=1:
+				var width:=1.25 if variant==0 else .67
+				_box(Vector3(0,1.91,1.49),Vector3(width*2.,.13,.67),trim)
+				for side in [-1.,1.]:
+					_box(Vector3(side*(width-.09),.94,1.71),Vector3(.1,1.92,.11),WOOD[1])
+				for i in 7:
+					_box(Vector3((i-3)*width*.282,1.8,1.79),Vector3(width*.28,.15,.095),CORD if i%2 else trim)
+			if era>=2 and variant==1:
+				_box(Vector3(.42,2.46,1.26),Vector3(.31,.46,.18),TIMBER)
+				_box(Vector3(.42,2.46,1.36),Vector3(.22,.32,.04),Color("ffcd63"))
+			if era==3:
+				for side in [-1.,1.]:
+					for j in 6:
+						_box(Vector3(side*(x+.015),.32+.23*j,z),Vector3(.21,.21,.28),STONE[j%4])
+					_box(Vector3(side*.92,.23,1.44),Vector3(.66,.32,.48),STONE[1])
 			for side in [-.86,.86]:
 				_box(Vector3(side,.87,z+.19),Vector3(.67,.19,.28),WOOD[0])
 				for i in 5:

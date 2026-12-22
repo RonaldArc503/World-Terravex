@@ -272,6 +272,9 @@ func _survey(sim:Sim,zoom:float,day:float):
 	var woods:=smoothstep(2.,38.,count)
 	var fire:=0.
 	var blaze:=0.
+	for c in sim.wild.fires:
+		blaze=maxf(blaze,1.-smoothstep(3.,24.,center.distance_to(Vector2(c))))
+		if blaze>=1.: break
 	for t in net.towns:
 		if t.culture.fire!=t.Site.NONE:
 			fire=maxf(fire,1.-smoothstep(2.,15.,center.distance_to(Vector2(t.culture.fire))))

@@ -107,6 +107,7 @@ func register(t:Town):
 	if not towns.is_empty():
 		var first:=towns[0]
 		t.people=first.people
+		t.family.names_used=first.family.names_used
 		t.claims=first.claims
 		t.steps=first.steps
 		t.dirty_steps=first.dirty_steps

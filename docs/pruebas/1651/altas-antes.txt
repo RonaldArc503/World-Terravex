@@ -1,0 +1,9 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Altas 3000 · µs 2600657
+OK · Población íntegra inmediatamente
+OK · Nombres únicos
+60 pasos · primero µs 236977 · mediana µs 43129 · p95 µs 68146 · máximo µs 236977
+OK · Dispersión a 181 celdas
+OK · Guardado masivo íntegro
+ALTAS | errores 0

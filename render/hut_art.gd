@@ -122,7 +122,7 @@ func _roof(progress:float,tiles:=Color.TRANSPARENT):
 		for z in [-1.13,0.,1.13]:
 			_pole(Vector3(0.,2.72,z-.051),Vector3(0.,2.72,z+.051),.123,CORD)
 
-func build(h:Town.Hut,world:Basin,id:int,culture:Town.Culture=null) -> ArrayMesh:
+func build(h:Town.Hut,world:Basin,id:int,culture:Town.Culture=null,era:=0) -> ArrayMesh:
 	rng.seed=world.world_seed+id
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var amount:=float(h.stage)
@@ -133,7 +133,14 @@ func build(h:Town.Hut,world:Basin,id:int,culture:Town.Culture=null) -> ArrayMesh
 	var cloth:Color=culture.livery.darkened(.25) if style>0 else (Color("cb552d") if id==0 else Color("338577"))
 	cloth.a=.5
 	if amount>2.: _walls(minf(1.,amount-2.),cloth)
-	if amount>3.: _roof(minf(1.,amount-3.),cloth.darkened(.2) if style==2 else Color.TRANSPARENT)
+	if amount>3.: _roof(minf(1.,amount-3.),cloth.darkened(.2) if style==2 or era>=2 else Color.TRANSPARENT)
+	if amount>=4. and era>=1:
+		for side in [-1.,1.]:
+			_pole(Vector3(.9*side,.05,1.04),Vector3(.9*side,1.51,1.04),.071,WOOD[1])
+		if era>=2:
+			_pole(Vector3(-.96,1.53,1.13),Vector3(.96,1.53,1.13),.085,cloth)
+		if era==3:
+			for j in 6: _rock(Vector3(-.46,1.97+.16*j,-.5),.19)
 	if amount>=4. and style>0:
 		for side in [-1.,1.]:
 			_pole(Vector3(1.22*side,1.34,1.29),Vector3(0.,2.75,1.29),.079,cloth)

@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Inicio 12151 · tecnología [100, 100, 100, 100, 72] · construcciones 3 · campos 13 · viviendas 11/11 · plazas 39/35 · almacén (12, 7)
+OK · Establo · restauración en 12511
+Paso 12804 · tecnología [100, 100, 100, 100, 100] · obras [(1, 28), (-8, -1), (-2, -3), (16, 8)] · terminadas 4 · almacén (3, 8) · plazas 39/35
+OK · Establo · 640 pasos y balance
+OK · Mansión · restauración en 13255
+Paso 13500 · tecnología [100, 100, 100, 100, 100] · obras [(1, 28), (-8, -1), (-2, -3), (16, 8), (17, 1)] · terminadas 4 · almacén (4, 0) · plazas 39/35
+Paso 13621 · tecnología [100, 100, 100, 100, 100] · obras [(1, 28), (-8, -1), (-2, -3), (16, 8), (17, 1)] · terminadas 5 · almacén (10, 3) · plazas 39/35
+OK · Establo y mansión terminados por los aldeanos
+OK · Costes y solares
+OK · Guardar y recuperar los edificios
+OK · Acceso a Establo
+OK · Acceso a Mansión
+OK · Mansión · 640 pasos y balance
+EDIFICIOS | errores 0
