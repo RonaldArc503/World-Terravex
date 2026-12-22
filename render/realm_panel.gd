@@ -441,6 +441,8 @@ func _land(g,o:Vector2):
 		disputed=0
 		for k:int in grid.edges:
 			if grid.owner(k)==id and grid.contested(k,net): disputed+=1
+		for k in grid.patrols.get(id,{}):
+			if not grid.edges.has(k): disputed+=1
 	var delta:=grid.trend[id]
 	var trend:="Estable"
 	if delta>0: trend="Expansión"

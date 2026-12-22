@@ -105,7 +105,7 @@ func map(g):
 	var s=n.strategy
 	if layers.disputed:
 		var grid=n.territory
-		var key:=Vector3i(n.towns[0].tick/90,s.serial,s.enemies.size())
+		var key:=Vector3i(n.towns[0].tick/90,s.diplomacy_revision,grid.incursion_revision)
 		if grid.n and key!=last_key:
 			last_key=key
 			boundaries.clear()
@@ -113,6 +113,8 @@ func map(g):
 				if grid.owner(k)<0 or not grid.contested(k,n): continue
 				var cell:Vector2i=grid.cell(k)
 				boundaries[k]=n.towns[0].point(cell)+Vector3.UP*.25
+			for k in grid.incursions:
+				boundaries[k]=n.towns[0].point(grid.cell(k))+Vector3.UP*.25
 		for pos in boundaries.values():
 			if g.camera.is_position_in_frustum(pos):
 				g.draw_rect(Rect2(g.camera.unproject_position(pos).round(),Vector2(4,4)),Color("ffac60cf"))

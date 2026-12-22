@@ -106,6 +106,12 @@ var benchmark_steps:=4900
 var elapsed:=0.0
 var timings:=PackedFloat64Array()
 var last_usec:=0
+const StartupTrace=preload("res://render/startup_trace.gd")
+var startup_trace:StartupTrace
+var warmup_draws:=0
+var warmup_start:=0
+var warmup_ms:=0.
+var peak_from_play_ms:=0.
 var capture:=""
 var capture_frame:=0
 var sim_us:=0
@@ -144,6 +150,7 @@ var queued:=0.
 var worker_us:=0
 
 func _pre_draw():
+	if startup_trace: startup_trace.pre_draw()
 	if queued<=0.: return
 	war_step.model=sim
 	war_step.budget=queued+accumulator
@@ -152,6 +159,12 @@ func _pre_draw():
 	war_step.job=WorkerThreadPool.add_task(war_step.advance,true,"Campaña")
 
 func _post_draw():
+	if warmup_draws>0: warmup_draws-=1
+	if startup_trace:
+		startup_trace.post_draw()
+		if startup_trace.frames.size()>=12:
+			startup_trace.save()
+			startup_trace=null
 	if war_step.job<0: return
 	WorkerThreadPool.wait_for_task_completion(war_step.job)
 	war_step.job=-1
@@ -172,6 +185,7 @@ func _ready():
 		var field:=option.get_slice("=",0).trim_prefix("--")
 		if field in Basin.Options.FIELDS and value.is_valid_int(): options[field]=int(value)
 		match option.get_slice("=",0):
+			"--trace-startup": startup_trace=StartupTrace.new()
 			"--seed": world_seed=int(value)
 			"--count","--fauna": population=maxi(int(value),2)
 			"--benchmark": benchmark=float(value)
@@ -268,7 +282,8 @@ func _ready():
 	var resumed:=false
 	if playable:
 		get_tree().auto_accept_quit=false
-		resumed=saves.start(self,save_folder,OS.get_cmdline_user_args().is_empty())
+		var args:=OS.get_cmdline_user_args()
+		resumed=saves.start(self,save_folder,args.is_empty() or args==PackedStringArray(["--trace-startup"]))
 	if benchmark>0. and benchmark_routes:
 		var example:=Session.Store._read(Session.STRATEGY if strategic_sample else Session.BATTLE if benchmark_army else Session.TERRITORY if benchmark_land else Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
 		if not example.has("snapshot"):
@@ -301,6 +316,12 @@ func _ready():
 			guide.trades_open=benchmark_steps==17700
 			guide.speed=village_speed
 		_view(0.)
+	# Draw the real camera under the loading card. The second presentation
+	# drains the initial render queue before input and simulation begin.
+	if get_tree().current_scene==self and DisplayServer.get_name()!="headless" and not get_viewport().disable_3d:
+		warmup_start=Time.get_ticks_usec()
+		loading.prepare_view()
+		warmup_draws=2
 	print("GPU ",RenderingServer.get_video_adapter_name()," | ",get_viewport().size)
 
 func _show_load_error():
@@ -867,7 +888,7 @@ func _left_click(pos:Vector2):
 		camp_view=false
 
 func _unhandled_input(e:InputEvent):
-	if benchmark>0.: return
+	if benchmark>0. or warmup_start: return
 	if saves.enabled and saves.menu.visible: return
 	if atlas.visible:
 		if e is InputEventKey and e.pressed and not e.echo:
@@ -1096,6 +1117,16 @@ func _fraction() -> float:
 	return 1. if pending_time>0. else accumulator/Walkers.SLICE
 
 func _process(delta:float):
+	if warmup_start:
+		if warmup_draws>0:
+			if startup_trace: startup_trace.begin("warmup",sim.tick)
+			_sync_visuals(0.)
+			return
+		warmup_ms=(Time.get_ticks_usec()-warmup_start)*.001
+		warmup_start=0
+		loading.finish()
+		delta=0.
+	if startup_trace: startup_trace.begin("play",sim.tick)
 	if atlas.visible:
 		soundscape.update(self,delta,true)
 		atlas.pump()
@@ -1222,6 +1253,7 @@ func _sync_visuals(delta:float):
 	if stats:
 		lines.append("%d FPS   %d animales   %d árboles   Semilla %d\nSim. %.2f ms   Cola %.0f ms   %d lotes   %.0f MiB de vídeo (motor)"%[Engine.get_frames_per_second(),sim.living(),forest.tree_count,world_seed,sim_us*.001,pending_time*1000.,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.])
 	hud.text="\n".join(lines)
+	if warmup_start: return
 	if not capture.is_empty():
 		capture_frame+=1
 		if capture_frame==35:
@@ -1244,6 +1276,7 @@ func _measure():
 	var now:=Time.get_ticks_usec()
 	if last_usec>0:
 		var ms:=(now-last_usec)*.001
+		peak_from_play_ms=maxf(peak_from_play_ms,ms)
 		elapsed+=ms*.001
 		if elapsed>2.:
 			timings.append(ms)
@@ -1273,6 +1306,7 @@ func _measure():
 			"max_ms":timings[-1],"over_16_67":slow,
 			"slice_p95_ms":tick_samples[int(tick_samples.size()*.95)] if tick_samples.size()>0 else null,
 			"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.,
+			"warmup_ms":warmup_ms,"peak_from_play_ms":peak_from_play_ms,
 			"generation_ms":build_ms,"gpu":RenderingServer.get_video_adapter_name(),
 			"viewport":str(get_viewport().get_visible_rect().size)
 		}

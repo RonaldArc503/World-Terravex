@@ -58,10 +58,10 @@ func _paint():
 				var k:=y*grid.width+x
 				var id:=grid.flag(k)
 				var ink:=colors[id] if id>=0 else Color(0,0,0,0)
-				if internal and id>=0 and not grid.control.has(k):
+				if internal and id>=0 and not grid.control.has(k) and not grid.incursions.has(k):
 					var local:=grid.owner(k)
 					if local>=0 and local<accents.size(): ink=accents[local]
-				if grid.disputed.has(k) and (x+y)%4<2: ink=ink.lerp(Color("ffcb6b"),.54)
+				if (grid.disputed.has(k) or grid.incursions.has(k)) and (x+y)%4<2: ink=ink.lerp(Color("ffcb6b"),.54)
 				image.set_pixel(x,y,ink)
 	grid.dirty.clear()
 

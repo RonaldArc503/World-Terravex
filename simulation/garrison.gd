@@ -5,7 +5,8 @@ extends RefCounted
 enum {CIVIL, SWORD, ARCHER, PIKE, SQUIRE, KNIGHT, GUARD, COMMANDER, GENERAL}
 const UNITS:=["Civil","Espadachín","Arquero","Lancero","Escudero","Caballero","Guardia","Comandante","General"]
 const RANKS:=["Recluta","Soldado","Veterano","Oficial","General"]
-const DUTIES:=["Ronda de frontera","Custodia al líder","Vigila el camino","Protege el puente","Guardia del portón","Vigila el granero","Entrenamiento","Repara el equipo","Descansa en el patio","Ahuyenta lobos"]
+const DUTIES:=["Ronda de frontera","Custodia al líder","Vigila el camino","Protege el puente","Guardia del portón","Vigila el granero","Entrenamiento","Repara el equipo","Descansa en el patio","Ahuyenta lobos","Recupera la frontera"]
+const RECLAIM:=10
 enum {CALM, FLEE, COVER, RESIST, EXILE, RETURN, ENGAGE, RALLY, DOWN, SURRENDER, WATCH, HIDDEN}
 const ALERT:=["","Huye del combate","A resguardo","Defensa civil","Evacúa a un aliado","Regresa a casa","En combate","Se repliega","Ha caído","Se ha rendido","Vigila la aldea","Se oculta fuera"]
 const TOOLS:=["","Hoz","Martillo","Hacha","Pico","Azadón","Pala","Palo","Piedra"]
@@ -181,6 +182,24 @@ func _border(t,net,p) -> Vector2i:
 		if t.wards._reachable(t,c): best=c
 	return best
 
+# Use ordinary walking and reservations. Patrols reclaim land only on
+# arrival, and leave the district battle system in charge of sieges.
+func _patrol(t,net,p) -> bool:
+	var land=net.territory
+	if not land.patrols.has(t.number): return false
+	var cells:Array=land.patrols[t.number].keys()
+	var start:int=(p.id+p.service.rounds)%cells.size()
+	for j in mini(4,cells.size()):
+		var k:int=cells[(start+j)%cells.size()]
+		if land.control.has(k) or land.disputed.has(k): continue
+		var goal:Vector2i=land.cell(k)
+		if not t.wards._reachable(t,goal): goal=t.wards._neighbour(t,goal,p.id)
+		if goal==t.Site.NONE or t.wards._busy(t,goal)>=2 or not t._plan(p,t.ROAM,goal,5): continue
+		p.service.post=RECLAIM
+		p.service.sector=zone(net,t.number,p.cell)
+		return true
+	return false
+
 func assign(t,p):
 	var net=network.get_ref()
 	var s:Service=p.service
@@ -188,6 +207,7 @@ func assign(t,p):
 	s.rounds+=1
 	if s.condition<=78: s.post=7
 	elif p.energy<.28: s.post=8
+	elif s.rounds%2 and _patrol(t,net,p): return
 	var goal:Vector2i=t.site.store
 	var yard:Vector2i=t.wards.yard
 	var watch:=18
@@ -230,6 +250,9 @@ func complete(t,p):
 		s.xp=mini(21,s.xp+1) if s.xp<21 else s.xp
 		specialize(p)
 	elif p.task==t.ROAM:
+		if s.post in [0,RECLAIM] and network:
+			var net=network.get_ref()
+			if net: net.territory.recover(net,t.number,p.cell)
 		if s.post==7:
 			s.condition=100
 			repairs+=1

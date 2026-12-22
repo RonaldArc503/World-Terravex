@@ -111,8 +111,14 @@ func hostile(r:Politics,a:int,b:int) -> bool:
 
 func recruits(t:Town,limit:int) -> Array[int]:
 	var ids:Array[int]=[]
+	var patrol:=false
 	for p in t.living:
 		if not p.service.unit or p.service.alert or p.due>0 or p.service.health<55: continue
+		# Keep one guard on the way to the disputed ground, even when
+		# a general muster recalls the rest of the local garrison.
+		if not patrol and p.task==Town.ROAM and p.service.post==Town.Army.RECLAIM:
+			patrol=true
+			continue
 		if p.booked and p.task!=Town.TRAIN: continue
 		if p.partner>=0 and t.people[p.partner].due>0: continue
 		ids.append(p.id)

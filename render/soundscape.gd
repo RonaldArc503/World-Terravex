@@ -21,8 +21,8 @@ const EFFECTS:=6
 var bank:Dictionary={}
 var layers:Array[AudioStreamPlayer]=[]
 var voices:Array[AudioStreamPlayer2D]=[]
-var music:=AudioStreamPlayer.new()
-var click:=AudioStreamPlayer.new()
+var music:AudioStreamPlayer
+var click:AudioStreamPlayer
 var levels:=DEFAULTS.duplicate()
 var muted:=false
 var available:=false
@@ -85,9 +85,11 @@ func setup(disabled:bool):
 		fx.max_distance=100000.
 		add_child(fx)
 		voices.append(fx)
+	music=AudioStreamPlayer.new()
 	music.stream=bank.guerra
 	music.bus=bus_names[5]
 	add_child(music)
+	click=AudioStreamPlayer.new()
 	click.stream=bank.tabla1
 	click.bus=bus_names[6]
 	click.volume_db=-22.

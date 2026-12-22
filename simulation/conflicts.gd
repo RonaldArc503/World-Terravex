@@ -183,6 +183,7 @@ func peace(net,a:int,b:int,reason:="Acuerdo bilateral"):
 		if r.seats[i].capital==i:
 			net.campaign.truce[i]=_now(net)+3*YEAR
 			_event(net,w,Realms.place_name(i)+" afianza su independencia")
+	net.territory.ceasefire(k)
 	w.pairs.erase(k)
 	w.attacks.erase(k)
 	enemies.erase(k)

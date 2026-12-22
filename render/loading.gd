@@ -31,6 +31,11 @@ func stage(text:String,progress:float):
 	RenderingServer.canvas_item_add_rect(canvas,Rect2(pos+Vector2(-120,35),Vector2(roundf(240.*progress),4)),gold)
 	RenderingServer.force_draw()
 
+func prepare_view():
+	# Present the card before submitting the first full 3D frame.
+	stage("Preparando la primera vista…",.98)
+	get_viewport().disable_3d=false
+
 func finish():
 	if not visible: return
 	hide()

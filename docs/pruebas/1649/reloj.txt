@@ -1,0 +1,8 @@
+×1 · real 2.516435 s · sim 2.5 s · pasos 25 fotogramas 151 · cola 0.0
+×5 · real 2.51259 s · sim 12.68 s · pasos 127 fotogramas 151 · cola 0.0
+×1 · real 2.501635 s · sim 2.48 s · pasos 25 fotogramas 150 · cola 0.0
+×0 · real 2.510759 s · sim 0.0 s · pasos 0 fotogramas 151 · cola 0.0
+×5 · real 2.5151 s · sim 12.64 s · pasos 126 fotogramas 151 · cola 0.0
+×1 · real 2.511813 s · sim 2.52 s · pasos 26 fotogramas 151 · cola 0.0
+Relación ×5/×1 5.05620525562104
+RELOJ | errores 0

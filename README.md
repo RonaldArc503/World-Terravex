@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4.9 · Arranque y defensa de fronteras
+
+El valle prepara la primera vista durante la carga. El reloj y el autoguardado esperan a que la partida esté lista.
+
+Cuando un reino invade terreno que otro mantiene, se declara la guerra. Abre **Reinos → Mostrar regiones disputadas** para localizar la incursión y **Reinos → Guerras** para ver el motivo. La guardia marcha hasta la zona para recuperarla. Una tregua o una alianza protege la frontera.
+
+[Mediciones de arranque y pruebas de defensa territorial](docs/INICIO-16.4.9.md)
+
 ## Fase 16.4.8 · Tala y labores del campo
 
 Acércate a un leñador para oír las ramas cuando cae el árbol. En los cultivos, dos golpes de azada se alternan al arar y la siega suena cuando se recoge el trigo. Regula estos efectos en **Vista → Sonido → Oficios**.

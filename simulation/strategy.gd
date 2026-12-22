@@ -484,6 +484,25 @@ func _tick(net,f:Dictionary):
 		return
 	_battle(net,f)
 
+# Establish the hostile pair immediately, even without a road to the
+# aggressor. Local guards can reach their own frontier independently.
+func encroach(net,attacker:int,defender:int,cell:Vector2i) -> bool:
+	if net.mode==net.WAR or net.towns[attacker].living.is_empty(): return false
+	var a:int=net.realms.seats[attacker].capital
+	var b:int=net.realms.seats[defender].capital
+	var key:Vector2i=net.realms.pair(a,b)
+	if not enemies.has(key):
+		for i in [attacker,defender,a,b]:
+			if _now(net)<net.campaign.truce[i]: return false
+		var reason:="Incursión en %s %s"%[Realms.place_name(defender),cell]
+		if not declare(net,a,b,reason): return false
+	if not net.territory.patrols.has(defender):
+		var home:Town=net.towns[defender]
+		home.guard.roster(home,net,true)
+		if not counters.has(defender) and net.road(defender,attacker)>=0:
+			counters[defender]=[attacker,home.tick+45,home.tick+YEAR]
+	return true
+
 # One assessment per settlement, shared by all diplomatic and military decisions.
 func _assess(net) -> Array:
 	var info:=[]
