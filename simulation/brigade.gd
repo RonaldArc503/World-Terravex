@@ -30,6 +30,18 @@ static func _source(t:Town,p:Town.Person,c:Vector2i) -> Vector2i:
 		best=v
 	return best
 
+static func _hot(sim:Sim,v:Vector2i) -> bool:
+	for y in range(v.y-1,v.y+2):
+		for x in range(v.x-1,v.x+2):
+			if sim.wild.fires.has(Vector2i(x,y)): return true
+	for town in sim.routes.towns:
+		for key:Vector2i in town.damage.sites:
+			if town.damage.sites[key].fire<=0: continue
+			if key.x==Town.Damage.HOUSE:
+				if sim.wild.risk.footprint(town,key.y).grow(1).has_point(v): return true
+			elif v.distance_squared_to(center(town,key))<=2: return true
+	return false
+
 static func _stand(sim:Sim,t:Town,p:Town.Person,c:Vector2i) -> Vector2i:
 	var best:=NONE
 	var score:=INF
@@ -39,7 +51,7 @@ static func _stand(sim:Sim,t:Town,p:Town.Person,c:Vector2i) -> Vector2i:
 			var d:=c.distance_squared_to(v)
 			if d<4 or d>13 or not t.wards._reachable(t,v) or t.nav.barred.has(v): continue
 			if t.nav.bank[t.nav.index(v)]!=t.nav.bank[t.nav.index(c)]: continue
-			if sim.wild.fires.has(Vector2i(Vector2(v+c)*.5)): continue
+			if _hot(sim,v) or sim.wild.fires.has(Vector2i(Vector2(v+c)*.5)): continue
 			var cost:=p.cell.distance_to(v)+.23*d+t.wards._busy(t,v)*1.6
 			if cost>=score: continue
 			best=v
@@ -50,7 +62,7 @@ static func _send(sim:Sim,t:Town,c:Vector2i) -> bool:
 	var best:=INF
 	var worker:Town.Person
 	for p in t.living:
-		if p.age<18 or p.service.unit or p.service.alert or p.booked or p.due or p.sheltered: continue
+		if sim.wild.risk.burns.has(p.id) or p.age<18 or p.service.unit or p.service.alert or p.booked or p.due or p.sheltered: continue
 		if p.travel!=0. or p.cargo!=Town.EMPTY or p.peer>=0 or p.energy<.27 or p.appetite>.75 or p.thirst>.8: continue
 		if p.task not in [Town.IDLE,Town.ROAM,Town.PICK,Town.CHOP,Town.MINE,Town.BUILD,Town.PLOW,Town.REAP]: continue
 		var score:=p.cell.distance_squared_to(c)
@@ -102,6 +114,7 @@ static func cool(t:Town,c:Vector2i,radius:int) -> int:
 	for k in t.damage.sites:
 		if t.damage.sites[k].fire>0 and center(t,k).distance_squared_to(c)<=radius*radius:
 			t.damage.sites[k].fire=0
+			t.damage.sites[k].damp_until=t.tick+180
 			t.damage.revision+=1
 			count+=1
 	return count

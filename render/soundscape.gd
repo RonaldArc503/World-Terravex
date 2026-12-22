@@ -272,9 +272,16 @@ func _survey(sim:Sim,zoom:float,day:float):
 	var woods:=smoothstep(2.,38.,count)
 	var fire:=0.
 	var blaze:=0.
+	var mass:=0.
+	# One shared loop for a large nearby fire, independent of the total
+	# number of fires on the map. Small sources use the campfire crackle.
 	for c in sim.wild.fires:
-		blaze=maxf(blaze,1.-smoothstep(3.,24.,center.distance_to(Vector2(c))))
-		if blaze>=1.: break
+		var d2:=center.distance_squared_to(Vector2(c))
+		if d2>=576.: continue
+		var proximity:=1.-smoothstep(3.,24.,sqrt(d2))
+		mass+=proximity
+		blaze=maxf(blaze,proximity)
+		if mass>=9. and blaze>=1.: break
 	for t in net.towns:
 		if t.culture.fire!=t.Site.NONE:
 			fire=maxf(fire,1.-smoothstep(2.,15.,center.distance_to(Vector2(t.culture.fire))))
@@ -282,7 +289,10 @@ func _survey(sim:Sim,zoom:float,day:float):
 			var burn:int=t.damage.sites[k].fire
 			if burn<=0: continue
 			var at:Vector3=t.damage.point(t,k)
-			blaze=maxf(blaze,(1.-smoothstep(3.,24.,center.distance_to(Vector2(at.x,at.z))))*minf(1.,burn/40.))
+			var proximity:float=(1.-smoothstep(3.,24.,center.distance_to(Vector2(at.x,at.z))))*minf(1.,burn/40.)
+			mass+=proximity*3.
+			blaze=maxf(blaze,proximity)
+	var intense:=smoothstep(3.,9.,mass)
 	var foreground:=maxf(blaze,fire)*detail
 	var river:=water*local*(1.-.88*falls)*(1.-.7*foreground)
 	var chirps:=(1.-night)*smoothstep(.08,.65,woods)
@@ -292,8 +302,8 @@ func _survey(sim:Sim,zoom:float,day:float):
 	_desire("corriente",.36*river*(1.-chirps))
 	_desire("amanecer",(.14+.31*woods)*(1.-night)*(1.-water*chirps*.9)*local*(1.-.55*falls))
 	_desire("noche",(.24+.14*woods)*night*local*(1.-.42*foreground))
-	_desire("fogata",.80*fire*detail*(1.-blaze*.65))
-	_desire("incendio",.65*blaze*detail)
+	_desire("fogata",maxf(.80*fire,.52*blaze)*detail*(1.-intense*.84))
+	_desire("incendio",.72*blaze*intense*detail)
 	for f in net.strategy.fronts:
 		if f.battle_at<0: continue
 		var pos:Vector2i=net.towns[f.dest].site.store

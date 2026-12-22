@@ -3,6 +3,7 @@ extends RefCounted
 const Sim=preload("res://simulation/walkers.gd")
 const Town=preload("res://simulation/settlement.gd")
 const Brigade=preload("res://simulation/brigade.gd")
+var risk:=preload("res://simulation/fire_risk.gd").new()
 const LIFE:=260
 const REACH:=3
 var fires:Dictionary[Vector2i,int]={}
@@ -73,6 +74,7 @@ func advance(sim:Sim):
 					burned+=1
 			elif age==52+posmod(hash(c),14) or age==132:
 				_embers(sim,c,age)
+	risk.advance(sim)
 	if sim.town and not sim.animals.is_empty() and sim.tick%10==0: encounter(sim)
 
 func encounter(sim:Sim):
@@ -81,7 +83,7 @@ func encounter(sim:Sim):
 	var bins:Dictionary[Vector2i,Dictionary]={}
 	for t in sim.routes.towns:
 		for p in t.living:
-			if p.age<18 or p.booked or p.sheltered or p.service.alert or p.due or p.service.joined>=0: continue
+			if risk.burns.has(p.id) or p.age<18 or p.booked or p.sheltered or p.service.alert or p.due or p.service.joined>=0: continue
 			if p.task in [Town.SAIL,Town.MARCH,Town.WITHDRAW,Town.MEET,Town.TRAIN]: continue
 			if sim.tick-p.service.hit<32: continue
 			var bin:=p.cell/7
@@ -90,7 +92,7 @@ func encounter(sim:Sim):
 			if not prior or posmod(p.id+sim.tick/10,31)<posmod(prior.id+sim.tick/10,31): bins[bin][p.cell]=p
 	for i in sim.animals.size():
 		var a:=sim.animals[i]
-		if a.action in [sim.ABSENT,sim.FEED,sim.HUNT,sim.FLEE] or a.kind==sim.FOX: continue
+		if risk.burns.has(-1-i) or a.action in [sim.ABSENT,sim.FEED,sim.HUNT,sim.FLEE] or a.kind==sim.FOX: continue
 		var wolf:=a.kind==sim.WOLF
 		var boar:=a.kind==sim.BOAR
 		var danger:=wolf and a.appetite>=.5
@@ -174,7 +176,7 @@ func capture(sim:Sim) -> Dictionary:
 	for c in damp.keys():
 		if not sim.eco.trees.has(c): damp.erase(c)
 	return {"fires":live,"wet":damp,"burned":burned,"attacks":attacks,"hunted":hunted,
-		"extinguished":extinguished,"buckets":Brigade.capture(sim)}
+		"extinguished":extinguished,"buckets":Brigade.capture(sim),"risk":risk.capture()}
 
 func restore(sim:Sim,data) -> bool:
 	if not data is Dictionary or not data.get("fires") is Dictionary: return false
@@ -197,4 +199,4 @@ func restore(sim:Sim,data) -> bool:
 	attacks=data.attacks
 	hunted=data.hunted
 	extinguished=data.extinguished
-	return Brigade.restore(sim,data.get("buckets"))
+	return Brigade.restore(sim,data.get("buckets")) and risk.restore(sim,data.get("risk"))

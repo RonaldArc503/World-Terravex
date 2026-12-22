@@ -1,5 +1,15 @@
 extends "res://tests/houses_scene.gd"
 
+const Toss=preload("res://render/bucket_arc.gd")
+
+func _visible_water() -> bool:
+	var img:=root.get_texture().get_image()
+	var mid:=img.get_size()/2
+	for y in range(mid.y-48,mid.y+72):
+		for x in range(mid.x-84,mid.x+84):
+			if img.get_pixel(x,y).is_equal_approx(Toss.WATER): return true
+	return false
+
 func _run():
 	folder="res://build/lab/1651/agua/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
@@ -58,7 +68,7 @@ func _run():
 			game.visual_time+=sim.SLICE
 		frame+=1
 		if hit>0 and frame>hit+26: break
-	print("Chorro ",stream," · impacto ",hit," · fotogramas ",frame)
+	print("Lanzamiento ",stream," · impacto ",hit," · fotogramas ",frame)
 	check(stream>0 and hit>stream,"Intervención completa")
 	# Repeat through the regular playback clock with the same save at ×5.
 	var fast:=States.restore(record[1])
@@ -83,9 +93,10 @@ func _run():
 		await RenderingServer.frame_post_draw
 		var actor:=fast.town.people[p.id]
 		if actor.task!=Town.DOUSE or actor.walking(): continue
-		if actor.remaining<=16 and actor.remaining>8 and fast.wild.fires.has(c): visible+=1
-		elif actor.remaining<=8 and not fast.wild.fires.has(c): splash+=1
+		var age:=float(Toss.Brigade.THROW-actor.remaining)
+		if age>=Toss.RELEASE and age<Toss.HIT and fast.wild.fires.has(c) and _visible_water(): visible+=1
+		elif age>=Toss.HIT and age<Toss.HIT+Toss.SPLASH and not fast.wild.fires.has(c) and _visible_water(): splash+=1
 	print("×5 con pasos de cámara de 1/60 s · cuadros con agua ",visible," · salpicadura ",splash)
-	check(visible>=6 and splash>=6,"Gesto a máxima velocidad")
+	check(visible>=5 and splash>=3,"Gesto a máxima velocidad")
 	print("AGUA | errores ",errors)
 	quit(int(errors>0))

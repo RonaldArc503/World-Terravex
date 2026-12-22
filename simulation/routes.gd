@@ -254,6 +254,26 @@ func _plan(kind:int,a:int,b:int,group:Array[int]):
 	if kind==FOUND: charter.begin(a)
 	if kind==MOVE: towns[b].arrivals_due=party.size()
 
+# Close the two sides of a trade together if the carrier dies on the road.
+func interrupt_journey():
+	var a:=towns[origin]
+	if mode==TRADE and leg!=GATHER:
+		var b:=towns[dest]
+		if leg==OUT:
+			_add(b,take.x,take.y)
+			b.imports[give.x]=0
+		a.imports[take.x]=0
+	if mode==FOUND and leg==OUT:
+		# Keep the surveyed, connected site as an empty settlement.
+		towns[dest].founded=a.tick
+	for id in party:
+		var p:=a.people[id]
+		if p.task in [Town.EXPORT,Town.RETURNING,Town.MIGRATE] and p.cargo!=Town.EMPTY:
+			_add(a,p.cargo,p.load_count)
+			p.cargo=Town.EMPTY
+			p.load_count=0
+	_finish()
+
 func _finish():
 	if mode==MOVE: realms.court.finish_marriage(self,false)
 	var t:=towns[origin]
@@ -774,6 +794,8 @@ func advance():
 	if mode!=WAR: realms.court.advance(self)
 	campaign.yearly(self)
 	if mode!=WAR: strategy.advance(self)
+	else:
+		for village in towns: village.damage.advance(village,village.number==dest)
 	while _flags.size()<realms.seats.size(): _flags.append(-1)
 	for village in towns:
 		if village.number>=realms.seats.size(): continue

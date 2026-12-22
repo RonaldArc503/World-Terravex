@@ -37,7 +37,7 @@ func _record(seconds:float,label:String):
 	check(n>0 and top>.003 and top<1.,"Salida de audio "+label)
 
 func _run():
-	folder="res://docs/pruebas/sonido/"
+	folder="res://build/lab/1652/sonido/" if "--prueba-incendio" in OS.get_cmdline_user_args() else "res://docs/pruebas/sonido/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	game=Scene.new()
 	game.options.size=144
@@ -136,9 +136,26 @@ func _run():
 	var key:=Vector2i(t.Damage.HOUSE,0)
 	t.damage.sites[key]={"hp":67,"fire":85,"since":t.tick,"repair":false,"rebuilding":false}
 	_place(t.huts[0].base,10.,false)
-	check(mix.wanted.has("incendio"),"Incendio separado del hogar")
+	check(not mix.wanted.has("incendio") and mix.wanted.has("fogata"),"Crepitar de un foco aislado")
 	t.damage.sites.erase(key)
-	_place(t.huts[0].base,10.,false)
+	var grove:=Vector2i.ZERO
+	for c in sample.eco.trees:
+		if sample.eco.tiles[sample.eco.tile(c)].size()>=16:
+			grove=c
+			break
+	for c in sample.eco.trees:
+		if c.distance_squared_to(grove)<100:
+			sample.wild.light(sample,c)
+			if sample.wild.fires.size()>=14: break
+	print("Árboles del incendio ",sample.wild.fires.size())
+	_place(t.point(grove),10.,false)
+	check(mix.wanted.get("incendio",0.)>.35,"Fuego intenso con varios focos próximos")
+	await _record(1.5,"Incendio grande")
+	check(mix.layers.any(func(layer): return layer.playing and layer.stream==mix.bank.incendio),"Bucle intenso en reproducción")
+	_place(t.point(grove)+Vector3.RIGHT*55.,10.,false)
+	check(not mix.wanted.has("incendio"),"Incendio lejano inaudible")
+	sample.wild.fires.clear()
+	_place(t.point(grove),10.,false)
 	check(not mix.wanted.has("incendio"),"Fin del incendio")
 	AudioServer.remove_bus_effect(mix.bus(0),1)
 	mix.apply_levels()

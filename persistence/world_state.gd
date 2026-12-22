@@ -223,6 +223,10 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 					for local in r.towns: area.walls.villages.append(_row(local.works,local.works.FIELDS))
 					break
 			if r.strategy.serial>0: area.strategy=r.strategy.capture(r)
+			elif r.towns.any(func(t): return not t.damage.sites.is_empty() or t.damage.repaired>0):
+				# Fire can damage homes before the first war or during a legacy campaign.
+				area.incidents=[]
+				for t in r.towns: area.incidents.append([t.damage.sites.duplicate(true),t.damage.spent,t.damage.repaired])
 			if r.campaign.active:
 				area.army={"version":1,"people":[],"towns":[],"shots":r.campaign.shots.duplicate(true)}
 				for p in sim.town.people: area.army.people.append(_service_row(p.service))
@@ -233,7 +237,7 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 		var wildlife:=[]
 		for a in sim.animals: wildlife.append([a.kind,a.home,a.prey,a.danger])
 		data.wildlife=wildlife
-		if sim.wild.burned or sim.wild.attacks or sim.wild.hunted or sim.wild.extinguished or not sim.wild.fires.is_empty() or not sim.wild.wet.is_empty() or sim.routes.towns.any(func(v): return not v.buckets.is_empty()):
+		if sim.wild.risk.active() or sim.wild.burned or sim.wild.attacks or sim.wild.hunted or sim.wild.extinguished or not sim.wild.fires.is_empty() or not sim.wild.wet.is_empty() or sim.routes.towns.any(func(v): return not v.buckets.is_empty()):
 			data.wilderness=sim.wild.capture(sim)
 		data.kills=sim.kills
 		data.arrivals=sim.arrivals
@@ -653,6 +657,10 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		else: r.realms.sync(r.towns)
 		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
 	if area.has("strategy") and (not area.has("army") or not r.strategy.restore(r,area.strategy)): return false
+	if area.has("incidents"):
+		if area.has("strategy") or not area.incidents is Array or area.incidents.size()!=r.towns.size(): return false
+		for t in r.towns:
+			if not t.damage.restore(area.incidents[t.number]): return false
 	if area.has("army"):
 		if not _service(area.army,r): return false
 	elif area.has("campaign"):

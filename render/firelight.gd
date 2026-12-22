@@ -9,8 +9,11 @@ var lamps:Dictionary[Vector2i,MeshInstance3D]={}
 var stages:Dictionary[int,Vector3i]={}
 var blaze:MultiMeshInstance3D
 var torches:MultiMeshInstance3D
+var burning:MultiMeshInstance3D
+var rooftops:MultiMeshInstance3D
 var torch_mesh:ArrayMesh
 var revision:=-1
+var damage_revision:=-1
 var look:=Vector3.INF
 var last_tick:=-1
 var night:=false
@@ -34,6 +37,8 @@ func _batch(size:Vector2,shader:Shader) -> MultiMeshInstance3D:
 
 func _ready():
 	blaze=_batch(Vector2(2.45,3.95),preload("res://render/forest_fire.gdshader"))
+	rooftops=_batch(Vector2(2.45,3.95),preload("res://render/forest_fire.gdshader"))
+	burning=_batch(Vector2(2.45,3.95),preload("res://render/forest_fire.gdshader"))
 	torches=_batch(Vector2(.82,1.28),Flame)
 	var art:=Craft.new()
 	art.st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -88,6 +93,36 @@ func _woodland(sim:Sim):
 		mm.set_instance_transform(i,Transform3D(Basis.IDENTITY,spots[i]))
 		mm.set_instance_custom_data(i,Color(sizes[i],0.,0.))
 
+# Reuse a single instanced mesh for the small flames on fleeing figures.
+func victims(game,blend:float,fraction:float):
+	var sim:Sim=game.sim
+	var mm:=burning.multimesh
+	var burns:=sim.wild.risk.burns
+	burning.visible=not burns.is_empty() and game.zoom<45.
+	if not burning.visible: return
+	if mm.instance_count<burns.size(): mm.instance_count=burns.size()*2
+	var shown:=0
+	for id in burns:
+		var pos:Vector3
+		var scale:=.34
+		if id<0:
+			var i:=-1-id
+			if sim.animals[i].action==Sim.ABSENT: continue
+			pos=sim.interpolated(i,fraction)
+			scale=clampf(Sim.SIZE[sim.animals[i].kind]*.27,.16,.37)
+		else:
+			var p:=sim.town.people[id]
+			if not p.alive or p.sheltered: continue
+			if game.camp.crowd.centers.has(id):
+				pos=game.camp.crowd.centers[id]-Vector3.UP*game.camp.height_of(p)*.52
+			elif p.service.joined>=0: pos=p.service.previous.lerp(p.service.position,blend)
+			else: pos=p.previous.lerp(p.current,blend)
+		if not game.camera.is_position_in_frustum(pos): continue
+		mm.set_instance_transform(shown,Transform3D(Basis.IDENTITY,pos+Vector3.UP*.16))
+		mm.set_instance_custom_data(shown,Color(scale,0.,0.))
+		shown+=1
+	mm.visible_instance_count=shown
+
 func sync(game):
 	var sim:Sim=game.sim
 	var dark:float=1.-smoothstep(.035,.47,.5+.5*cos(game.hour))
@@ -97,6 +132,7 @@ func sync(game):
 		revision=sim.wild.revision
 		_woodland(sim)
 	var near:bool=game.zoom<=68.
+	rooftops.visible=near
 	torches.visible=near and dark>.04
 	for lamp in lamps.values():
 		if lamp.visible!=near: lamp.visible=near
@@ -104,7 +140,10 @@ func sync(game):
 		for light in lights: light.visible=false
 		look=Vector3.INF
 		return
-	if changed or last_tick!=sim.tick or night!=torches.visible or focus.distance_squared_to(look)>.36:
+	var damage:=0
+	for t in sim.routes.towns: damage+=t.damage.revision
+	if damage_revision!=damage or changed or last_tick!=sim.tick or night!=torches.visible or focus.distance_squared_to(look)>.36:
+		damage_revision=damage
 		_streets(sim)
 		last_tick=sim.tick
 		night=torches.visible
@@ -115,6 +154,21 @@ func sync(game):
 				if lamp.position.distance_squared_to(focus)<900.: candidates.append(lamp.position+Vector3.UP*1.86)
 			for t in sim.routes.towns:
 				if t.culture.fire!=t.Site.NONE: candidates.append(t.point(t.culture.fire)+Vector3.UP*1.15)
+		var plumes:Array[Vector3]=[]
+		for t in sim.routes.towns:
+			for k in t.damage.sites:
+				if t.damage.sites[k].fire>0:
+					var pt:=t.damage.point(t,k)+Vector3.UP*2.4
+					if pt.distance_squared_to(focus)<900.: candidates.append(pt)
+					if k.x==t.Damage.HOUSE:
+						plumes.append(pt+Vector3(.52,.35,.25))
+						plumes.append(pt+Vector3(-.51,.75,-.25))
+		var mm:=rooftops.multimesh
+		if mm.instance_count<plumes.size(): mm.instance_count=plumes.size()*2
+		for j in plumes.size():
+			mm.set_instance_transform(j,Transform3D(Basis.IDENTITY,plumes[j]))
+			mm.set_instance_custom_data(j,Color(1.16 if j%2 else 1.4,0.,0.))
+		mm.visible_instance_count=plumes.size()
 		for c in sim.wild.fires:
 			if sim.eco.trees.has(c):
 				var pt:Vector3=sim.eco.trees[c].point+Vector3.UP*1.84

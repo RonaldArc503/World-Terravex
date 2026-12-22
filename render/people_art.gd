@@ -34,12 +34,16 @@ func sprite(p:Town.Person,tick:int,guard:=false,tier:=0,era:=0) -> Texture2D:
 	var speed2:=delta.x*delta.x+delta.z*delta.z
 	var moving:=speed2>.000025 and p.task!=Town.SAIL
 	var pose:=Town.ROAM if moving else p.task
+	if p.task==Town.DOUSE and not p.walking(): pose=Town.DOUSE
 	if not moving and (p.walking() or pose in [Town.ROAM,Town.MARCH,Town.WITHDRAW,Town.MEET,Town.TRAIN]): pose=Town.IDLE
 	if pose in [Town.SHIPWRIGHT,Town.RAISE,Town.ENGINEER]: pose=Town.BUILD
 	var frame:=walk_frame(tick,p.id,speed2)
 	if pose==Town.REST: pose=Town.IDLE
 	if pose==Town.FETCH: pose=Town.FILL
 	if pose==Town.IDLE: frame=0
+	if pose==Town.DOUSE:
+		# Plant the front foot as the bucket tips, then ease back.
+		frame=1 if p.remaining>=15 and p.remaining<=17 else (2 if p.remaining>=8 and p.remaining<=14 else 0)
 	var carried:=Town.PAIL if p.task==Town.DOUSE and p.walking() else p.cargo
 	return _frame(p,pose,0 if pose==Town.SAIL else carried,frame,p.service.unit!=0 or guard or p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN],tier,-1,era)
 
@@ -64,12 +68,14 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	var skin:=Color(SKIN[id])
 	var stride:int=[-2,0,2,0][frame] if pose==Town.ROAM else 0
 	var y:=1 if stride!=0 else 0
+	if pose==Town.DOUSE and frame==1: y=1
 	if action>=0: y=int(sample in [3,5,6])
 	if pose in [Town.MINE,Town.BUILD,Town.PICK,Town.CHOP,Town.DRINK,Town.PLOW,Town.REAP,Town.WATER,Town.SOW,Town.FILL] and frame>=2: y+=2
 	# Boots, legs and tunic.
 	for side:int in [-1,1]:
 		var x:=14+side*2
 		var foot:=x+side*stride
+		if pose==Town.DOUSE and frame==2: foot+=side
 		if action==8 and sample>0: foot+=side*int([-2,0,2,0][(sample-1)%4])
 		elif action>=0: foot=14+roundi(rig[8 if side>0 else 10])
 		_stroke(x,23+y,foot-x,5-y,INK,4)
@@ -83,8 +89,10 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	_box(17,21+y,2,2,ROPE)
 	_stroke(19,15+y,-6,5,Color("794029"))
 	_stroke(20,15+y,-6,5,ROPE,1)
-	_box(9,16+y,4,6,cloth.darkened(.18))
-	_box(9,21+y,3,3,skin.darkened(.15))
+	# Keep the sleeve and hand inside the sprite, just under the pail.
+	if pose!=Town.DOUSE:
+		_box(9,16+y,4,6,cloth.darkened(.18))
+		_box(9,21+y,3,3,skin.darkened(.15))
 	# Hairline, ears, face, brows and scarf. Separate silhouettes for each adult.
 	_box(9,5+y,14,10,INK)
 	_box(11,3+y,10,13,INK)
@@ -279,7 +287,13 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 		hand_x=21+frame
 		hand_y=13+y+frame
 		_box(hand_x,hand_y-2,4,4,ROPE if pose==Town.EAT_GRAIN else (Color("d84727") if pose!=Town.DRINK else Color("68bace")))
-	if pose!=Town.DOUSE:
+	if pose==Town.DOUSE:
+		var lift:=2 if frame==2 else 0
+		_box(14,18+y,5,5-lift,INK)
+		_box(15,18+y,4,4-lift,cloth.lightened(.12))
+		_box(17,20+y-lift,5,4,INK)
+		_box(18,20+y-lift,4,3,skin)
+	else:
 		_stroke(13,17+y,hand_x-13,hand_y-17,skin.darkened(.26),3)
 		_box(13,17+y,4,4,cloth.lightened(.12))
 		_box(hand_x,hand_y,3,3,skin)

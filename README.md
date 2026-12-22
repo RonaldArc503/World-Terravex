@@ -2,6 +2,12 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.5.2 · El fuego llega a las casas
+
+En **Mundo → Prender fuego**, elige un árbol cerca de una vivienda. Las chispas pueden encender el tejado. Los aldeanos buscan agua y vuelcan una cubeta de píxeles con un gesto corto. Las personas y los animales expuestos intentan escapar y pueden morir si quedan atrapados. **Mundo → Ecosistema** muestra las bajas por incendio.
+
+[Vídeo del lanzamiento](docs/pruebas/1652/cubeta.mp4) · [Incendio en una casa](docs/pruebas/1652/tejado.png) · [Sonido, evacuación y pruebas](docs/INCENDIOS-16.5.2.md)
+
 ## Fase 16.5.1 · Incendios y vida en el valle
 
 En **Mundo → Prender fuego**, elige un árbol cerca de una aldea. Los vecinos que detecten el incendio recogerán agua y correrán a apagarlo. **Mundo → Apagar incendio** permite intervenir directamente. Para soltar la herramienta, repite la opción del menú o pulsa Esc.

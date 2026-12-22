@@ -270,6 +270,7 @@ func _ruins(g):
 				if d.hp<55: g.draw_rect(Rect2((base+rubble*scale).round(),Vector2(4,3)*scale),Color("56433b") if i%2 else Color("8e7556"))
 			if d.fire>0:
 				if fire_tick!=tick and tick%8==0 and g.speed>0 and not g.get_parent().paused: sound.cue(Sound.FIRE,seed_id)
+				if k.x==t.Damage.HOUSE: continue # Roof flames use the forest shader.
 				for i in 19:
 					var u:=fposmod(i*.618+tick*.047,1.)
 					var puff:=u>.51

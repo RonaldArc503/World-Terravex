@@ -855,11 +855,7 @@ func restore(net,data) -> bool:
 	for e in data.chronicle:
 		if not e is Array or e.size()!=3 or not e[0] is int or not e[1] is int or not e[2] is String: return false
 	for t in net.towns:
-		var row=data.towns[t.number]
-		if not row is Array or row.size()!=3 or not row[0] is Dictionary or not row[1] is Vector2i or not row[2] is int: return false
-		t.damage.sites=row[0].duplicate(true)
-		t.damage.spent=row[1]
-		t.damage.repaired=row[2]
+		if not t.damage.restore(data.towns[t.number]): return false
 	serial=data.serial
 	treaties=data.treaties.duplicate(true)
 	occupations=data.occupations.duplicate(true)

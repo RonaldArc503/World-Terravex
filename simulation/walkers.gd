@@ -315,6 +315,7 @@ func _evade(a:Animal):
 # its unfinished edge. Its slot remains stable for camera and save IDs.
 func take_prey(index:int):
 	var victim:=animals[index]
+	wild.risk.burns.erase(-1-index)
 	_release(victim)
 	if victim.travel>0.:
 		nav.reserve(victim.cell,Vector2i(victim.path[victim.waypoint]),-1)

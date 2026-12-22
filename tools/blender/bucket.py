@@ -4,9 +4,8 @@ Create the editable pail, animate the throw and bake 45 transparent
 orthographic frames. World trajectories and splashes stay in Godot.
 """
 from pathlib import Path
-from math import radians, sin, cos, tau, sqrt
+from math import radians, sin, cos, tau
 import bpy
-from mathutils import Vector
 
 root = Path(__file__).resolve().parents[2]
 lab = root / "build/lab/1651"
@@ -33,7 +32,7 @@ scene.render.filepath = str(lab / "muestra.png")
 def material(name, color):
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*color,1.)
-    mat.use_nodes = True
+    if bpy.app.version < (5,0,0): mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*color,1.)
     bsdf.inputs["Roughness"].default_value = .68
@@ -124,9 +123,10 @@ bpy.ops.object.light_add(type='SUN',location=(5,-4,10))
 sun = bpy.context.object
 sun.data.energy = 2.4
 sun.rotation_euler = (radians(32),radians(-24),radians(-20))
-for tick,angle,swing,fill in [(0,0,-36,1),(2,-14,-29,1),(4,12,-28,1),(6,60,-52,.64),
-                              (8,100,-75,.17),(10,112,-89,.001),(13,83,-65,.001),
-                              (16,21,-54,.001),(19,-9,-29,.001),(22,0,-35,.001)]:
+# Hold low, scoop forward once, let the weight of the empty bucket settle.
+for tick,angle,swing,fill in [(0,0,-35,1),(4,0,-35,1),(6,-9,-28,1),(8,20,-39,1),
+                              (9,69,-70,.88),(10,104,-90,.001),(11,110,-96,.001),
+                              (13,91,-85,.001),(16,27,-51,.001),(19,0,-35,.001),(22,0,-35,.001)]:
     f = 1 + tick*2
     pail.rotation_euler.y = radians(angle)
     handle.rotation_euler.y = radians(swing)
@@ -137,47 +137,62 @@ for tick,angle,swing,fill in [(0,0,-36,1),(2,-14,-29,1),(4,12,-28,1),(6,60,-52,.
 
 # A second, non-rendering control places the pail relative to the shoulder.
 control = pivot("Arco de manos")
-for tick,x,z in [(0,6,-2),(2,5,-3),(5,7.7,3.5),(8,8.8,3.3),(11,9.2,2.5),
-                 (15,7.9,1.1),(19,6.3,-2.5),(22,6,-2)]:
+for tick,x,z in [(0,6.6,-3),(4,6.6,-3),(6,6.2,-4),(8,7.4,-2),(9,8.1,-.8),(10,8.6,-.6),
+                 (11,8.6,-.6),(13,8.1,-1.1),(16,7.2,-2),(19,6.6,-3),(22,6.6,-3)]:
     control.location = (x,0,z)
     control.keyframe_insert(data_path="location",frame=1+2*tick)
-for f,name in [(1,"Agarre"),(5,"Impulso"),(13,"Verter"),(29,"Impacto"),(45,"Reposo")]:
+for f,name in [(1,"Agarre"),(13,"Impulso"),(19,"Lanzar"),(29,"Impacto"),(45,"Reposo")]:
     scene.timeline_markers.new(name,frame=f)
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(lab / "Cubeta.blend"))
 
-N = 48
+# Stepped silhouettes match the carried farming bucket at native resolution.
+# Blender controls the timing and tilt. A fixed palette keeps the game free
+# of subpixel shimmer, reflections and realistic rendering on this small prop.
+N = 14
+palette = dict(k="2b2026",b="96603d",d="683e2d",w="99dfe4",g="ffdc96")
+def linear(channel):
+    c = int(channel,16)/255
+    return c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
+colors = {key:[linear(hex[i:i+2]) for i in (0,2,4)]+[1.] for key,hex in palette.items()}
+profiles = [
+    ["kkkkkkkkkk","kwwwwwwwwk","kwwwwwwwwk","kdbbbbbbbk","kdbbbbbbbk",
+     "kdbbbbbbbk","kggggggggk","kdbbbbbbbk","kkkkkkkkkk"],
+    ["..kkkk....","..kwwwkkkk",".kkwwwwwwk",".kdbbbwwwk",".kbbbbbbkk",
+     "kkbbbbbbk.","kgggbbbbk.","kdbbgggkk.","kkkkbbbk..","....kkkk.."],
+    [".....kk...","....kwkk..","...kbwwkk.","..kdbbwwkk",".kgdbbbwwk",
+     "kbbgbbbbkk","kbbbgbbkk.",".kdbbgkk..","..kdbkk...","...kkk...."],
+    ["..kkkkkkkk","kkdbbbbbwk","kbgbbbbbwk","kbgbbbbbwk","kbgbbbbbwk",
+     "kbgbbbbbwk","kbgbbbbbwk","kkdbbbbbwk","..kkkkkkkk"],
+    ["......kkkk","..kkkkbbdk","kkbgbbbbkk","kdbgbbbbdk","kbbgbbbbkk",
+     "kbbgbbbdk.","kbbgbbbdk.",".kbgbbbkk.",".kkbkkk...","...kk....."]
+]
 atlas = bpy.data.images.new("Cubetas",N*9,N*5,alpha=True,float_buffer=True)
 pixels = [0.]*(N*N*45*4)
 frames = []
-up = Vector((0,9,32)).normalized()
 for frame in range(45):
     scene.frame_set(frame+1)
     bpy.context.view_layer.update()
-    center = Vector((control.location.x,-control.location.z))
-    def project(co):
-        v = pail.matrix_world @ Vector(co)
-        return center + Vector((v.x,-v.dot(up)))
-    # Contact on the front stud and a second hand below the base.
-    grip = project((0,-3.31,.5))
-    support = project((-.55,0,-2.52))
-    lip = project((-.42,-.66,2.8))
-    arm = grip - Vector((.6,0.))
-    elbow = grip*.50 + Vector((-arm.y,arm.x)).normalized()*sqrt(max(.06,5.15**2-arm.length_squared*.25))
-    frames.append([round(k,3) for v in (center,grip,support,lip,elbow) for k in v])
-    bpy.ops.render.render(write_still=True)
-    image = bpy.data.images.load(scene.render.filepath,check_existing=False)
-    values = list(image.pixels)
-    for y in range(N):
-        offset = (((4-frame//9)*N+y)*9+frame%9)*N*4
-        pixels[offset:offset+N*4] = values[y*N*4:(y+1)*N*4]
-    bpy.data.images.remove(image)
+    x,z = round(control.location.x),round(control.location.z)
+    angle = pail.rotation_euler.y
+    pose = sum(angle>=radians(a) for a in (13,34,68,101))
+    mask = profiles[pose]
+    frames.append([x,-z,x+5,-z+1])
+    for row,pattern in enumerate(mask):
+        y = (4-frame//9)*N+N-1-(N-len(mask))//2-row
+        for col,ch in enumerate(pattern):
+            if ch=='.': continue
+            if ch=='w' and level.scale.x<.1: ch='d'
+            offset = (y*9*N+frame%9*N+(N-len(pattern))//2+col)*4
+            pixels[offset:offset+4] = colors[ch]
 atlas.pixels.foreach_set(pixels)
 atlas.filepath_raw = str(root / "render/bucket.png")
 atlas.file_format = 'PNG'
 atlas.save()
 with (root / "render/bucket_rig.gd").open('w',encoding="utf8",newline="\n") as out:
-    out.write("extends RefCounted\n# Blender bake. Centre, hand, support, lip, elbow. tools/blender/bucket.py\nconst POSES:=[\n")
+    release = (scene.timeline_markers["Lanzar"].frame-1)/2
+    out.write("extends RefCounted\n# Blender bake. Centre and lip. tools/blender/bucket.py\n")
+    out.write(f"const RELEASE:={release}\nconst TILE:={N}\nconst POSES:=[\n")
     for row in frames: out.write("\t"+str(row)+",\n")
     out.write("]\n")
 print("Cubeta · 45 muestras de Blender")

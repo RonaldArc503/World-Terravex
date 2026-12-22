@@ -93,6 +93,13 @@ func advance(t,danger:bool):
 			repaired+=1
 			t._event("Restauración · "+LABELS[k.x])
 
+func restore(row) -> bool:
+	if not row is Array or row.size()!=3 or not row[0] is Dictionary or not row[1] is Vector2i or not row[2] is int: return false
+	sites=row[0].duplicate(true)
+	spent=row[1]
+	repaired=row[2]
+	return true
+
 func valid(t) -> bool:
 	if spent.x<0 or spent.y<0 or repaired<0: return false
 	var all:=targets(t)
@@ -102,4 +109,5 @@ func valid(t) -> bool:
 		for field in ["hp","fire","since"]:
 			if not d.get(field) is int or d[field]<0: return false
 		if d.hp>=100 or d.fire>90 or d.since>t.tick: return false
+		if not d.get("damp_until",0) is int or d.get("damp_until",0)>t.tick+180: return false
 	return true

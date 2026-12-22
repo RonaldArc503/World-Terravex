@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Guardado con piedra en vuelo
+OK · Carácter estable al cargar
+Fin del peligro en 293 · regreso en 452 pasos
+Casas 19 · exterior 7 · lanzadores 3 · regresos a pie 20
+OK · Tres temperamentos y trabajo civil interrumpido bajo ataque
+OK · Casas y refugios alejados
+OK · Defensa, regreso y fin de la alarma
+OK · Reanudación idéntica y conservación de recursos
+OK · Tres perfiles sometidos al mismo peligro
+OK · El valiente toma piedras a seis metros
+OK · Los demás buscan refugio
+OK · El normal se defiende al verse acorralado y libera su plaza
+OK · El temeroso sigue priorizando la huida
+OK · El invasor detecta al vecino sin uniforme antes de la alarma
+OK · Golpe real durante la huida
+OK · Quien alcanza el refugio deja de recibir golpes
+OK · Los menores evacúan sin ser objetivos
+OK · La planificación de batallas masivas incluye civiles expuestos
+OK · La piedra sale con trayectoria libre y sin daño anticipado
+OK · La piedra causa daño al llegar
+OK · Dos bloques con aliado compartido sin mezclar enemigos
+OK · Ruptura y pacto defensivo sin alianza
+OK · Colores fundacionales intactos
+OK · Colores de origen duplicados entre rivales
+CIVILES | errores 0

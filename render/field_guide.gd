@@ -835,7 +835,7 @@ func _draw_route():
 
 func _draw_summary():
 	var o:=Vector2(size.x-207,12)
-	_panel(Rect2(o,Vector2(195,265)))
+	_panel(Rect2(o,Vector2(195,284)))
 	_text(o+Vector2(12,22),"Ecosistema",TEXT,15)
 	_text(o+Vector2(137,21),"×%d   F2"%speed,GOLD,11)
 	var counts:=eco.stages
@@ -852,13 +852,18 @@ func _draw_summary():
 		_text(o+Vector2(12,y),rows[i][0],TEXT,11)
 		_text(o+Vector2(78,y),str(rows[i][1]),DIM,11)
 		_text(o+Vector2(129,y),str(rows[i][2]),LEAF,11)
-	_text(o+Vector2(12,166),"%d animales   ·   %d capturas"%[sim.living(),sim.kills],LEAF,11)
+	_text(o+Vector2(12,166),"%d animales   ·   %d capturas"%[sim.living(),sim.kills-sim.wild.risk.animals_lost],LEAF,11)
 	_text(o+Vector2(12,184),"Caza %d   ·   Ataques %d"%[sim.wild.hunted,sim.wild.attacks],TEXT,11)
-	_text(o+Vector2(12,201),"Focos %d   ·   Quemados %d"%[sim.wild.fires.size(),sim.wild.burned],GOLD,11)
 	var crew:=0
-	for village in sim.routes.towns: crew+=village.buckets.size()
+	var fires:=sim.wild.fires.size()
+	for village in sim.routes.towns:
+		crew+=village.buckets.size()
+		for d in village.damage.sites.values(): fires+=int(d.fire>0)
+	_text(o+Vector2(12,201),"Focos %d   ·   Árboles perdidos %d"%[fires,sim.wild.burned],GOLD,11)
 	_text(o+Vector2(12,218),"Cubetas %d   ·   Apagados %d"%[crew,sim.wild.extinguished],LEAF,11)
-	_button(Rect2(o+Vector2(10,232),Vector2(175,22)),"P   Cancelar siembra" if planting else "P   Sembrar manzano  ·  %d"%eco.seeds,KEY_P)
+	var risk:=sim.wild.risk
+	_text(o+Vector2(12,235),"Bajas · %d pers. · %d animales"%[risk.people_lost,risk.animals_lost],GOLD,11)
+	_button(Rect2(o+Vector2(10,250),Vector2(175,22)),"P   Cancelar siembra" if planting else "P   Sembrar manzano  ·  %d"%eco.seeds,KEY_P)
 
 func _icon(texture:Texture2D,o:Vector2):
 	var ratio:=texture.get_size().aspect()

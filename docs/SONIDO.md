@@ -66,7 +66,7 @@ El banco procede de las 22 grabaciones aportadas para las etapas 1 y 2. Se inclu
 | 09, 27 | vuelo, alas | Detalles de vuelo al máximo acercamiento |
 | 11, 13 | rana, hojas | Orillas nocturnas tranquilas y pisadas de fauna |
 | 12, 29 | tabla, sierra, remate | Construcción de madera, muelle, barco o puente |
-| 14, 15 | incendio, fogata | Daños con fuego y brasas de la aldea |
+| 14, 15 | incendio, fogata | Incendios grandes, focos pequeños y brasas de la aldea. [Mezcla desde la 16.5.2](INCENDIOS-16.5.2.md) |
 | 16, 17 | yunque, piedra | Equipo, cantera, cimientos y obra pública |
 | 18 | guerra | Entrada musical de un frente cercano |
 | 24, 28 | astilla, hacha | Diez variantes para la tala |

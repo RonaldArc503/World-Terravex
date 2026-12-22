@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Columna independiente 0
+OK · Columna independiente 2
+OK · Columna independiente 3
+OK · Ocupación parcial sin cambio de soberanía
+OK · Color militar y administración civil separados
+OK · Incursión en un barrio ocupado aunque la llegada no coincida con el intervalo
+OK · El mero transcurso del tiempo no da control
+OK · Los refuerzos revierten el avance
+OK · Expulsión y restitución completa de fronteras
+Control medido 55 → 30 → 0
+OK · Tres candidaturas rivales en una ciudad
+OK · Una coalición asegura la plaza y propone un único vencedor
+OK · Daño parcial e incendio
+OK · Ruina con identificador persistente
+OK · Recuperación gradual con materiales
+INVASIÓN | errores 0

@@ -1235,6 +1235,7 @@ func _sync_visuals(delta:float):
 	_add_camps()
 	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
 	if camp.crowd.enabled: camp.crowd.finish()
+	firelight.victims(self,blend,_fraction())
 	var upload:=false
 	for local in camps:
 		local.gates(sim.routes,blend)

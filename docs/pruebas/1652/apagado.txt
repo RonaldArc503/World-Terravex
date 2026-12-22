@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Dos árboles cerca del poblado
+OK · Vecinos distintos, agua real y encargos compatibles
+OK · El agua apaga al impactar
+OK · Recursos en equilibrio
+OK · llenado · continuidad hasta 12491
+OK · traslado · continuidad hasta 12491
+OK · chorro · continuidad hasta 12491
+OK · impacto · continuidad hasta 12491
+OK · Cuatro momentos de la intervención
+OK · Apagado de un edificio
+Respuesta máxima 7 · apagados 16 · quemados 0
+CUBETAS | errores 0
