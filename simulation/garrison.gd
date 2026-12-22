@@ -12,6 +12,7 @@ const TOOLS:=["","Hoz","Martillo","Hacha","Pico","Azadón","Pala","Palo","Piedra
 const RECORD:=[&"unit",&"army",&"rank",&"xp",&"morale",&"health",&"condition",&"post",&"rounds",&"alert",&"until",&"refuge",&"tool",&"target",&"strike",&"style",&"reaction",&"hit",&"position",&"previous",&"face",&"joined",&"sector"]
 const LEDGER:=[&"casualties",&"unrest",&"evacuated",&"sheltered",&"resistance",&"repairs",&"repelled"]
 var casualties:=0
+var fallen_now:Array[int]=[]
 var unrest:=0
 var evacuated:=0
 var sheltered:=0
@@ -89,6 +90,10 @@ func changed(i:int):
 		var net=network.get_ref()
 		if net: net.changed(i)
 
+func log_event(t,kind:String):
+	var net=network.get_ref() if network else null
+	if net: net.realms.count_event(t.family.clock,t.number,kind)
+
 func enlist(p,cap:int):
 	changed(p.village)
 	p.service.unit=GUARD
@@ -143,12 +148,14 @@ func roster(t,net,urgent:=false):
 	var goal:=mini(adults-6,t.living.size()/4+1)
 	if t.living.size()<12 and not urgent: goal=0
 	if urgent: goal=maxi(goal,mini(4,adults/3))
+	var first:=force.is_empty()
 	for id in pool:
 		if force.size()>=goal: break
 		var p=t.people[id]
 		interrupt(t,p)
 		enlist(p,cap)
 		force.append(id)
+	if first and not force.is_empty(): net.realms.record(t.family.clock,"Guardia de %s · %d soldados"%[net.Realms.place_name(t.number),force.size()])
 	# Never issue upgrades in the field. Only a home arsenal can supply them.
 	var local:Array[int]=[]
 	for id in force:

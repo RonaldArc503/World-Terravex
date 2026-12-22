@@ -552,6 +552,11 @@ func _choose(p:Person):
 	var supply:=incoming(FRUIT,-1)
 	if pantry-held_meals+supply+grain-held_grain<4 and supply<4 and _resource(p,FRUIT,-1): return
 	if specialty==FRUIT and pantry+supply<12 and supply<4 and (p.trade==Trades.FRUIT or pantry<8) and _resource(p,FRUIT,-1): return
+	# Keep farming and the housing queue supplied before optional civic works.
+	if living.size()>=24 and living.size()>family.beds(self):
+		if p.id%3==0 and _farm(p): return
+		if _build(p) or _supply(p): return
+		if p.id%3==1 and _store_material(p): return
 	if works.assign(self,p): return
 	if mill.assign(self,p): return
 	if p.trade>=0:
@@ -812,6 +817,8 @@ func grain_capacity() -> int:
 func _project() -> int:
 	if depot<0 and imports[WOOD]+imports[STONE]>0: return -1
 	if fields.is_empty(): return Plan.FIELD
+	if completed>=5 and living.size()>=24 and fields.size()<ceili(living.size()*.22) and (plan.project==Plan.FIELD or (grain-held_grain<12 and huts.size()-completed>=2 and plan.project<0)):
+		return Plan.FIELD
 	if completed<huts.size():
 		if completed<5 or huts.size()-completed>=4: return -1
 		var missing:=family.expected(self)-family.beds(self)
@@ -822,6 +829,7 @@ func _project() -> int:
 	if grain+grain_meals<1: return -1
 	if depot<0: return DEPOT
 	if fields.size()==1: return Plan.FIELD
+	if living.size()>=24 and fields.size()<4 and (grain-held_grain<10 or plan.project==Plan.FIELD): return Plan.FIELD
 	if lodge<0:
 		if stock.x>=12 and stock.y>=6 and grain+grain_meals>=10: return LODGE
 		return -1
@@ -830,8 +838,9 @@ func _project() -> int:
 	var beds:=family.beds(self)
 	# Alternate homes with food production. A large wave of arrivals must
 	# not postpone the first house until a field exists for every newcomer.
-	if residents>beds and fields.size()>=ceili(beds/4.): return HOUSE
-	if residents>=8 and fields.size()<1+ceili(residents/3.):
+	if residents>beds and fields.size()>=ceili(beds/5.): return HOUSE
+	if residents>=beds-1 and residents<=beds and residents>=24: return HOUSE
+	if residents>=8 and fields.size()<1+ceili(residents/(2.3 if residents>=48 else 3.)):
 		return Plan.FIELD
 	if residents>=beds-1:
 		return HOUSE
@@ -974,6 +983,7 @@ func _store_material(p:Person,only:=EMPTY) -> bool:
 		for i in huts.size():
 			if i!=depot and huts[i].stage==4 and _transfer(p,i,depot,good,space): return true
 		var target:=20 if good==WOOD else 10
+		if living.size()>=24 and living.size()>family.beds(self): target=28 if good==WOOD else 14
 		if specialty==good: target+=6 if good==WOOD else 4
 		if amount>=target: continue
 		# Harvest only full loads that can fit, including other workers' claims.

@@ -1,0 +1,49 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Fundación 1 en (-27, 44) · agua (-21, 46) · interior false · ms 9.981
+OK · Territorio propio al fundar en pausa
+OK · Color propio frente al concejo 0
+OK · Un fundador en el punto elegido
+OK · Concejo independiente
+OK · Un humano por clic en la misma aldea
+OK · Sin materiales ni grano regalados
+Año 1 aldea 0 pob 100 edificios 0 camas 0 campos 0 grano 0 comidas 7 parejas 0 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 340
+Año 1 aldea 1 pob 100 edificios 1 camas 3 campos 0 grano 0 comidas 10 parejas 0 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 344
+Año 2 aldea 0 pob 100 edificios 2 camas 6 campos 1 grano 0 comidas 0 parejas 6 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 585
+Año 2 aldea 1 pob 100 edificios 2 camas 6 campos 1 grano 0 comidas 0 parejas 6 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 476
+Año 3 aldea 0 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 12 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 751
+Año 3 aldea 1 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 12 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 625
+Año 4 aldea 0 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 18 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 774
+Año 4 aldea 1 pob 100 edificios 3 camas 6 campos 1 grano 9 comidas 0 parejas 18 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 733
+Año 5 aldea 0 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 24 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 850
+Año 5 aldea 1 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 24 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 733
+Año 6 aldea 0 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 30 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 858
+Año 6 aldea 1 pob 100 edificios 4 camas 6 campos 2 grano 0 comidas 0 parejas 30 bebés 0 embarazos 0 almacén (6, 3) ejército 0 tierra 784
+Año 7 aldea 0 pob 100 edificios 3 camas 6 campos 1 grano 0 comidas 0 parejas 36 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 842
+Año 7 aldea 1 pob 100 edificios 4 camas 6 campos 2 grano 8 comidas 1 parejas 36 bebés 0 embarazos 0 almacén (8, 6) ejército 0 tierra 844
+Año 8 aldea 0 pob 100 edificios 4 camas 6 campos 2 grano 0 comidas 0 parejas 42 bebés 0 embarazos 0 almacén (0, 0) ejército 0 tierra 820
+Año 8 aldea 1 pob 100 edificios 4 camas 6 campos 2 grano 0 comidas 0 parejas 42 bebés 0 embarazos 0 almacén (14, 7) ejército 0 tierra 895
+Año 9 aldea 0 pob 100 edificios 4 camas 6 campos 2 grano 0 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (15, 6) ejército 0 tierra 874
+Año 9 aldea 1 pob 100 edificios 4 camas 6 campos 2 grano 0 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (14, 5) ejército 0 tierra 973
+Año 10 aldea 0 pob 100 edificios 4 camas 6 campos 2 grano 1 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (12, 3) ejército 0 tierra 944
+Año 10 aldea 1 pob 100 edificios 5 camas 9 campos 3 grano 11 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (5, 5) ejército 26 tierra 1025
+Año 11 aldea 0 pob 100 edificios 4 camas 6 campos 2 grano 0 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (3, 12) ejército 0 tierra 946
+Año 11 aldea 1 pob 100 edificios 5 camas 9 campos 3 grano 0 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (5, 9) ejército 26 tierra 1064
+Año 12 aldea 0 pob 100 edificios 5 camas 9 campos 3 grano 0 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (18, 6) ejército 26 tierra 990
+Año 12 aldea 1 pob 100 edificios 8 camas 24 campos 5 grano 0 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (18, 11) ejército 26 tierra 1139
+Año 13 aldea 0 pob 100 edificios 5 camas 9 campos 3 grano 5 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (0, 4) ejército 26 tierra 1079
+Año 13 aldea 1 pob 100 edificios 8 camas 24 campos 6 grano 14 comidas 1 parejas 46 bebés 0 embarazos 0 almacén (4, 11) ejército 26 tierra 1410
+Año 14 aldea 0 pob 100 edificios 5 camas 9 campos 3 grano 0 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (17, 11) ejército 26 tierra 1187
+Año 14 aldea 1 pob 100 edificios 10 camas 34 campos 9 grano 0 comidas 1 parejas 46 bebés 0 embarazos 0 almacén (7, 9) ejército 26 tierra 1599
+Año 15 aldea 0 pob 100 edificios 7 camas 19 campos 5 grano 4 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (3, 9) ejército 26 tierra 1249
+Año 15 aldea 1 pob 100 edificios 11 camas 39 campos 9 grano 0 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (3, 8) ejército 26 tierra 1927
+Año 16 aldea 0 pob 100 edificios 8 camas 24 campos 6 grano 1 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (0, 9) ejército 26 tierra 1581
+Año 16 aldea 1 pob 100 edificios 11 camas 39 campos 10 grano 0 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (2, 11) ejército 26 tierra 1995
+Año 17 aldea 0 pob 100 edificios 8 camas 24 campos 6 grano 0 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (10, 9) ejército 26 tierra 1750
+Año 17 aldea 1 pob 100 edificios 12 camas 44 campos 11 grano 10 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (15, 9) ejército 26 tierra 1976
+Año 18 aldea 0 pob 100 edificios 9 camas 29 campos 8 grano 5 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (4, 10) ejército 26 tierra 1774
+Año 18 aldea 1 pob 100 edificios 14 camas 54 campos 13 grano 6 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (8, 8) ejército 26 tierra 2021
+Año 19 aldea 0 pob 100 edificios 9 camas 29 campos 8 grano 0 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (5, 10) ejército 26 tierra 1784
+Año 19 aldea 1 pob 100 edificios 14 camas 54 campos 14 grano 7 comidas 7 parejas 46 bebés 0 embarazos 0 almacén (1, 7) ejército 26 tierra 2418
+Año 20 aldea 0 pob 100 edificios 10 camas 34 campos 8 grano 9 comidas 0 parejas 48 bebés 0 embarazos 0 almacén (0, 10) ejército 26 tierra 1776
+Año 20 aldea 1 pob 100 edificios 14 camas 54 campos 14 grano 19 comidas 0 parejas 46 bebés 0 embarazos 0 almacén (11, 7) ejército 26 tierra 2474

@@ -44,7 +44,8 @@ static func survey(t:Town,net) -> Dictionary:
 		if pair: couples+=1
 		residents[p.home]=residents.get(p.home,0)+1+int(pair)*2
 	var size:=t.living.size()
-	var support:=mini(21,size/3+couples)
+	var reserves:=mini(10,(t.stock.x+t.stock.y+maxi(0,t.family._free_food(t)))/6)
+	var support:=mini(28,size/3+couples)+reserves
 	_add(sites,t,t.site.store,CORE,45+support+mini(29,t.completed*3))
 	for i in t.huts.size():
 		var h:=t.huts[i]
@@ -79,7 +80,7 @@ static func survey(t:Town,net) -> Dictionary:
 		var density:int=groups[tile]*3
 		for d:Vector2i in t.nav.DIRS: density+=groups.get(tile+d,0)
 		var tag:int=sites[key]
-		var power:=roundi(((tag>>16)+mini(22,density))*staffed)
+		var power:=mini(128,roundi(((tag>>16)+mini(22,density)+reserves/2)*staffed))
 		sites[key]=(power<<16)|(tag&65535)
 	# Extend developed neighbourhoods along paid road sections only. A
 	# through road by itself cannot appropriate the opposite bank or plaza.

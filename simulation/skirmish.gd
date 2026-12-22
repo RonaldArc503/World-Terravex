@@ -264,6 +264,7 @@ static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int):
 	victim.morale=maxi(0,victim.morale-6)
 	if victim.health==0:
 		victim.alert=Army.DOWN
+		t.guard.fallen_now.append(q.id)
 		victim.target=-1
 		if victim.joined<0:
 			victim.joined=t.tick

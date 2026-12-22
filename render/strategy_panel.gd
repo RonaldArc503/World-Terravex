@@ -5,6 +5,14 @@ const YEAR=Realms.YEAR
 const RED:=Color("ff9b7b")
 const TEAL:=Color("87d7cb")
 const ROWS:=7
+var troops:=preload("res://render/army_markers.gd").new()
+var selected:=-1
+var focus_revision:=0
+var pulse_time:=3.
+var clock:=0.
+var announcements:Dictionary={}
+var truces:Dictionary={}
+var lines:=PackedStringArray()
 var palette:=preload("res://render/alliance_palette.gd").new()
 
 func tint(net,id:int) -> Color:
@@ -22,6 +30,71 @@ var origin:=Vector2.ZERO
 var boundaries:={}
 var last_key:=Vector3i(-1,-1,-1)
 
+func update(g,delta:float):
+	clock+=delta
+	pulse_time=minf(3.,pulse_time+delta)
+	var n=g.sim.routes
+	for k in n.strategy.transitions:
+		for i in [k.x,k.y]:
+			if n.strategy.transitions[k]:
+				announcements[i]=clock+1.55
+				truces.erase(i)
+			else:
+				announcements.erase(i)
+				truces[i]=clock+3.
+	n.strategy.transitions.clear()
+
+func pulse() -> float:
+	return .5-.5*cos(TAU*pulse_time) if selected>=0 and pulse_time<3. else 0.
+
+func select(game,i:int) -> bool:
+	if not layers.allies and not layers.enemies: return false
+	var n=game.sim.routes
+	if i<0 or i>=n.realms.seats.size(): return false
+	selected=i
+	pulse_time=0.
+	focus_revision+=1
+	game.political_view.sync(game.guide,0.)
+	game.guide.queue_redraw()
+	return true
+
+func describe(n):
+	lines.clear()
+	var r=n.realms
+	var cap:int=r.seats[selected].capital
+	var categories:=[[],[],[],[],[],[]]
+	for i in r.seats.size():
+		var label:=Realms.place_name(i)
+		if r.seats[i].capital!=i:
+			if r.seats[i].capital==cap: categories[3].append(label)
+			continue
+		if cap==i: continue
+		var key:Vector2i=r.pair(cap,i)
+		if n.strategy.enemies.has(key): categories[1].append(label+" #"+str(n.strategy.enemies[key]))
+		elif r.ties[key].score>=Realms.ALLY: categories[0].append(label)
+		else: categories[2].append(label)
+		if n.strategy.rebellions.has(i) and n.strategy.rebellions[i][0]==cap: categories[4].append(label)
+		if n.strategy.treaties.get(key,0)>n.towns[0].family.clock: categories[5].append(label)
+	lines.append(Realms.place_name(selected)+"   ·   Corona de "+Realms.place_name(cap))
+	for j in [1,0,2,3,4,5] if layers.enemies else [0,1,2,3,4,5]:
+		var title:String=["Aliados","En guerra","Neutrales","Vasallos","Rebeldes","Tratados"][j]
+		if categories[j].is_empty():
+			if j<2: lines.append("Sin aliados" if j==0 else "Sin enemigos activos")
+			continue
+		lines.append(title+"   ·   "+", ".join(categories[j]))
+
+func overlay(g):
+	if tab!="": return
+	if layers.columns: troops.draw(g)
+	if not (layers.allies or layers.enemies): return
+	var pos:=Vector2(9,46)
+	var body:=lines if selected>=0 else PackedStringArray(["Selecciona un reino en el mapa"])
+	var box:=Rect2(pos,Vector2(202,body.size()*16+10))
+	g._panel(box)
+	for j in body.size():
+		var color:Color=g.GOLD if j==0 else ((palette.FOE.lightened(.33) if layers.enemies else palette.SKY) if j==1 else g.TEXT)
+		g.draw_string(g.font,pos+Vector2(8,16+j*16),body[j],HORIZONTAL_ALIGNMENT_LEFT,187,10,color)
+
 func _point(g,i:int) -> Vector2:
 	var t=g.sim.routes.towns[i]
 	return g.camera.unproject_position(t.point(t.site.store)).round()
@@ -30,18 +103,6 @@ func map(g):
 	if not true in layers.values(): return
 	var n=g.sim.routes
 	var s=n.strategy
-	var r=n.realms
-	if layers.allies or layers.enemies:
-		for k:Vector2i in r.ties:
-			if r.seats[k.x].capital!=k.x or r.seats[k.y].capital!=k.y: continue
-			var hostile:bool=s.enemies.has(k) or r.ties[k].score<=Realms.RIVAL
-			if not ((hostile and layers.enemies) or (layers.allies and not hostile and r.ties[k].score>=Realms.ALLY)): continue
-			var a:=_point(g,k.x)
-			var b:=_point(g,k.y)
-			g.draw_line(a,b,Color("17292d"),3.)
-			g.draw_line(a,b,RED if hostile else TEAL,1.)
-			g.draw_circle(a,4.,tint(n,k.x))
-			g.draw_circle(b,4.,tint(n,k.y))
 	if layers.disputed:
 		var grid=n.territory
 		var key:=Vector3i(n.towns[0].tick/90,s.serial,s.enemies.size())
@@ -64,15 +125,6 @@ func map(g):
 			var mid:Vector2=(a+b)*.5
 			g.draw_circle(mid,10.,g.BASE)
 			g._text(mid+Vector2(-6,4),"#"+str(s.enemies[k]),RED,10)
-	if layers.columns:
-		for f in s.fronts:
-			var p=n.towns[0].people[f.party[0]]
-			var at:Vector2=g.camera.unproject_position(p.service.position if p.service.joined>=0 else p.current)
-			at.x=clampf(at.x,50.,g.get_viewport_rect().size.x-65.)
-			at.y=clampf(at.y,67.,g.get_viewport_rect().size.y-3.)
-			var label:String="#%d  %s · %d"%[f.war,s.PHASE[f.phase],f.party.size()]
-			g.draw_rect(Rect2(at-Vector2(49,25),Vector2(112,17)),g.BASE)
-			g._text(at-Vector2(44,13),label,tint(n,f.crown).lightened(.25),10)
 
 func _button(g,x:int,y:int,width:int,label:String,action,color:Color,selected:=false):
 	var box:=Rect2(origin+Vector2(x,y),Vector2(width,22))
@@ -110,14 +162,11 @@ func _wars(g):
 	for k:Vector2i in w.pairs:
 		rows.append([Realms.place_name(k.x)+"  ×  "+Realms.place_name(k.y),["town",k.y],RED])
 	for i in w.participants:
-		var troops:=0
-		for t in n.towns:
-			for p in t.living:
-				if p.service.army==i and p.service.health>0: troops+=1
+		var standing:int=n.census(i).army if n.realms.seats[i].capital==i else 0
 		var names:=PackedStringArray()
 		for j in w.participants:
 			if i!=j and n.realms.ties[n.realms.pair(i,j)].score>=Realms.ALLY: names.append(Realms.place_name(j))
-		rows.append(["›  %s  ·  %d en pie  ·  %d bajas"%[Realms.place_name(i),troops,w.losses[i]],["town",i],n.territory.colors[i].lightened(.3)])
+		rows.append(["›  %s  ·  %d en pie  ·  %d bajas"%[Realms.place_name(i),standing,w.losses[i]],["town",i],n.territory.colors[i].lightened(.3)])
 		if names.size(): rows.append(["Aliados de "+Realms.place_name(i)+" · "+", ".join(names),["town",i],TEAL])
 	for c in w.captures:
 		rows.append(["›  %s  ·  %s → %s"%[Realms.place_name(c[1]),Realms.place_name(c[2]),Realms.place_name(c[3])],["town",c[1]],g.GOLD])
@@ -163,16 +212,34 @@ func draw(g):
 	_button(g,91,9,97,"Diplomacia",["relations"],g.TEXT,tab=="relations")
 	_button(g,191,9,75,"Crónica",["history"],g.TEXT,history)
 	_button(g,270,9,25,"×",["close"],RED)
-	if tab=="wars": _wars(g)
+	if tab=="journal":
+		var n=g.sim.routes
+		count=1
+		cursor=0
+		var totals:=Vector3i.ZERO
+		for town in n.towns: totals+=Vector3i(town.family.births,town.family.deaths,town.tech.fallen.size())
+		g._text(origin+Vector2(13,97),"Año %d    ·    %d habitantes"%[1+n.towns[0].family.clock/YEAR,n.total()],g.GOLD,13)
+		g._text(origin+Vector2(13,121),"Nacimientos %d    ·    Fallecimientos %d"%[totals.x,totals.y],g.TEXT,11)
+		g._text(origin+Vector2(13,140),"Bajas militares %d    ·    Aldeas %d"%[totals.z,n.realms.seats.size()],g.DIM,11)
+		g._text(origin+Vector2(13,161),"Año    ·    Últimos acontecimientos",g.LEAF,11)
+		var records:int=n.realms.history.size()
+		page=clampi(page,0,maxi(0,ceili(records/float(ROWS))-1))
+		for j in range(page*ROWS,mini(records,(page+1)*ROWS)):
+			rows.append([n.realms.history[records-1-j],[],g.TEXT])
+	elif tab=="wars": _wars(g)
 	else: _diplomacy(g)
-	_button(g,10,42,31," ‹",["previous"],g.GOLD)
-	_button(g,264,42,31," ›",["next"],g.GOLD)
-	var label:="Reino" if tab=="relations" else ("Archivo" if history else "Guerra activa")
-	g._text(origin+Vector2(53,58),"%s    %d / %d"%[label,cursor+1 if count else 0,count],g.TEXT,13)
-	var pages:=maxi(1,ceili(rows.size()/float(ROWS)))
+	if tab=="journal":
+		g._text(origin+Vector2(13,59),"Anales del mundo",g.GOLD,14)
+	else:
+		_button(g,10,42,31," ‹",["previous"],g.GOLD)
+		_button(g,264,42,31," ›",["next"],g.GOLD)
+		var label:="Reino" if tab=="relations" else ("Archivo" if history else "Guerra activa")
+		g._text(origin+Vector2(53,58),"%s    %d / %d"%[label,cursor+1 if count else 0,count],g.TEXT,13)
+	var length:int=g.sim.routes.realms.history.size() if tab=="journal" else rows.size()
+	var pages:=maxi(1,ceili(length/float(ROWS)))
 	page=clampi(page,0,pages-1)
 	for i in ROWS:
-		var ix:=page*ROWS+i
+		var ix:=i if tab=="journal" else page*ROWS+i
 		if ix>=rows.size(): break
 		var row:Array=rows[ix]
 		_button(g,11,182+23*i,284,row[0],row[1],row[2])
@@ -182,7 +249,7 @@ func draw(g):
 
 func click(game,pos:Vector2) -> bool:
 	var g=game.guide
-	if tab=="": return false
+	if tab=="": return layers.columns and troops.click(game,pos)
 	for box:Rect2 in buttons:
 		if not box.has_point(pos): continue
 		var a:Array=buttons[box]

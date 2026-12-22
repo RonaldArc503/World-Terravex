@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+0 [0, 0, false, false, (999, 999)] · grupo [] candidatos 0 · recursos (0, 0) 0 hogares 0
+2700 [1, 0, true, false, (999, 999)] · grupo [8] candidatos 0 · recursos (17, 15) 35 hogares 7
+2853 [1, 0, true, false, (-14, -29)] · grupo [8] candidatos 74 · recursos (21, 12) 33 hogares 7
+OK · Explorador en ruta · restauración en 2918
+3407 [1, 0, true, false, (999, 999)] · grupo [8] candidatos 74 · recursos (14, 13) 24 hogares 8
+3409 [1, 0, true, false, (-14, -33)] · grupo [8] candidatos 74 · recursos (14, 13) 24 hogares 8
+OK · Explorador en ruta · 640 pasos y balance
+3757 [1, 0, false, false, (-14, -33)] · grupo [8, 21, 10, 23] candidatos 7 · recursos (16, 13) 33 hogares 9
+4112 [1, 1, false, false, (-14, -33)] · grupo [8, 21, 10, 23] candidatos 0 · recursos (15, 9) 19 hogares 9
+OK · Convoy fundador · restauración en 4179
+4505 [0, 0, false, false, (999, 999)] · grupo [] candidatos 0 · recursos (8, 7) 20 hogares 10
+OK · Fundación · restauración en 4506
+OK · Convoy fundador · 640 pasos y balance
+OK · Fundación · 640 pasos y balance
+5633 [2, 0, false, false, (999, 999)] · grupo [15] candidatos 0 · recursos (5, 5) 4 hogares 10
+5934 [2, 1, false, false, (999, 999)] · grupo [15] candidatos 0 · recursos (8, 5) 0 hogares 10
+6237 [0, 0, false, false, (999, 999)] · grupo [] candidatos 0 · recursos (5, 2) 4 hogares 11
+7365 [2, 0, false, false, (999, 999)] · grupo [26] candidatos 0 · recursos (8, 0) 13 hogares 11
+7471 [2, 1, false, false, (999, 999)] · grupo [26] candidatos 0 · recursos (8, 0) 10 hogares 11
+Exploración 41.2310562133789 m · colonos 4 camino 47.1299438476563 m · superficie 213 → 2313 en 44 avances
+OK · Desplazamiento físico
+OK · Colonia con refugios
+OK · Expansión y bandera
+OK · Recursos
+EXPLORACIÓN | errores 0

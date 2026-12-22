@@ -6,9 +6,44 @@ var colors:=PackedColorArray()
 var enabled:=false
 var signature:=PackedInt32Array()
 
-func sync(net,active:bool) -> bool:
+const SKY:=Color("55d9ff")
+const FOE:=Color("ff393a")
+const CROWN:=Color("ffdf83")
+var focus:=-1
+var hostile:=false
+var contacts:Dictionary={}
+var shields:Dictionary={}
+
+func sync(net,active:bool,selected:=-1,foes:=false) -> bool:
 	var grid=net.territory
 	var r:Realms=net.realms
+	contacts.clear()
+	shields.clear()
+	for k in r.ties:
+		if r.seats[k.x].capital!=k.x or r.seats[k.y].capital!=k.y: continue
+		if net.strategy.enemies.has(k) or r.ties[k].score<Realms.ALLY: continue
+		shields[k.x]=true
+		shields[k.y]=true
+	var prior:=focus
+	focus=selected if (active or foes) and selected>=0 and selected<r.seats.size() else -1
+	hostile=foes
+	if focus>=0:
+		var root:int=r.seats[focus].capital
+		var next:PackedColorArray=grid.colors.duplicate()
+		for i in r.seats.size():
+			var cap:int=r.seats[i].capital
+			var k:=r.pair(cap,root)
+			if cap==root:
+				next[i]=CROWN if foes else SKY
+			elif (net.strategy.enemies.has(k) if foes else (not net.strategy.enemies.has(k) and r.ties[k].score>=Realms.ALLY)):
+				next[i]=FOE if foes else SKY
+				contacts[cap]=true
+			else: next[i]=grid.colors[cap].darkened(.39)
+		var changed:bool=colors!=next or prior!=focus
+		colors=next
+		enabled=true
+		signature.clear()
+		return changed
 	if not active:
 		var changed:=enabled
 		enabled=false

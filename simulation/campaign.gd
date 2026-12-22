@@ -199,6 +199,9 @@ func clash(net):
 		return
 	if a.tick-battle_at<BATTLE:
 		Combat.advance(net,a.tick-battle_at)
+		# Legacy campaigns settle the original roster in _stand_down.
+		a.guard.fallen_now.clear()
+		b.guard.fallen_now.clear()
 		return
 	shots.clear()
 	var attack:=0

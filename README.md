@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4.7 · Población, expansión y guerras
+
+Abre **Aldea → Familias** para ver quién espera un bebé y qué puede frenar el crecimiento. **Reinos → Anales del mundo** reúne nacimientos, bajas, expediciones, fundaciones y tratados con su año.
+
+En **Reinos**, activa **Mostrar alianzas** o **Mostrar enemigos** y elige un territorio o su nombre. El celeste identifica aliados directos y el rojo a los enemigos en guerra. Desactiva el modo para recuperar los colores originales. Con **Ver ejércitos** puedes inspeccionar una guardia o columna y pulsar otra vez para seguirla.
+
+[Informe técnico y pruebas](docs/AUDITORIA-16.4.7.md) · [Diplomacia](docs/pruebas/mundo-1647/aliados.png) · [Ejércitos en marcha](docs/pruebas/mundo-1647/marcha.png) · [Anales](docs/pruebas/mundo-1647/anales.png)
+
 ## Fase 16.4.6 · El sonido del valle
 
 Abre **Vista → Sonido** para ajustar ambiente, oficios, fauna, combate, música e interfaz. Puedes silenciar todo sin perder los niveles. El mezclador recuerda tus preferencias al volver a abrir el juego.

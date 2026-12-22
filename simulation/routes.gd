@@ -2,7 +2,9 @@ extends RefCounted
 
 const Town=preload("res://simulation/settlement.gd")
 const Charter=preload("res://world/charter.gd")
-const LIMIT:=4
+const LIMIT:=8191 # 13-bit owner in the territorial grid
+var scouting:=false
+var surveyed:=Town.Site.NONE
 const FOUND_POPULATION:=16
 const FOUND_BUILDINGS:=7
 const FOUND_MATERIALS:=Vector2i(11,6)
@@ -45,6 +47,8 @@ var news_at:=-100
 # Local counters are invalidated by demographic and military events. Sum
 # each resident only once per ancestor, even after a nested annexation.
 var _local:Dictionary={}
+var soldiers:Dictionary={}
+var roster_revision:=0
 var _reports:Dictionary={}
 var _revision:=-1
 var _flags:=PackedInt32Array()
@@ -54,6 +58,7 @@ func refresh_loyalty():
 
 func changed(i:int):
 	_local.erase(i)
+	roster_revision+=1
 	_reports.clear()
 
 func census(i:int) -> Dictionary:
@@ -64,13 +69,16 @@ func census(i:int) -> Dictionary:
 			if not _local.has(id):
 				var residents:=0
 				var troops:=0
+				var ids:Array[int]=[]
 				var fit:=0
 				for p in towns[id].living:
 					if p.service.health==0: continue
 					residents+=1
 					if p.service.unit:
 						troops+=1
+						ids.append(p.id)
 						if p.service.health>=55: fit+=1
+				soldiers[id]=ids
 				_local[id]=Vector3i(residents,troops,fit)
 			var own:Vector3i=_local[id]
 			_reports[id]={"own":own.x,"own_army":own.y,"total":0,"army":0,"capacity":0,"houses":0,"cities":0,"villages":0}
@@ -135,6 +143,9 @@ func protect_roads(refresh_layout:=true):
 				var path:=towns[0].people[id].path
 				var prefix:=path.size()-war_path().size()
 				if prefix>0: paths.append(path.slice(0,prefix+1))
+	if scouting and not party.is_empty():
+		var path:=towns[0].people[party[0]].path
+		if not path.is_empty(): paths.append(path)
 	for id in strategy.deployed:
 		var p:=towns[0].people[id]
 		if not p.path.is_empty(): paths.append(p.path)
@@ -251,7 +262,10 @@ func _finish():
 		# A cancelled move releases the beds reserved before any manual arrivals.
 		if leg==GATHER: receiving.family.house(receiving)
 	if leg==GATHER and by_river(): t.port._release(t)
-	if mode==FOUND: charter.begin(-1)
+	if mode==FOUND:
+		charter.begin(-1)
+		scouting=false
+		surveyed=Town.Site.NONE
 	party.clear()
 	mode=IDLE
 	leg=GATHER
@@ -305,16 +319,20 @@ func _settle():
 	var a:=towns[origin]
 	var b:=towns[dest]
 	if mode==FOUND:
-		if by_river():
+		var voyage:=by_river()
+		if voyage:
 			a.port.deliver(a,b)
 			a.port.last="Fundación de "+Realms.place_name(dest)+" por río"
-			realms.record(a.family.clock,Realms.place_name(origin)+" · "+a.port.last)
 		b.founded=a.tick
 		b.seeds=Town.SEED_BAGS
 		b.grain=KIT[0].y-b.seeds
 		b.huts[0].delivered=Vector2i(KIT[1].y,KIT[2].y)
 		settlers+=party.size()
-		next_found=a.tick+12*YEAR
+		realms.sync(towns)
+		realms.pledge(dest,origin)
+		var via:=" por río" if voyage else ""
+		realms.record(a.family.clock,"Fundación de %s%s · Casa de %s · %d colonos"%[Realms.place_name(dest),via,Realms.place_name(origin),party.size()])
+		next_found=a.tick+6*YEAR
 		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,Realms.place_name(dest)])
 	else:
 		if by_river():
@@ -611,10 +629,66 @@ func _exchange():
 	note("%s ↔ %s · %d %s por %d %s"%[Realms.place_name(origin),Realms.place_name(dest),give.y,Town.GOODS[give.x],take.y,Town.GOODS[take.x]])
 	_finish()
 
+# During survey the only booked resident is a scout. A shortlist is a
+# hypothesis. Only sites inspected on foot can become a land settlement.
+func _explore(a:Town):
+	var p:=a.people[party[0]]
+	if not p.alive or p.service.alert or a.tick-started>4*YEAR:
+		_finish()
+		return
+	if charter.cursor<Charter.SIDE*Charter.SIDE:
+		charter.scan(towns)
+		return
+	if p.task!=Town.MEET or p.walking(): return
+	if surveyed==Town.Site.NONE:
+		if charter.attempt>=charter.shortlist.size():
+			_finish()
+			return
+		var candidate:=charter.shortlist[charter.attempt]
+		charter.attempt+=1
+		var target:=candidate+Town.Site.DOOR
+		if territory.at(target)>=0 or not charter._lot(a,candidate): return
+		if not a._plan(p,Town.MEET,target,0): return
+		surveyed=target
+		protect_roads(false)
+		return
+	if p.cell!=surveyed:
+		surveyed=Town.Site.NONE
+		return
+	var report:=charter.report(a,self,surveyed)
+	realms.record(a.family.clock,Realms.place_name(origin)+" · "+p.first_name+" explora "+report)
+	note("Exploración · "+report)
+	var nearby:Array[Vector2i]=[]
+	var scores:=PackedFloat32Array()
+	for j in charter.shortlist.size():
+		var lot:=charter.shortlist[j]
+		if lot.distance_squared_to(surveyed)>100 or territory.at(lot)>=0: continue
+		if not charter.vacant(self,lot): continue
+		nearby.append(lot)
+		scores.append(charter.scores[j])
+	p.booked=false
+	a._release(p)
+	a._plan(p,Town.ROAM,a.site.store,1)
+	party.clear()
+	scouting=false
+	var group:=_pioneers(a)
+	if group.is_empty() or nearby.is_empty():
+		_finish()
+		return
+	charter.shortlist=nearby
+	charter.scores=scores
+	charter.attempt=0
+	party=group
+	for id in party: a.people[id].booked=true
+	started=a.tick
+
 func _progress():
 	var a:=towns[origin]
 	if leg==GATHER:
-		if a.tick-started>1200 or (mode==FOUND and not _ready_to_found(a)):
+		if scouting:
+			_explore(a)
+			return
+		if a.tick-started>1200:
 			_finish()
 			return
 		if mode==FOUND and charter.cursor<Charter.SIDE*Charter.SIDE: charter.scan(towns)
@@ -622,7 +696,15 @@ func _progress():
 		for id in party:
 			var p:=a.people[id]
 			if p.task!=Town.MEET or p.walking(): return
+			if mode==FOUND and not by_river() and p.cell!=a.site.store:
+				a._plan(p,Town.MEET,a.site.store,0)
+				return
 		if mode==FOUND:
+			var stock:=a.trades._free(a)
+			if stock.x<KIT[1].y or stock.y<KIT[2].y or a.grain-a.held_grain<KIT[0].y+2 or not strategy.siege(origin).is_empty(): return
+			if charter.attempt<charter.shortlist.size() and not charter.vacant(self,charter.shortlist[charter.attempt]):
+				charter.attempt+=1
+				return
 			var site:=charter.scan(towns)
 			if site: _launch(site)
 			elif charter.source<0: _finish()
@@ -702,13 +784,16 @@ func _decide(t:Town):
 	if t.tick<next_decision: return
 	next_decision=t.tick+60
 	if t.tick>=next_found and automatic_count()<LIMIT:
-		for a in towns:
-			if not _ready_to_found(a): continue
+		for offset in towns.size():
+			var a:=towns[(offset+t.tick/YEAR)%towns.size()]
+			if not _ready_to_found(a) or not strategy.siege(a.number).is_empty(): continue
 			var group:=_pioneers(a)
 			if group.is_empty(): continue
 			var water:=a.port.ready() and a.port.reach.y-a.port.reach.x>=FOUND_REACH
 			if water: water=a.port.reserve(a,a.port.COLONY,group)
-			if not water and automatic_count()>=3: continue
+			if not water:
+				scouting=true
+				group.resize(1)
 			_plan(FOUND,a.number,-1,group)
 			next_found=t.tick+YEAR
 			return

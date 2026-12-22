@@ -54,7 +54,7 @@ func map(g):
 			line.append(g.camera.unproject_position(source.port.sample(source,j*.01)))
 		g.draw_polyline(line,g.INK,4.)
 		g.draw_polyline(line,Color("84e7dd"),2.)
-	if r.leg!=Network.GATHER:
+	if r.leg!=Network.GATHER or r.scouting:
 		var p:Town.Person=g.town.people[r.party[0]]
 		var pos:Vector2=g.camera.unproject_position(p.current).round()
 		g.draw_circle(pos,5.,g.INK)
@@ -98,12 +98,16 @@ func _journey(g,r:Network,o:Vector2):
 	var a:=r.dest if r.leg==Network.BACK else r.origin
 	var b:=r.origin if r.leg==Network.BACK else r.dest
 	var title:String=["","Fundación","Mudanza","Trueque","Guerra"][r.mode]
+	if r.scouting: title="Exploración"
 	title+=" por río" if r.by_river() else "   ·   "+p.first_name
 	g._text(o+Vector2(0,13),title,g.GOLD,12)
 	var route:String=Network.Realms.place_name(a)+" → "+(Network.Realms.place_name(b) if b>=0 else "Buscando tierras")
 	g._text(o+Vector2(0,31),route,g.TEXT,11)
 	var status:="Reunión en el puerto" if r.by_river() else "Reunión en la plaza"
 	var progress:=0.
+	if r.scouting:
+		status="Busca tierras libres" if r.surveyed==Town.Site.NONE else "Explora "+str(r.surveyed)
+		progress=(p.waypoint-1+p.travel)/maxi(1,p.path.size()-1)
 	if r.leg!=Network.GATHER:
 		progress=(p.waypoint-1+p.travel)/maxi(1,p.path.size()-1)
 		if r.by_river():

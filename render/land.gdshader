@@ -12,6 +12,11 @@ uniform sampler2D footpaths:filter_linear,repeat_disable;
 
 #include "res://render/domain.gdshaderinc"
 uniform bool domain_lines=false;
+uniform int relation_mode=0;
+uniform float relation_pulse=0.;
+uniform vec4 ally_mark : source_color = vec4(0.333333,0.85098,1.,1.);
+uniform vec4 enemy_mark : source_color = vec4(1.,0.22353,0.22745,1.);
+uniform vec4 crown_mark : source_color = vec4(1.,0.87451,0.51373,1.);
 
 // Filtered coverage gives a continuous isoline on the actual terrain.
 // Equal-coloured provinces have no internal edge, even at a triple point.
@@ -34,6 +39,15 @@ vec4 province(sampler2D stamp,vec2 uv,float scale){
 		stroke=max(stroke,smoothstep(.055,.17,divide)*.64);
 	}
 	float alpha=domain_fill ? .40*coverage : 0.;
+	if(relation_mode!=0 && domain_fill){
+		vec3 accent=relation_mode==1 ? ally_mark.rgb : enemy_mark.rgb;
+		if(distance(ink,accent)<.065) alpha=(.55+.32*relation_pulse)*coverage;
+		if(relation_mode==2 && distance(ink,crown_mark.rgb)<.065){
+			float edge=max(max(distance(l.rgb,m.rgb),distance(r.rgb,m.rgb)),max(distance(t.rgb,m.rgb),distance(b.rgb,m.rgb)));
+			rim=max(rim,smoothstep(.03,.30,edge));
+			alpha=.46*coverage;
+		}
+	}
 	vec3 tint=ink*ink*.62+ink*.38;
 	return vec4(mix(tint*alpha*(1.-stroke),tint*.89,rim),mix(max(stroke,alpha),.95,rim));
 }

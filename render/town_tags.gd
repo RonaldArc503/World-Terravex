@@ -52,33 +52,61 @@ func caption(net:Network,id:int) -> String:
 	return title+" · "+amount(pop)
 
 
-# Pixel blades, brass guards and the spark at their intersection.
-func _swords(g,c:Vector2):
-	g.draw_rect(Rect2(c-Vector2(9,9),Vector2(18,18)),Color("83382e"))
-	for side in [-1,1]:
-		var d:=Vector2(side,-1)
-		var n:=Vector2(1,side)
-		g.draw_line(c-d*7,c+d*6,g.INK,4.)
-		g.draw_line(c-d*3,c+d*6,Color("acf0fa"),2.)
-		g.draw_line(c-d*3+n,c+d*6+n,Color("fff8df"),1.)
-		g.draw_line(c-d*4-n*2,c-d*4+n*2,g.GOLD,2.)
-		g.draw_rect(Rect2(c-d*7-Vector2.ONE,Vector2(2,2)),g.GOLD)
-	g.draw_rect(Rect2(c-Vector2(2,1),Vector2(5,2)),Color("fff289"))
-	g.draw_rect(Rect2(c-Vector2(1,2),Vector2(2,5)),Color("fff289"))
+# HUD clock only. Geometry is drawn directly on the existing canvas.
+func _badge(g,c:Vector2,kind:String):
+	var time:float=g.strategy_panel.clock
+	if kind=="ally":
+		var points:=PackedVector2Array([c+Vector2(-7,-6),c+Vector2(7,-6),c+Vector2(6,3),c+Vector2(0,8),c+Vector2(-6,3)])
+		g.draw_colored_polygon(points,Color("339fc9"))
+		g.draw_polyline(points+PackedVector2Array([points[0]]),Color("a9edff"),1.)
+		for i in [-1,1]:
+			g.draw_arc(c+Vector2(i*2,-1),3.,0.,TAU,10,g.TEXT,1.6)
+		return
+	if kind=="war":
+		var x:=fposmod(time,2.3)
+		var gap:=3.5*(smoothstep(.14,.56,x)-smoothstep(.56,.78,x))
+		g.draw_rect(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("753730"))
+		for side in [-1,1]:
+			var d:=Vector2(side*(.91-gap*.11),-1)
+			var n:=Vector2(1,side)
+			var o:=c-Vector2(side*gap,0)
+			g.draw_line(o-d*7,o+d*6,g.INK,4.)
+			g.draw_line(o-d*3,o+d*6,Color("acf0fa"),2.)
+			g.draw_line(o-d*3+n,o+d*6+n,g.TEXT,1.)
+			g.draw_line(o-d*4-n*2,o-d*4+n*2,g.GOLD,2.)
+			g.draw_rect(Rect2(o-d*6-Vector2.ONE,Vector2(2,2)),g.GOLD)
+		if x>=.75 and x<1.04:
+			var k:=1.-smoothstep(.8,1.04,x)
+			for d in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+				g.draw_line(c+d*(1.-k)*4,c+d*5,Color(1.,.91,.43,k),1.6)
+		return
+	var peace:=kind=="peace"
+	var at:=c+Vector2(-5,7)
+	var lift:=0. if peace else 3.*sin(time*9.)
+	g.draw_line(at,at-Vector2(0,14+lift),g.GOLD,2.)
+	at.y-=13+lift
+	g.draw_colored_polygon(PackedVector2Array([at,at+Vector2(12,1),at+Vector2(9,5),at+Vector2(12,9),at+Vector2(0,8)]),Color("fffceb") if peace else Color("f55241"))
+	if not peace: g._text(at+Vector2(3,8),"!",g.TEXT,9)
 
 func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	var r:Realms=g.sim.routes.realms
 	var seat:=id<r.seats.size()
 	var cap:int=r.seats[id].capital if seat else id
 	var tint:Color=g.sim.routes.towns[id].culture.livery if seat else Realms.tint(id)
-	if seat and g.strategy_panel.layers.allies: tint=g.strategy_panel.tint(g.sim.routes,cap)
-	var war:=id in fighting
+	if seat and g.strategy_panel.palette.enabled: tint=g.strategy_panel.tint(g.sim.routes,cap)
+	var panel=g.strategy_panel
+	if panel.selected>=0 and tint.v<.75: tint=tint.lightened(.46)
+	var marks:Array[String]=[]
+	if id in fighting: marks.append("declaration" if panel.announcements.get(cap,0.)>panel.clock else "war")
+	if panel.truces.get(cap,0.)>panel.clock: marks.append("peace")
+	if panel.palette.shields.has(cap) and (panel.selected<0 or not panel.layers.allies or panel.palette.contacts.has(cap) or panel.selected==id or r.seats[panel.selected].capital==cap):
+		marks.append("ally")
 	var crown:=seat and cap==id and tier>=HOUSE and not political
 	var name:=caption(g.sim.routes,id) if seat else Realms.place_name(id)
 	var font_size:=10 if tier==LOCAL else 11
 	var w:=ceili(g.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)+(34 if political else 18)
 	if crown: w+=14
-	if war: w+=22
+	w+=marks.size()*21
 	var front:Dictionary=g.sim.routes.strategy.districts.get(id,{})
 	var progress:bool=front.get("pct",0)>0 and tier!=WORLD
 	var h:=23 if political else (16 if tier==LOCAL else 19)
@@ -95,6 +123,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	var placed:=false
 	for step in range(1+2*ceili(limit.y/(h+6.))):
 		var overlap:=false
+		if g.strategy_panel.selected>=0 and box.intersects(Rect2(6,43,208,16*g.strategy_panel.lines.size()+16)): overlap=true
 		for other in labels.values():
 			if box.grow(4.).intersects(other):
 				overlap=true
@@ -127,7 +156,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 			g.draw_rect(Rect2(pos+Vector2(i+8,12-high),Vector2(1,high)),g.GOLD)
 		g.draw_rect(Rect2(pos+Vector2(8,13),Vector2(9,1)),g.GOLD)
 	g._text(pos+Vector2(25 if political else (23 if crown else 9),15 if political else (12 if tier==LOCAL else 14)),name,Color(tint,opacity),font_size)
-	if war: _swords(g,pos+Vector2(w-11,head/2))
+	for j in marks.size(): _badge(g,pos+Vector2(w-11-j*21,head/2),marks[j])
 	if progress:
 		var ink:Color=g.strategy_panel.tint(g.sim.routes,front.leading)
 		var y:=pos.y+head

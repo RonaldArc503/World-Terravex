@@ -253,6 +253,11 @@ func _run():
 	viewport=root.get_visible_rect().size
 	label=str(game.map.extent*2)
 	print("Ventana ",DisplayServer.window_get_size()," · lienzo ",viewport," · lado ",label)
+	# The listener may move past either bank while panning outside the map.
+	for rivers in range(1,4):
+		var basin:=States.Sim.Basin.new(31415,{"size":144,"rivers":rivers})
+		for x in [-basin.extent-8,basin.extent+8]:
+			check(basin.lane(x)==basin.lane(signi(x)*basin.extent) and basin.distance_to_bank(x,0.)>0.,"Cauce exterior · "+str(rivers))
 	var initial:=var_to_bytes(States.capture(game.sim))
 	perimeter()
 	keys()

@@ -63,6 +63,8 @@ var font:=ThemeDB.fallback_font
 
 func bind(model:Walkers,cam:Camera3D,woods:Forest,ground:Valley,village:Camp):
 	tags.tier=-1
+	shelter_town=null
+	family_town=null
 	mouse_filter=MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sim=model
@@ -191,6 +193,7 @@ func plant_at(c:Vector2i):
 
 func action(code:int):
 	if code in [KEY_L,KEY_O,KEY_F2,KEY_F4,KEY_P]:
+		strategy_panel.tab=""
 		routes_open=false
 		port_open=false
 		harbor.tracking=false
@@ -580,16 +583,27 @@ func _draw_trades(o:Vector2):
 		_text(o+Vector2(10,352),"Especialista a los 12 puntos",DIM,10)
 		_text(o+Vector2(10,366),"Maestría a los 70 puntos",DIM,10)
 
-func _draw_family(o:Vector2):
-	var pairs:=0
-	var children:=0
-	var elders:=0
+var family_tick:=-1
+var family_counts:=Vector4i.ZERO
+var family_town:Town
+var family_size:=-1
+
+func _count_families():
+	if family_town==town and family_tick==town.tick and family_size==town.living.size(): return
+	family_town=town
+	family_tick=town.tick
+	family_size=town.living.size()
+	family_counts=Vector4i.ZERO
 	for person in town.living:
-		if person.partner>=0 and person.female: pairs+=1
-		if person.age<18: children+=1
-		if person.age>=60: elders+=1
+		if person.partner>=0 and person.female: family_counts.x+=1
+		if person.age<18: family_counts.y+=1
+		if person.age>=60: family_counts.z+=1
+		if person.due>0: family_counts.w+=1
+
+func _draw_family(o:Vector2):
+	_count_families()
 	var family:=town.family
-	_text(o+Vector2(10,187),"Parejas %d  ·  Menores %d  ·  60+ %d"%[pairs,children,elders],GOLD,10)
+	_text(o+Vector2(10,187),"Parejas %d  ·  Menores %d  ·  60+ %d"%[family_counts.x,family_counts.y,family_counts.z],GOLD,10)
 	_text(o+Vector2(10,204),"Nacimientos %d   ·   Muertes %d"%[family.births,family.deaths],DIM,10)
 	draw_line(o+Vector2(10,213),o+Vector2(179,213),LINE)
 	if _founder():
@@ -619,10 +633,11 @@ func _draw_family(o:Vector2):
 			_text(o+Vector2(10,300),"Hogar   "+(home.title(p.home) if home.stage==4 else "En obras"),DIM,11)
 	else:
 		_text(o+Vector2(10,233),"Vida en la aldea",TEXT,13)
-		_text(o+Vector2(10,252),"Bebés en camino   %d"%family.pending_births(town),LEAF,11)
+		_text(o+Vector2(10,252),"Bebés en camino   %d"%family_counts.w,LEAF,11)
 		_text(o+Vector2(10,269),"Llegadas de otros valles   %d"%family.arrivals,DIM,11)
-		_text(o+Vector2(10,289),"Elige un nombre para consultar",TEXT,10)
-		_text(o+Vector2(10,302),"su familia y su vivienda.",TEXT,10)
+		var limit:=family.growth_limit(town,family_size+family_counts.w+town.arrivals_due,family.beds(town))
+		_text(o+Vector2(10,289),"Recursos y vivienda disponibles" if limit.is_empty() else limit,LEAF if limit.is_empty() else GOLD,10)
+		_text(o+Vector2(10,302),"Elige un nombre para ver su familia.",TEXT,10)
 	draw_line(o+Vector2(10,310),o+Vector2(179,310),LINE)
 	_text(o+Vector2(10,327),"Último suceso",GOLD,11)
 	var news:="El grupo busca refugio" if family.recent.is_empty() else family.recent[-1]
@@ -631,7 +646,8 @@ func _draw_family(o:Vector2):
 func _draw_production(o:Vector2,compact:bool):
 	var y:=182
 	var total:=town.family.beds(town)
-	var need:=town.family.expected(town)
+	_count_families()
+	var need:=family_size+family_counts.w+town.arrivals_due
 	if need>total:
 		_text(o+Vector2(10,y),"Sin cama  %d"%(need-total),GOLD,11)
 	else:
@@ -872,6 +888,24 @@ func _draw_placement():
 	draw_rect(cancel_placement,Color("466450"))
 	_text(cancel_placement.position+Vector2(9,15),"Terminar",TEXT,11)
 
+var refuge_tally:={}
+var sleepers:={}
+var shelter_tick:=-1
+var shelter_town:Town
+
+func _count_shelter():
+	if shelter_town==town and shelter_tick==town.tick: return
+	shelter_town=town
+	shelter_tick=town.tick
+	refuge_tally.clear()
+	sleepers.clear()
+	for local in sim.routes.towns:
+		for person in local.living:
+			if not person.sheltered: continue
+			var slot:=person.service.refuge
+			if slot.x==town.number: refuge_tally[slot.y]=refuge_tally.get(slot.y,0)+1
+			if town==local and person.task==Town.REST: sleepers[person.hut]=sleepers.get(person.hut,0)+1
+
 func _draw():
 	actions.clear()
 	panels.clear()
@@ -891,20 +925,15 @@ func _draw():
 	if realms_open: realm_panel.map(self)
 	elif routes_open and not port_open: route_panel.map(self)
 	if town and camp_open and not routes_open and not camp.far:
-		var protected:={}
-		for local in sim.routes.towns:
-			for person in local.living:
-				var slot:=person.service.refuge
-				if person.sheltered and slot.x==town.number: protected[slot.y]=protected.get(slot.y,0)+1
+		_count_shelter()
+		var protected:=refuge_tally
 		for i in town.huts.size():
 			if protected.has(i):
 				var refuge:=camera.unproject_position(town.huts[i].base+Vector3.UP*3.05).round()
 				draw_rect(Rect2(refuge-Vector2(32,13),Vector2(65,17)),BASE)
 				_text(refuge-Vector2(27,1),"A salvo  %d"%protected[i],GOLD,11)
 				continue
-			var asleep:=0
-			for person in town.living:
-				if person.sheltered and person.task==Town.REST and person.hut==i: asleep+=1
+			var asleep:int=sleepers.get(i,0)
 			if asleep>0:
 				var sleep_at:=camera.unproject_position(town.huts[i].base+Vector3.UP*3.05).round()
 				draw_rect(Rect2(sleep_at-Vector2(18,13),Vector2(36,17)),BASE)
@@ -923,6 +952,7 @@ func _draw():
 		draw_arc(p,10.,0.,TAU,16,INK,4.)
 		draw_arc(p,10.,0.,TAU,16,shade,2.)
 	tags.draw(self)
+	strategy_panel.overlay(self)
 	if strategy_panel.tab!="":
 		strategy_panel.draw(self)
 		return

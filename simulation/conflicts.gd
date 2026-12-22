@@ -14,6 +14,10 @@ var occupations:Dictionary={}
 # Each record names the former crown, declaration clock and associated war.
 var rebellions:Dictionary={}
 var serial:=0
+# Transient transitions are consumed by the HUD. Loading a war never
+# replays its declaration. Only the authoritative pair table persists.
+var transitions:Dictionary={}
+var diplomacy_revision:=0
 var chronicle:Array=[]
 var fronts:Array=[]
 var deployed:Dictionary={}
@@ -157,9 +161,11 @@ func declare(net,a:int,b:int,reason:String,id:=0) -> int:
 	enemies[key]=id
 	_update_belligerents()
 	r.enemies=enemies
+	diplomacy_revision+=1
+	transitions[key]=true
 	treaties.erase(key)
 	r._change(key,_now(net),-55-r.ties[key].score,"guerra")
-	_event(net,w,"%s contra %s · %s"%[Realms.place_name(a),Realms.place_name(b),reason])
+	_event(net,w,"%s declara la guerra a %s · %s"%[Realms.place_name(a),Realms.place_name(b),reason])
 	return id
 
 func peace(net,a:int,b:int,reason:="Acuerdo bilateral"):
@@ -180,11 +186,13 @@ func peace(net,a:int,b:int,reason:="Acuerdo bilateral"):
 	w.pairs.erase(k)
 	w.attacks.erase(k)
 	enemies.erase(k)
+	diplomacy_revision+=1
+	transitions[k]=false
 	_update_belligerents()
 	treaties[k]=_now(net)+8*YEAR
 	r._change(k,_now(net),-r.ties[k].score,"paz")
 	r.ties[k].contact=_now(net)
-	_event(net,w,"%s y %s · %s"%[Realms.place_name(a),Realms.place_name(b),reason])
+	_event(net,w,"Paz · %s y %s · %s"%[Realms.place_name(a),Realms.place_name(b),reason])
 	if w.pairs.is_empty():
 		w.end=_now(net)
 		w.result=reason

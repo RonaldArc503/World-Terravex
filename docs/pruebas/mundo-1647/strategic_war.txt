@@ -1,0 +1,64 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+pre 116052 [{ "force": 10.9397325230769, "free": 10, "grain": 19, "cap": 0, "army": 10, "walls": 1, "busy": false }, { "force": 10.7040769230769, "free": 10, "grain": 0, "cap": 1, "army": 10, "walls": 2, "busy": false }, { "force": 9.06248, "free": 9, "grain": 26, "cap": 2, "army": 9, "walls": 3, "busy": false }, { "force": 8.6464, "free": 8, "grain": 7, "cap": 3, "army": 8, "walls": 1, "busy": false }]
+OK · Varias casas coordinan la ofensiva
+116053 0→1 Reunión 7/0 2→1 Reunión 7/0 3→1 Reunión 6/0 balance true
+OK · Reunión · restauración en 116053
+116240 0→1 Reunión 7/0 2→1 Marcha 7/10 3→1 Reunión 6/0 balance true
+OK · Marcha · restauración en 116240
+116283 0→1 Reunión 7/0 2→1 Marcha 7/10 3→1 Marcha 6/0 balance true
+116363 0→1 Marcha 7/0 2→1 Marcha 7/10 3→1 Marcha 6/0 balance true
+116548 0→1 Marcha 7/0 2→1 Marcha 7/10 3→1 Combate 6/0 balance true
+OK · Combate · restauración en 116548
+116549 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 6/10 balance true
+OK · Flecha · restauración en 116557
+116594 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 5/10 balance true
+116612 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 4/10 balance true
+116625 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 3/10 balance true
+116641 0→1 Combate 7/0 2→1 Marcha 7/0 3→1 Combate 3/10 balance true
+116642 0→1 Combate 7/10 2→1 Marcha 7/0 3→1 Combate 3/0 balance true
+116647 0→1 Combate 7/9 2→1 Marcha 7/0 3→1 Combate 3/0 balance true
+116650 0→1 Combate 7/9 2→1 Marcha 7/0 3→1 Combate 2/0 balance true
+116651 0→1 Combate 7/8 2→1 Marcha 7/0 3→1 Combate 2/0 balance true
+116678 0→1 Combate 7/7 2→1 Marcha 7/0 3→1 Combate 2/0 balance true
+116684 0→1 Combate 7/7 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+OK · Reunión · 640 pasos y balance
+116703 0→1 Combate 7/6 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116704 0→1 Combate 7/5 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116729 0→1 Combate 7/4 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116735 0→1 Combate 7/3 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116756 0→1 Combate 7/2 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116764 0→1 Combate 7/1 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116778 0→1 Combate 6/1 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116780 0→1 Combate 6/0 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116789 0→1 Ocupación 6/0 2→1 Ocupación 7/0 3→1 Ocupación 2/0 balance true
+OK · Ocupación · restauración en 116789
+116839 0→1 Retirada 6/0 2→1 Retirada 7/0 3→1 Retirada 2/0 balance true
+OK · Retirada · restauración en 116839
+OK · Cambio · restauración en 116839
+OK · Marcha · 640 pasos y balance
+117116 0→1 Retirada 6/0 2→1 Retirada 7/0 balance true
+117173 2→1 Retirada 7/0 balance true
+OK · Combate · 640 pasos y balance
+OK · Flecha · 640 pasos y balance
+117379 balance true
+OK · Ocupación · 640 pasos y balance
+OK · Retirada · 640 pasos y balance
+OK · Cambio · 640 pasos y balance
+[116052, 1, "Olmeda declara la guerra a Sauceda · Control del valle"]
+[116052, 1, "Casa Ámbar moviliza · 7 hacia Sauceda"]
+[116052, 1, "Casa Olmeda moviliza · 7 hacia Sauceda"]
+[116052, 1, "Casa Ribera moviliza · 6 hacia Sauceda"]
+[116548, 1, "Batalla de Sauceda · Olmeda contra Sauceda"]
+[116641, 1, "Batalla de Sauceda · Olmeda contra Sauceda"]
+[116684, 1, "Batalla de Sauceda · Olmeda contra Sauceda"]
+[116839, 1, "Sauceda · Conquista 100 % · plaza asegurada"]
+[116839, 1, "Sauceda · Cambio de bandera · bajas 11"]
+[116839, 1, "Sauceda · Cambio de bandera · bajas 0"]
+[116839, 1, "Sauceda · Cambio de bandera · bajas 4"]
+[116839, 1, "Olmeda somete a la casa Sauceda · 0 tropas"]
+[116839, 1, "Paz · Sauceda y Olmeda · Rendición total"]
+OK · Conquista y final
+OK · Proyectil
+GUERRA | errores 0
+[{ "force": 12.6698651707317, "free": 10, "grain": 15, "cap": 2, "army": 10, "walls": 1, "busy": false }, { "force": 8.05845161290323, "free": 8, "grain": 19, "cap": 2, "army": 8, "walls": 2, "busy": false }, { "force": 12.3000285714286, "free": 11, "grain": 7, "cap": 2, "army": 11, "walls": 3, "busy": false }, { "force": 5.63579310344828, "free": 5, "grain": 11, "cap": 2, "army": 5, "walls": 1, "busy": false }]

@@ -12,6 +12,8 @@ var internal:=false
 var accents:=PackedColorArray()
 var revision:=-1
 var palette_revision:=-1
+var focus_revision:=-1
+var last_pulse:=-1.
 var state:=-1
 var visible:=false
 
@@ -23,6 +25,8 @@ func bind(game):
 	internal=false
 	revision=-1
 	palette_revision=-1
+	focus_revision=-1
+	last_pulse=-1.
 	colors=grid.colors
 	layers.clear()
 	materials.clear()
@@ -66,11 +70,18 @@ func sync(guide,delta:float):
 	var panel=guide.strategy_panel
 	var net=guide.sim.routes
 	var recolor:=false
-	if panel.palette.enabled!=panel.layers.allies or revision!=net.realms.revision or palette_revision!=net.realms.relations_revision:
-		recolor=panel.palette.sync(net,panel.layers.allies)
+	if focus_revision!=panel.focus_revision or revision!=net.realms.revision or palette_revision!=net.realms.relations_revision:
+		focus_revision=panel.focus_revision
+		recolor=panel.palette.sync(net,panel.layers.allies,panel.selected,panel.layers.enemies)
+		materials[0].set_shader_parameter("relation_mode",0 if panel.palette.focus<0 else (2 if panel.layers.enemies else 1))
+		if panel.selected>=0: panel.describe(net)
 		palette_revision=net.realms.relations_revision
+	var pulse:float=panel.pulse()
+	if last_pulse!=pulse:
+		last_pulse=pulse
+		materials[0].set_shader_parameter("relation_pulse",pulse)
 	colors=panel.palette.colors
-	var detail:bool=guide.tags.tier<guide.tags.WORLD and not panel.layers.allies
+	var detail:bool=guide.tags.tier<guide.tags.WORLD and not panel.palette.enabled
 	var transition:bool=internal!=detail or revision!=net.realms.revision
 	if transition:
 		internal=detail

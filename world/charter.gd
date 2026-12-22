@@ -75,6 +75,31 @@ func _sample(t:Town,all:Array,c:Vector2i):
 	scores.insert(i,-quality)
 	shortlist.insert(i,c)
 
+func vacant(net,lot:Vector2i) -> bool:
+	# Keep both shelter plots, access and meeting point outside other claims.
+	for t in net.towns:
+		if t.site.store.distance_squared_to(lot)<GAP*GAP: return false
+	for y in range(-6,8):
+		for x in range(-6,8):
+			if net.territory.at(lot+Vector2i(x,y))>=0: return false
+	return true
+
+func report(t:Town,net,at:Vector2i) -> String:
+	var forest:=0
+	var rocks:=0
+	var ridge:=false
+	var border:=-1
+	for y in range(-10,11):
+		for x in range(-10,11):
+			var c:=at+Vector2i(x,y)
+			if not t.nav.area.has_point(c): continue
+			if t.eco.trees.has(c): forest+=1
+			if t.eco.stones.has(c): rocks+=1
+			if t.nav.grade_at[t.nav.index(c)]>.32: ridge=true
+			var owner:int=net.territory.at(c)
+			if owner>=0 and owner!=t.number: border=owner
+	return "%s · %s · %d árboles · %d rocas%s"%[at,"ladera y costa" if ridge else "ribera",forest,rocks," · frontera "+net.Realms.place_name(border) if border>=0 else ""]
+
 func _claim(t:Town,a:Vector2i) -> Site:
 	if not _lot(t,a): return null
 	var nav:=t.nav

@@ -1,0 +1,17 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Las filas rápidas respetan el esquema
+OK · Búsqueda sin fruta
+OK · Se actualiza el sector de la reserva
+OK · Respeta un recurso reclamado
+OK · Detecta la liberación
+OK · Se recupera la búsqueda real al quedar fruta libre
+OK · Un cambio lejano conserva el recorrido
+OK · Una obra local invalida el recorrido
+OK · No se tala un brote
+OK · La madurez devuelve la madera a la búsqueda
+OK · Tala y plantación invalidan la zona
+OK · Captura exacta aunque se sustituya la planta en la misma celda
+OK · 1.000 llegadas sin límite de población
+OK · Identidades y estado tras recuperar la población ampliada
+RECURSOS | errores 0

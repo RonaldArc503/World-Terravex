@@ -71,6 +71,28 @@ var stats:=false
 var follow:=-1
 var accumulator:=0.0
 var pending_time:=0.
+var last_rate:=-1
+
+# Fixed slices are shared by the worker and the single-threaded path.
+# Only an unfinished fraction belongs to the next playback rate.
+func _clock(delta:float) -> float:
+	var rate:=0 if paused else clampi(guide.speed,1,5)
+	if rate!=last_rate:
+		pending_time=0.
+		queued=0.
+		accumulator=fmod(accumulator,Walkers.SLICE)
+		last_rate=rate
+	if not rate: return 0.
+	var due:=minf(pending_time,MAX_CARRY)+minf(delta,.25)*rate
+	pending_time=0.
+	return due
+
+func _elapsed_world(seconds:float):
+	visual_time+=seconds
+	if cycling:
+		hour+=seconds*.07854
+		_light()
+
 const SIM_BUDGET_US:=8500
 const MAX_CARRY:=.20
 var population:=60
@@ -96,12 +118,14 @@ var tick_samples:=PackedFloat64Array()
 class WarStep:
 	var model:Walkers
 	var budget:=0.
+	var consumed:=0.
 	var micros:=0
 	var job:=-1
 	var measured:=false
 	var samples:=PackedFloat64Array()
 	func advance():
 		var start_tick:=model.tick
+		consumed=0.
 		micros=0
 		samples.clear()
 		while budget>=Walkers.SLICE:
@@ -112,6 +136,7 @@ class WarStep:
 			micros+=cost
 			if measured: samples.append(cost*.001)
 			budget-=Walkers.SLICE
+			consumed+=Walkers.SLICE
 
 var war_step:=WarStep.new()
 var queued:=0.
@@ -131,10 +156,11 @@ func _post_draw():
 	war_step.job=-1
 	war_step.model=null
 	worker_us=war_step.micros
+	_elapsed_world(war_step.consumed)
 	if war_step.measured: tick_samples.append_array(war_step.samples)
 	accumulator=war_step.budget
 	if accumulator>=Walkers.SLICE:
-		pending_time=accumulator
+		pending_time=minf(accumulator,MAX_CARRY)
 		accumulator=0.
 
 func _ready():
@@ -536,7 +562,7 @@ func toggle_politics(option:String):
 	match option:
 		"houses":
 			inspect_house(guide.town.number)
-		"wars","relations":
+		"wars","relations","journal":
 			guide.clear()
 			guide.camp_open=false
 			guide.opened=false
@@ -544,13 +570,32 @@ func toggle_politics(option:String):
 			panel.cursor=0
 			panel.history=false
 			panel.page=0
-		"allies":
-			if panel.layers.allies: guide.show_land=true
+		"allies","enemies":
+			panel.focus_revision+=1
+			if panel.layers[option]:
+				panel.layers["enemies" if option=="allies" else "allies"]=false
+				guide.clear()
+				guide.camp_open=false
+				guide.opened=false
+				guide.show_land=true
+				panel.pulse_time=0.
+				if panel.selected<0: guide.notify("Elige un reino por su nombre o territorio")
+			else: panel.selected=-1
+		"columns":
+			panel.troops.reset()
+			if panel.layers.columns:
+				guide.clear()
+				guide.camp_open=false
+				guide.opened=false
 		"names": guide.show_names=not guide.show_names
 		"land":
 			guide.show_land=not guide.show_land
 			guide.show_boundaries=guide.show_land
-			if not guide.show_land: panel.layers.allies=false
+			if not guide.show_land:
+				panel.layers.allies=false
+				panel.layers.enemies=false
+				panel.selected=-1
+				panel.focus_revision+=1
 			if not guide.show_land and guide.realm_panel.territorial: close_territory()
 		"lines": guide.show_boundaries=not guide.show_boundaries
 		"info":
@@ -591,12 +636,13 @@ func _select_territory(pos:Vector2) -> bool:
 		if rect.has_point(pos): return false
 	for id in guide.tags.labels:
 		if guide.tags.labels[id].has_point(pos):
-			inspect_house(id)
+			if not guide.strategy_panel.select(self,id): inspect_house(id)
 			return true
 	if not (guide.show_land or guide.show_boundaries): return false
 	var c:=guide.ground_cell(pos)
 	var id:=sim.routes.territory.at(c)
-	if id>=0: inspect_territory(id,c)
+	if id>=0:
+		if not guide.strategy_panel.select(self,id): inspect_territory(id,c)
 	else:
 		if guide.realm_panel.territorial: close_territory()
 		guide.notify("Sin dominio territorial")
@@ -956,7 +1002,7 @@ func command(code:int):
 		KEY_N: hour=PI if cos(hour)>0. else 0.; _light()
 		KEY_T: forest.toggle_cover()
 		KEY_M:
-			if map.version>1: atlas.open(sim,focus,guide.strategy_panel.layers.allies)
+			if map.version>1: atlas.open(sim,focus,guide.strategy_panel.layers.allies,guide.strategy_panel.selected,guide.strategy_panel.layers.enemies)
 			else: guide.notify("El atlas está disponible en los mundos nuevos")
 		KEY_F5:
 			if saves.enabled: saves.manual()
@@ -1061,11 +1107,10 @@ func _process(delta:float):
 			saves.skip_frame=false
 	sim_us=worker_us
 	worker_us=0
+	var due:=_clock(delta)
 	if not paused and (not benchmark_army or elapsed>=2.):
 		var revision:=guide.town.revision if has_camp() else 0
-		visual_time+=delta
-		var due:=pending_time+minf(delta,.25)*guide.speed
-		pending_time=0.
+		var consumed:=0.
 		if sim.routes.strategy.deployed.size()>=160 and is_processing() and DisplayServer.get_name()!="headless":
 			queued+=due
 		else:
@@ -1076,7 +1121,7 @@ func _process(delta:float):
 			# Yield before another village update, never inside one. Carry the
 			# exact remainder, and force catch-up if the queue starts growing.
 			if sim.phase==0 and sim_us>=SIM_BUDGET_US and (accumulator<=MAX_CARRY or sim.tick-start_tick>=2) and sim.tick>start_tick:
-				pending_time=accumulator
+				pending_time=minf(accumulator,MAX_CARRY)
 				accumulator=0.
 				break
 			var start:=Time.get_ticks_usec()
@@ -1085,12 +1130,11 @@ func _process(delta:float):
 			sim_us+=cost
 			if benchmark>0. and elapsed>=2.: tick_samples.append(cost*.001)
 			accumulator-=Walkers.SLICE
+			consumed+=Walkers.SLICE
 		if camp_view and guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and camps.size()<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
 			_frame_village()
-		if cycling:
-			hour+=delta*.07854
-			_light()
+		if consumed>0.: _elapsed_world(consumed)
 	_sync_visuals(delta)
 	soundscape.update(self,delta)
 	if saves.enabled: saves.update(delta)
@@ -1106,6 +1150,7 @@ func _sync_visuals(delta:float):
 		guide.notify("La presa ha sido capturada")
 		follow=-1
 	_view(delta)
+	guide.strategy_panel.update(guide,delta)
 	guide.tags.update(guide,delta)
 	political_view.sync(guide,delta)
 	forest.set_zoom(zoom)

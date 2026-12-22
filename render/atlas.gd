@@ -42,12 +42,12 @@ func _ready():
 	texture_filter=TEXTURE_FILTER_NEAREST
 	hide()
 
-func open(sim:Sim,focus:Vector3,allies:=false):
+func open(sim:Sim,focus:Vector3,allies:=false,seat:=-1,foes:=false):
 	if source!=sim.get_instance_id():
 		reset()
 		source=sim.get_instance_id()
 	model=sim
-	if palette.sync(sim.routes,allies):
+	if palette.sync(sim.routes,allies,seat,foes):
 		layers.erase(8)
 		images.erase(8)
 	eye=Vector2i(roundi(focus.x),roundi(focus.z))
@@ -284,7 +284,7 @@ func _draw():
 			draw_rect(Rect2(x,276,9,9),tint)
 			_text(x+13,285,Sim.Routes.Realms.place_name(i),tint,11)
 			x+=60 if model.routes.realms.seats.size()>3 else 76
-		_text(389,301,"Mismo color · aliados o un mismo reino" if palette.enabled else LEGENDS[selected],DIM,10)
+		_text(389,301,"Rojo · enemigos activos" if palette.hostile and palette.focus>=0 else ("Mismo color · aliados o un mismo reino" if palette.enabled else LEGENDS[selected]),DIM,10)
 	else: _text(389,286,LEGENDS[selected],GOLD,12)
 	if not model.nav.area.has_point(c):
 		_text(389,321,"Cámara fuera del área jugable",GOLD,12)

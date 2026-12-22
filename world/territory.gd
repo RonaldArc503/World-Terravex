@@ -226,7 +226,8 @@ func found(net):
 		sizes.append(0)
 		previous.append(0)
 		trend.append(0)
-		_inspect(net,i,true)
+		# A convoy establishes a foothold. Later surveys grow it with local work.
+		_inspect(net,i,net.towns[i].founded==0 or net.towns[i].pioneer)
 	_politics(net)
 
 func start(net):
@@ -253,6 +254,7 @@ func advance(net):
 	if tick%360==0:
 		for i in sizes.size():
 			trend[i]=sizes[i]-previous[i]
+			if trend[i]>=32: net.realms.count_event(net.towns[i].family.clock,i,"Expansión · celdas +",trend[i])
 			previous[i]=sizes[i]
 
 # Caches (edge contacts, costs, dirty tiles) are derived from these data.

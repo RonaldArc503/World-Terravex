@@ -3,7 +3,7 @@ extends RefCounted
 const Town=preload("res://simulation/settlement.gd")
 const YEAR:=Town.Family.YEAR
 const TERM:=8*YEAR
-const HISTORY:=80
+const HISTORY:=320
 const NAMES:=["Ámbar","Sauceda","Olmeda","Ribera"]
 const PEOPLES:=["Albares","Sálvaros","Olmedanos","Ribereños"]
 const COLORS:=[Color("ffce78"),Color("6edaff"),Color("ff836c"),Color("cdb4ff"),Color("7be59b"),Color("f784b1"),Color("e1eb68"),Color("63edd6")]
@@ -73,6 +73,20 @@ func _valid_lords(data:Dictionary) -> bool:
 			cursor=data[cursor]
 		if data.has(cursor): return false
 	return true
+
+# Group the high-volume counters in the same persisted diary as politics.
+func count_event(clock:int,i:int,kind:String,amount:=1):
+	var year:="%d  ·  "%[1+clock/YEAR]
+	var name:=place_name(i)
+	if i<seats.size() and seats[i].capital!=i: name+=" ("+place_name(seats[i].capital)+")"
+	var label:=name+" · "+kind+" "
+	var prefix:=year+label
+	for j in range(history.size()-1,-1,-1):
+		if not history[j].begins_with(year): break
+		if history[j].begins_with(prefix):
+			history[j]=prefix+str(int(history[j].substr(prefix.length()))+amount)
+			return
+	record(clock,label+str(amount))
 
 func record(clock:int,event:String):
 	if history.size()>=HISTORY: history.remove_at(0)
@@ -156,6 +170,7 @@ func _change(key:Vector2i,clock:int,delta:int,why:String):
 	tie.score=clampi(tie.score+delta,-100,100)
 	if before==tier(tie.score): return
 	tie.allied=clock if tie.score>=ALLY else -1
+	if why in ["guerra","paz"]: return # The conflict ledger names both parties and the cause.
 	record(clock,"%s y %s · %s (%s)"%[place_name(key.x),place_name(key.y),tier(tie.score),why])
 
 func contact(a:int,b:int,clock:int,trade:bool):
@@ -238,7 +253,7 @@ func restore(data,network) -> bool:
 	for i in count:
 		var cap:int=data.seats[i].capital
 		if data.seats[cap].capital!=cap: return false
-		if cap!=i and (towns[cap].lodge<0 or towns[i].lodge<0): return false
+		if cap!=i and (towns[cap].lodge<0 or (towns[i].lodge<0 and (towns[i].founded<=0 or towns[i].pioneer))): return false
 		for j in i:
 			var tie=data.ties.get(Vector2i(j,i))
 			if not tie is Dictionary or tie.size()!=4: return false

@@ -180,7 +180,6 @@ func _pair(town,p,other):
 	p.partner=other.id
 	other.partner=p.id
 	unions+=1
-	house(town)
 	record(town,p.first_name+" y "+other.first_name+" forman pareja")
 
 func _newcomer(town,female:bool,age:int,home:int):
@@ -223,38 +222,64 @@ func _birth(town,mom):
 	mom.due=0
 	mom.ready_at=clock+YEAR*2
 	births+=1
+	town.guard.log_event(town,"Nacimientos")
 	house(town)
 	record(town,"Nació %s · %s y %s"%[child.first_name,mom.first_name,dad.first_name])
 
 func _free_food(town) -> int:
 	return town.grain+town.pantry-town.held_meals-town.held_grain+town.port.fish-town.port.held+town.mill.bread-town.mill.held
 
+# The same provisions test feeds the household panel and the decision.
+func growth_limit(town,size:int,capacity:int) -> String:
+	if town.completed<2: return "Faltan refugios"
+	if town.lodge<0: return "Falta la casa comunal"
+	if size>=capacity: return "Faltan plazas en las viviendas"
+	if town.guard.unrest>=50: return "Inestabilidad en la aldea"
+	var reserve:int=maxi(6,ceili(size*.08))+size-town.living.size()-town.arrivals_due
+	if _free_food(town)<reserve: return "Faltan reservas de comida"
+	return ""
+
 func _decide(town):
 	if town.completed<2: return
-	for p in town.living:
+	# Match a bounded batch, then consider existing households in the same turn.
+	var paired:=0
+	var limit:=clampi(town.living.size()/20,1,6)
+	var attempts:=0
+	var offset:int=0 if town.living.size()<=120 else (clock/60*17)%town.living.size()
+	for i in town.living.size():
+		var p=town.living[(offset+i)%town.living.size()]
 		if p.booked or p.age<ADULT or p.age>=SENIOR or p.partner>=0: continue
+		if town.living.size()>120 and attempts>=16: break
+		attempts+=1
 		var other:=_partner(town,p)
 		if other<0: continue
 		_pair(town,p,town.people[other])
-		return
+		paired+=1
+		if paired>=limit: break
+	if paired: house(town)
 	var size:=expected(town)
-	if town.lodge<0 or size>=beds(town) or _free_food(town)<maxi(6,size-2): return
+	# Food for the household and dependents, excluding meals already claimed.
+	# A whole year's census in storage used to exceed the granary itself.
+	if not growth_limit(town,size,beds(town)).is_empty(): return
 	var choice=null
 	for p in town.living:
 		if p.service.alert or p.booked or not p.female or p.partner<0 or p.due>0 or p.ready_at>clock: continue
-		if p.age<ADULT or p.age>=48 or p.children.size()>=3: continue
+		if p.age<ADULT or p.age>=48 or p.children.size()>=3 or p.home<0: continue
+		if not town.damage.available(Town.Damage.HOUSE,p.home): continue
 		var mate=town.people[p.partner]
-		if mate.service.alert or mate.booked or mate.age>=SENIOR or p.appetite>.72 or mate.appetite>.72: continue
+		if mate.home<0 or not mate.alive or mate.village!=town.number or mate.service.alert or mate.booked or mate.age>=SENIOR or p.appetite>.72 or mate.appetite>.72: continue
 		if choice==null or p.children.size()<choice.children.size(): choice=p
 	if choice!=null:
 		choice.due=clock+TERM
 		house(town)
 		record(town,choice.first_name+" espera un bebé")
 		return
+	if paired: return
 	# A closed valley of three founder couples soon has only close relatives.
 	# An outsider can settle only for an unpaired descendant with no local match.
 	for p in town.living:
 		if p.booked or p.age<23 or p.age>=40 or p.partner>=0 or p.generation<2: continue
+		if attempts>=16 and town.living.size()>120: return
 		if clock<next_event or _free_food(town)<size: continue
 		var newcomer=_newcomer(town,not p.female,p.age,p.home)
 		arrivals+=1
@@ -279,6 +304,7 @@ func advance(town):
 		if not p.booked and not p.service.alert and p.age>=p.lifespan and p.task==town.IDLE and p.cargo==town.EMPTY:
 			town.retire(p)
 			deaths+=1
+			town.guard.log_event(town,"Muertes naturales")
 			changed=true
 			record(town,"%s murió a los %d años"%[p.first_name,p.age])
 	if changed and town.completed>=2: house(town)

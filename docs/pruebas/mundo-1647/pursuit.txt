@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Herido persigue a un superviviente que se aleja y vuelve a golpear
+OK · Fin de una persecución fuera del radio de combate
+OK · Pareja de incursión
+OK · La pareja combate hasta la última baja
+OK · Recuperación de barrios
+Defensa · paso 116519 salud mínima 4 · orden { 2: [0, 116564, 116879] }
+[116052, 1, "Ámbar declara la guerra a Olmeda · Incursión"]
+[116052, 1, "Casa Ámbar moviliza · 2 hacia Olmeda"]
+[116446, 1, "Batalla de Olmeda · Ámbar contra Olmeda"]
+[116519, 1, "Olmeda · Invasores derrotados · bajas 2"]
+[116519, 1, "Olmeda prepara la contraofensiva"]
+[116640, 1, "Casa Olmeda moviliza · 7 hacia Ámbar"]
+[116640, 1, "Contraofensiva de Olmeda hacia Ámbar"]
+OK · Contraofensiva decidida por los supervivientes
+OK · Conservación de víveres
+OK · Contingente organizado con reserva
+OK · La paz cancela ataques y proyectiles
+PERSECUCIÓN | errores 0

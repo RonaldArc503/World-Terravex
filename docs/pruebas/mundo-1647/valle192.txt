@@ -1,0 +1,200 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Mapa 192 m
+31415 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 3, 11, (0, 5)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 6, 6, 15, 11, (2, 0)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[18, 7, 7, 31, 10, (0, 3)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 8, 9, 15, 8, (0, 0)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 paso 17114 Exploración · (-16, -29) · ladera y costa · 84 árboles · 5 rocas
+31415 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[26, 9, 10, 26, 8, (10, 2)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[32, 10, 12, 16, 6, (9, 7)]] trueques 0 colonos 0 mudanzas 0 estado 1/0
+31415 paso 21675 Exploración · (10, 43) · ladera y costa · 96 árboles · 15 rocas
+31415 paso 24313 Exploración · (8, 43) · ladera y costa · 88 árboles · 13 rocas
+31415 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[39, 11, 14, 29, 2, (3, 4)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[44, 12, 15, 17, 2, (0, 3)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31415 paso 30144 Expedición fluvial de Ámbar hacia Sauceda
+31415 paso 30363 Nora y su grupo fundaron Sauceda
+31415 año 90 aldeas [pob., edificios, campos, grano, fruta, materiales] [[49, 13, 17, 25, 0, (0, 0)], [5, 3, 1, 0, 11, (0, 0)]] trueques 0 colonos 5 mudanzas 0 estado 2/1
+31415 paso 32444 Diego se muda de Ámbar a Sauceda
+31415 paso 35007 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31415 año 100 aldeas [pob., edificios, campos, grano, fruta, materiales] [[54, 14, 23, 30, 0, (8, 4)], [9, 5, 4, 8, 7, (11, 7)]] trueques 1 colonos 5 mudanzas 1 estado 0/0
+31415 paso 37418 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31415 paso 39416 Sofía se muda de Ámbar a Sauceda
+31415 año 110 aldeas [pob., edificios, campos, grano, fruta, materiales] [[58, 15, 24, 30, 0, (7, 8)], [13, 6, 5, 18, 11, (19, 7)]] trueques 3 colonos 5 mudanzas 2 estado 3/0
+31415 industria 0 obras 3 molido 136 panes 133 consumidos 133
+31415 barrio 0 camas 64 pozos 3 patio (-20, 1) torres 2 armas (7, 7) pérdidas (0, 0) salvas 0 prácticas 56
+31415 puerto 0 barco 120 exploración (-40, 86) capturas 135 consumo 132 trueques fluviales 0 colonias 1 origen -1
+31415 aldea 0 cultura Gente del aliso · Sol de la siega · 107 ritos · Torres y tejas · fogata (-13, -2) · muelle (-1, 14) · estatua (-2, 10) · puente (-5, 7)
+31415 aldea 0 avances [100, 100, 100, 100, 100] fabricación (15, 15) pérdidas (0, 0) bajas 0
+31415 industria 1 obras 3 molido 7 panes 4 consumidos 4
+31415 barrio 1 camas 14 pozos 1 patio (999, 999) torres 0 armas (0, 0) pérdidas (0, 0) salvas 0 prácticas 0
+31415 puerto 1 barco 120 exploración (-40, 86) capturas 9 consumo 9 trueques fluviales 0 colonias 0 origen 0
+31415 aldea 1 cultura Espigas de oro · Espíritu del río · 24 ritos · Torres y tejas · fogata (-15, 75) · muelle (-6, 74) · estatua (-17, 71) · puente (-6, 8)
+31415 aldea 1 avances [100, 100, 100, 100, 25] fabricación (6, 6) pérdidas (0, 0) bajas 0
+31415 aldea 0 · tramos 5 · puertas 0 · asedios 0 · brechas 0 · reparaciones 0
+31415 aldea 1 · tramos 3 · puertas 0 · asedios 0 · brechas 0 · reparaciones 0
+31415 · Territorio por aldea (m²) [3495, 1456] · total 4951 · celdas actualizadas 1395382
+31415 caminos 1 · adoquines 73
+31415 guerras 0 conquistas 0 independencias 0
+31415 gobiernos [{ "capital": 0, "leader": 4, "since": 28800 }, { "capital": 0, "leader": 29, "since": 39003 }] relaciones { (0, 1): { "score": 44, "trades": 4, "allied": 40593, "contact": 40593 } }
+1  ·  Ámbar · Ivo (elección)
+3  ·  Ámbar · Gente del aliso
+3  ·  Ámbar · Expansión · celdas + 37
+4  ·  Ámbar · Expansión · celdas + 184
+5  ·  Ámbar · Expansión · celdas + 124
+6  ·  Ámbar · Expansión · celdas + 69
+8  ·  Ámbar · Sol de la siega
+9  ·  Ámbar · Pozo 1
+9  ·  Ámbar · Elio (fin de mandato)
+9  ·  Ámbar · Fogata
+9  ·  Ámbar · Danza del grano
+9  ·  Ámbar · Expansión · celdas + 61
+10  ·  Ámbar · Expansión · celdas + 121
+13  ·  Ámbar · Vigas talladas
+13  ·  Ámbar · Nacimientos 3
+14  ·  Ámbar · Expansión · celdas + 426
+15  ·  Ámbar · Expansión · celdas + 62
+16  ·  Ámbar · Muelle
+16  ·  Ámbar · Nacimientos 3
+17  ·  Ámbar · Alba (fin de mandato)
+17  ·  Ámbar · Talla de sílex
+17  ·  Ámbar · Expansión · celdas + 332
+17  ·  Ámbar · Botadura de la Alondra
+18  ·  Ámbar · Estatua
+18  ·  Ámbar · Expansión · celdas + 69
+19  ·  Ámbar · Nacimientos 2
+19  ·  Ámbar · Explorados 56 m de río
+22  ·  Ámbar · Surcos de riego
+22  ·  Ámbar · Explorados 110 m de río
+22  ·  Guardia de Ámbar · 1 soldados
+25  ·  Ámbar · Alba (reelección)
+25  ·  Ámbar · Patio de armas
+25  ·  Ámbar · Explorados 126 m de río
+27  ·  Ámbar · Ensamblaje
+29  ·  Ámbar · Expansión · celdas + 36
+29  ·  Ámbar · Nacimientos 2
+30  ·  Ámbar · Nacimientos 2
+31  ·  Ámbar · Poleas
+31  ·  Ámbar · Torres y tejas
+31  ·  Ámbar · Expansión · celdas + 133
+32  ·  Ámbar · Nacimientos 1
+33  ·  Ámbar · Alba (reelección)
+34  ·  Ámbar · Nacimientos 1
+35  ·  Ámbar · Formaciones
+35  ·  Ámbar · Nacimientos 1
+36  ·  Ámbar · Expansión · celdas + 90
+36  ·  Ámbar · Pozo 2
+36  ·  Ámbar · Nacimientos 1
+37  ·  Ámbar · Torre de vigía 1
+37  ·  Ámbar · Expansión · celdas + 80
+38  ·  Ámbar · Expansión · celdas + 62
+38  ·  Ámbar · Nacimientos 1
+39  ·  Ámbar · Nacimientos 1
+40  ·  Ámbar · Expansión · celdas + 36
+41  ·  Ámbar · Alba (reelección)
+47  ·  Ámbar · Expansión · celdas + 39
+48  ·  Ámbar · Aina explora (-16, -29) · ladera y costa · 84 árboles · 5 rocas
+49  ·  Ámbar · Alba (reelección)
+49  ·  Ámbar tendió un puente
+50  ·  Ámbar · Nacimientos 2
+51  ·  Ámbar · Expansión · celdas + 297
+51  ·  Ámbar · Nacimientos 1
+52  ·  Ámbar · Nacimientos 1
+53  ·  Ámbar · Expansión · celdas + 115
+53  ·  Ámbar · Nacimientos 1
+54  ·  Ámbar · Expansión · celdas + 56
+57  ·  Ámbar · Alba (reelección)
+58  ·  Ámbar · Expansión · celdas + 118
+58  ·  Ámbar · Nacimientos 2
+59  ·  Ámbar · Expansión · celdas + 113
+59  ·  Ámbar · Nacimientos 1
+60  ·  Ámbar · Expansión · celdas + 51
+61  ·  Ámbar · Saúl explora (10, 43) · ladera y costa · 96 árboles · 15 rocas
+61  ·  Ámbar · Nacimientos 1
+62  ·  Ámbar · Nacimientos 1
+64  ·  Ámbar · Expansión · celdas + 56
+65  ·  Ámbar · Alba (reelección)
+68  ·  Ámbar · Noel explora (8, 43) · ladera y costa · 88 árboles · 13 rocas
+68  ·  Ámbar · Nacimientos 1
+69  ·  Ámbar · Expansión · celdas + 49
+69  ·  Ámbar · Nacimientos 2
+70  ·  Ámbar · Expansión · celdas + 211
+70  ·  Ámbar · Nacimientos 1
+73  ·  Ámbar · Lina (fin de mandato)
+77  ·  Ámbar · Expansión · celdas + 55
+77  ·  Ámbar · Nacimientos 2
+78  ·  Ámbar · Nacimientos 3
+79  ·  Ámbar · Expansión · celdas + 65
+79  ·  Ámbar · Pozo 3
+81  ·  Ámbar · Lina (reelección)
+83  ·  Ámbar · Torre de vigía 2
+83  ·  Ámbar · Expansión · celdas + 87
+85  ·  Ámbar · Nacimientos 2
+85  ·  Fundación de Sauceda por río · Casa de Ámbar · 5 colonos
+85  ·  Sauceda · Dani (elección)
+86  ·  Sauceda (Ámbar) · Expansión · celdas + 215
+86  ·  Ámbar · Nacimientos 3
+87  ·  Sauceda (Ámbar) · Expansión · celdas + 51
+87  ·  Ámbar · Nacimientos 1
+88  ·  Sauceda (Ámbar) · Expansión · celdas + 85
+88  ·  Ámbar · Nacimientos 1
+89  ·  Sauceda · Espigas de oro
+89  ·  Ámbar · Expansión · celdas + 46
+89  ·  Sauceda (Ámbar) · Expansión · celdas + 78
+89  ·  Ámbar · Nacimientos 2
+90  ·  Ámbar · Nacimientos 1
+91  ·  Sauceda (Ámbar) · Expansión · celdas + 32
+92  ·  Sauceda · Espíritu del río
+92  ·  Ámbar · Nacimientos 1
+93  ·  Sauceda · Fogata
+93  ·  Sauceda · Canto del agua
+93  ·  Sauceda (Ámbar) · Expansión · celdas + 46
+93  ·  Sauceda · Dani (reelección)
+93  ·  Sauceda · Pozo 1
+94  ·  Sauceda (Ámbar) · Expansión · celdas + 42
+95  ·  Ámbar · Expansión · celdas + 52
+95  ·  Sauceda (Ámbar) · Expansión · celdas + 92
+98  ·  Sauceda · Muelle
+98  ·  Sauceda · Vigas talladas
+98  ·  Sauceda (Ámbar) · Nacimientos 3
+98  ·  Sauceda · Botadura de la Garza
+99  ·  Sauceda (Ámbar) · Expansión · celdas + 295
+99  ·  Ámbar · Nacimientos 2
+100  ·  Sauceda tendió un puente
+100  ·  Sauceda · Explorados 56 m de río
+100  ·  Ámbar · Nacimientos 3
+101  ·  Ámbar · Expansión · celdas + 189
+101  ·  Sauceda · Dani (reelección)
+102  ·  Sauceda · Talla de sílex
+102  ·  Sauceda (Ámbar) · Expansión · celdas + 146
+103  ·  Ámbar · Expansión · celdas + 64
+104  ·  Sauceda · Explorados 112 m de río
+104  ·  Ámbar y Sauceda · Pacto comercial (trueque)
+107  ·  Sauceda · Ensamblaje
+107  ·  Ámbar · Expansión · celdas + 33
+108  ·  Sauceda · Explorados 124 m de río
+109  ·  Sauceda · Estatua
+109  ·  Sauceda (Ámbar) · Expansión · celdas + 44
+109  ·  Sauceda (Ámbar) · Nacimientos 2
+109  ·  Sauceda · Dani (reelección)
+109  ·  Ámbar · Nacimientos 4
+110  ·  Sauceda (Ámbar) · Expansión · celdas + 153
+110  ·  Ámbar · Nacimientos 1
+110  ·  Sauceda (Ámbar) · Nacimientos 1
+110  ·  Guardia de Sauceda · 1 soldados
+111  ·  Sauceda · Surcos de riego
+111  ·  Ámbar · Expansión · celdas + 36
+111  ·  Sauceda (Ámbar) · Expansión · celdas + 162
+111  ·  Ámbar · Nacimientos 1
+112  ·  Sauceda (Ámbar) · Nacimientos 1
+112  ·  Sauceda · Explorados 126 m de río
+113  ·  Sauceda (Ámbar) · Expansión · celdas + 36
+113  ·  Ámbar y Sauceda · Alianza (trueque)
+114  ·  Sauceda (Ámbar) · Expansión · celdas + 54
+115  ·  Sauceda · Poleas
+115  ·  Sauceda · Torres y tejas
+115  ·  Ámbar · Expansión · celdas + 41
+115  ·  Sauceda (Ámbar) · Expansión · celdas + 42
+116  ·  Ámbar · Expansión · celdas + 52
+31415 pico (µs) 61577 en 23777 intercambios 4 entregas [0, 12, 0, 2, 16] visitas [11]
+COMUNIDADES | errores 0

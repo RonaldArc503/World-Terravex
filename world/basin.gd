@@ -46,8 +46,9 @@ func index(x:int,z:int) -> int:
 	return (clampi(z,-extent,extent)+extent)*stride+clampi(x,-extent,extent)+extent
 
 func lane(x:float) -> int:
-	if x>channels[0].right: return 1
-	if x<channels[0].left: return 2
+	# A free camera can sample the soundscape beyond either map edge.
+	if channels.size()>1 and x>channels[0].right: return 1
+	if channels.size()>2 and x<channels[0].left: return 2
 	return 0
 
 func center(z:float) -> float:

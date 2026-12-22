@@ -197,6 +197,7 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 		if sim.town and not sim.town.people.is_empty():
 			var r:=sim.routes
 			var area:={"version":1,"state":_row(r,REGION),"charter":_row(r.charter,CHARTER),"villages":[],"local":[],"residents":[]}
+			if r.scouting: area.scout=r.surveyed
 			for t in r.towns:
 				var local:=_row(t,LOCAL)
 				if t.pioneer: local.append(true)
@@ -269,6 +270,7 @@ static func capture_view(game:Node) -> Dictionary:
 	var panel=game.guide.strategy_panel
 	if panel.tab!="" or true in panel.layers.values():
 		result.strategy_ui=[panel.tab,panel.cursor,panel.page,panel.history,panel.layers.duplicate()]
+		if panel.selected>=0: result.diplomatic_selection=panel.selected
 	if game.pending_time>0.: result.pending_time=game.pending_time
 	if game.navigation.margin: result.camera_margin=WorldCamera.MARGINS[game.navigation.margin]
 	if game.framing_world: result.overview=true
@@ -302,6 +304,7 @@ static func apply_view(game:Node,data:Dictionary):
 		panel.page=policy[2]
 		panel.history=policy[3]
 		panel.layers.merge(policy[4],true)
+		panel.selected=data.get("diplomatic_selection",-1)
 	game.guide.realm_panel.territorial=data.get("parcel")!=null
 	game.guide.realm_panel.population=data.get("census",false)
 	if game.guide.realm_panel.territorial: game.guide.realm_panel.parcel=data.parcel
@@ -362,7 +365,8 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if not data.get("districts",false) is bool: return false
 	if data.has("strategy_ui"):
 		var policy=data.strategy_ui
-		if not policy is Array or policy.size()!=5 or policy[0] not in ["","wars","relations"]: return false
+		if not data.get("diplomatic_selection",-1) is int or data.get("diplomatic_selection",-1)< -1 or data.get("diplomatic_selection",-1)>=sim.routes.realms.seats.size(): return false
+		if not policy is Array or policy.size()!=5 or policy[0] not in ["","wars","relations","journal"]: return false
 		if not policy[1] is int or not policy[2] is int or not policy[3] is bool or not policy[4] is Dictionary: return false
 		for layer in policy[4]:
 			if layer not in ["allies","enemies","disputed","columns","wars_map"] or not policy[4][layer] is bool: return false
@@ -538,6 +542,11 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not area.get(key) is Array: return false
 		if area.villages.size()>count or area.local.size()!=area.villages.size()+1 or area.residents.size()!=count: return false
 		if not _assign(r,REGION,area.state) or not _assign(r.charter,CHARTER,area.charter): return false
+		if area.has("scout"):
+			if not area.scout is Vector2i or r.mode!=r.FOUND or r.leg!=r.GATHER or r.party.size()!=1: return false
+			if area.scout!=Town.Site.NONE and not first.nav.area.has_point(area.scout): return false
+			r.scouting=true
+			r.surveyed=area.scout
 		if area.has("campaign"):
 			var war=area.campaign
 			if not war is Dictionary or war.get("version")!=1 or not war.get("state") is Array: return false
@@ -986,7 +995,7 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		if scanning:
 			if r.dest!=-1 or r.automatic_count()>=r.LIMIT: return false
 		elif r.dest<0 or r.dest>=n or r.origin==r.dest: return false
-		if r.mode==r.FOUND and (r.party.size()<4 or (not scanning and r.towns[r.dest].settled())): return false
+		if r.mode==r.FOUND and not r.scouting and (r.party.size()<4 or (not scanning and r.towns[r.dest].settled())): return false
 		if r.mode==r.TRADE and r.party.size()!=1: return false
 		if r.leg==r.BACK and r.mode not in [r.TRADE,r.WAR]: return false
 	var trading:=r.mode==r.TRADE and r.leg!=r.GATHER
