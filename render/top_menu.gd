@@ -7,7 +7,7 @@ const GROUPS:=[
 	["Mundo",67,[["Ecosistema",KEY_F2],["Seguir fauna",KEY_TAB],["Sembrar manzano",KEY_P],["Recoger fruta",KEY_F],["Talar o extraer",KEY_X],["Día o noche",KEY_N],["Ciclo solar",KEY_C]]],
 	["Aldea",50,[["Centrar aldea",KEY_B],["Aldeas y rutas",KEY_V],["Seguir viaje",KEY_Y],["Habitantes",KEY_F4],["Familias",KEY_L],["Oficios",KEY_O],["Tecnología",KEY_I],["Cultura y religión",KEY_Z],["Puerto y navegación",KEY_0],["Barrios y defensa",KEY_8],["Caminos y murallas",KEY_BRACKETLEFT],["Molino y panadería",KEY_COMMA],["Cultivos",KEY_J],["Viviendas",KEY_U]]],
 	["Reinos",55,[["Gobierno",KEY_K],["Casas y población","houses"],["Guerras","wars"],["Diplomacia","relations"],["Ejército",KEY_BRACKETRIGHT],["Mostrar territorios","land"],["Mostrar fronteras","lines"],["Mostrar nombres de reinos y aldeas","names"],["Mostrar información territorial","info"],["Mostrar alianzas","allies"],["Mostrar enemigos","enemies"],["Mostrar guerras activas","wars_map"],["Mostrar regiones disputadas","disputed"],["Mostrar ejércitos desplegados","columns"],["Ejemplo de guerra civil",KEY_F14]]],["Atlas",40,KEY_M],
-	["Vista",44,[["Mundo completo",KEY_HOME],["Margen exterior","margin"],["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
+	["Vista",44,[["Mundo completo",KEY_HOME],["Margen exterior","margin"],["Volver al río",KEY_H],["Soltar selección",KEY_ESCAPE],["Despejar copas",KEY_T],["Pantalla completa",KEY_F11],["Sonido","sound"],["Rendimiento",KEY_F3],["Ayuda",KEY_F1]]],
 	["Partida",57,[["Guardar ahora",KEY_F5],["Cargar, copiar o crear",KEY_F9],["Nueva semilla",KEY_R],["Ejemplo de aldeas",KEY_F8],["Ejemplo de reinos",KEY_F7],["Ejemplo de guerra",KEY_F6],["Ejemplo de tecnología",KEY_F10],["Ejemplo de culturas",KEY_F12],["Ejemplo de navegación",KEY_9],["Ejemplo de barrios",KEY_7],["Ejemplo de molino",KEY_PERIOD],["Batalla de arqueros",KEY_MINUS],["Asedio de la muralla",KEY_EQUAL],["Ejemplo territorial",KEY_BACKSLASH],["Dos guerras",KEY_F13]]],
 	["",30,KEY_SPACE],["",32,KEY_G],["Criaturas",81,[]],["Río",39,KEY_0]
 ]
@@ -26,6 +26,7 @@ var headers:Array[Rect2]=[]
 var items:Dictionary={}
 var paused:=false
 var speed:=1
+var audio_panel:=preload("res://render/audio_panel.gd").new()
 
 func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
@@ -43,11 +44,14 @@ func refresh(stopped:bool,rate:int):
 	queue_redraw()
 
 func close():
+	audio_panel.opened=false
+	audio_panel.dragging=-1
 	opened=-1
 	items.clear()
 	queue_redraw()
 
 func handle(event:InputEvent) -> bool:
+	if audio_panel.handle(self,event): return true
 	if event is InputEventKey and event.pressed and opened>=0:
 		close()
 		return event.keycode==KEY_ESCAPE
@@ -58,6 +62,7 @@ func handle(event:InputEvent) -> bool:
 	if event.button_index==MOUSE_BUTTON_LEFT:
 		for i in headers.size():
 			if not headers[i].has_point(event.position): continue
+			get_parent().soundscape.ui()
 			var previous:=opened
 			close()
 			if GROUPS[i][2] is Array:
@@ -78,6 +83,9 @@ func handle(event:InputEvent) -> bool:
 				var creature:=opened==CREATURES
 				close()
 				if creature: get_parent().choose_creature(code)
+				elif code is String and code=="sound":
+					audio_panel.opened=true
+					get_parent().soundscape.ui()
 				elif code is String and code=="margin": get_parent().cycle_margin()
 				elif code is String: get_parent().toggle_politics(code)
 				else: get_parent().command(code)
@@ -114,6 +122,9 @@ func _draw():
 			draw_rect(Rect2(box.end-Vector2(10,14),Vector2(5,1)),DIM)
 			draw_rect(Rect2(box.end-Vector2(9,13),Vector2(3,1)),DIM)
 			draw_rect(Rect2(box.end-Vector2(8,12),Vector2(1,1)),DIM)
+	if audio_panel.opened:
+		audio_panel.draw(self,mouse)
+		return
 	if opened<0: return
 	if opened==CREATURES:
 		_draw_creatures(mouse)
@@ -127,7 +138,7 @@ func _draw():
 			var nav=get_parent().navigation
 			_label(box.position+Vector2(123,16),"%d %% ›"%nav.MARGINS[nav.margin],GOLD)
 			continue
-		if entry[1] is String and entry[1] in ["wars","relations","houses"]: continue
+		if entry[1] is String and entry[1] in ["wars","relations","houses","sound"]: continue
 		if entry[1] is String:
 			var p:=box.end-Vector2(22,18)
 			draw_rect(Rect2(p-Vector2.ONE,Vector2(14,14)),INK)

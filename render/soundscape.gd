@@ -1,0 +1,404 @@
+extends Node
+
+const Sim=preload("res://simulation/walkers.gd")
+const Events=preload("res://simulation/sound_events.gd")
+const BUSES:=["Valle","Ambiente","Oficios","Fauna","Combate","Música","Interfaz"]
+const DEFAULTS:=[85,85,82,72,85,60,55]
+const SETTINGS:="user://sonido.cfg"
+const BEDS:=["amanecer","corriente","noche","ribera","incendio","fogata","cascada","viento"]
+const HITS:=[["hacha1","hacha2","hacha3","hacha4","hacha5","hacha6","hacha7","hacha8","astilla1","astilla2"],
+	["piedra1","piedra2","piedra3"],["tabla1","tabla2"],["sierra"],["yunque"],["remate"]]
+const WILDLIFE:=[["ulula1","ulula2","ulula3"],["claro"],["grillo1","grillo2"],["vuelo"],
+	["rana1","rana2"],["alas1","alas2"],["hojas1","hojas2","hojas3","hojas4"]]
+const WORK_GAIN:=[.54,.43,.44,.31,.32,.43]
+const FAUNA_GAIN:=[.22,.17,.20,.11,.16,.10,.29]
+const TRACKS:=4
+const EFFECTS:=6
+
+var bank:Dictionary={}
+var layers:Array[AudioStreamPlayer]=[]
+var voices:Array[AudioStreamPlayer2D]=[]
+var music:=AudioStreamPlayer.new()
+var click:=AudioStreamPlayer.new()
+var levels:=DEFAULTS.duplicate()
+var muted:=false
+var available:=false
+var rng:=RandomNumberGenerator.new()
+var wanted:Dictionary={}
+var cooldown:Dictionary={}
+var played:Dictionary={}
+var recent:Dictionary={}
+var clock:=0.
+var elapsed:=1.
+var fight:=false
+var next_score:=0.
+var cursor:=0
+var quiet:=false
+var center:=Vector2.ZERO
+var right:=Vector2.RIGHT
+var reach:=0.
+var detail:=0.
+var bus_names:Array[StringName]=[]
+var emitted:=0
+var surveys:=0
+var cost_us:=0
+var peak_voices:=0
+var next_call:=0.
+var fading:=true
+var fade_time:=0.
+var frames:=0
+
+func setup(disabled:bool):
+	if disabled or DisplayServer.get_name()=="headless": return
+	rng.randomize()
+	# Resolve every stream before the first frame, never in a combat callback.
+	for key in BEDS+["guerra"]:
+		var stream:=load("res://audio/"+key+".ogg") as AudioStreamOggVorbis
+		if not stream: return
+		stream.loop=key!="guerra"
+		bank[key]=stream
+	for group in HITS+WILDLIFE:
+		for key in group:
+			var clip:=load("res://audio/"+key+".wav") as AudioStreamWAV
+			if not clip: return
+			bank[key]=clip
+	for i in BUSES.size():
+		var id:=AudioServer.bus_count
+		var label:=StringName("Cuenca_"+str(get_instance_id())+"_"+BUSES[i])
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(id,label)
+		AudioServer.set_bus_send(id,&"Master" if i==0 else bus_names[0])
+		bus_names.append(label)
+	var limiter:=AudioEffectLimiter.new()
+	limiter.ceiling_db=-1.
+	AudioServer.add_bus_effect(bus(0),limiter)
+	for i in TRACKS:
+		var bed:=AudioStreamPlayer.new()
+		bed.bus=bus_names[1]
+		add_child(bed)
+		layers.append(bed)
+	for i in EFFECTS:
+		var fx:=AudioStreamPlayer2D.new()
+		fx.max_distance=100000.
+		add_child(fx)
+		voices.append(fx)
+	music.stream=bank.guerra
+	music.bus=bus_names[5]
+	add_child(music)
+	click.stream=bank.tabla1
+	click.bus=bus_names[6]
+	click.volume_db=-22.
+	click.pitch_scale=1.6
+	add_child(click)
+	available=true
+	read_settings()
+
+func bus(i:int) -> int:
+	return AudioServer.get_bus_index(bus_names[i])
+
+func _exit_tree():
+	for i in range(bus_names.size()-1,-1,-1):
+		var idx:=bus(i)
+		if idx>0: AudioServer.remove_bus(idx)
+
+func read_settings():
+	var cfg:=ConfigFile.new()
+	if FileAccess.file_exists(SETTINGS) and cfg.load(SETTINGS)==OK:
+		for i in BUSES.size():
+			var val=cfg.get_value("mix",BUSES[i],DEFAULTS[i])
+			if val is int: levels[i]=clampi(val,0,100)
+		muted=cfg.get_value("mix","silencio",false)==true
+	apply_levels()
+
+func save_settings():
+	if not available: return
+	var cfg:=ConfigFile.new()
+	for i in BUSES.size(): cfg.set_value("mix",BUSES[i],levels[i])
+	cfg.set_value("mix","silencio",muted)
+	if cfg.save(SETTINGS)!=OK: push_warning("No se pudo guardar el volumen local")
+
+func apply_levels():
+	if not available: return
+	fading=true
+	elapsed=1.
+	for i in BUSES.size():
+		AudioServer.set_bus_volume_db(bus(i),linear_to_db(maxf(.001,levels[i]*.01)))
+		AudioServer.set_bus_mute(bus(i),levels[i]==0 or (i==0 and muted))
+
+func ui():
+	if available and not click.playing: click.play()
+
+func reset():
+	if not available: return
+	for player in layers: player.stop()
+	for player in voices: player.stop()
+	click.stop()
+	music.stop()
+	fight=false
+	next_score=0.
+	clock=0.
+	elapsed=1.
+	cursor=0
+	surveys=0
+	cost_us=0
+	peak_voices=0
+	emitted=0
+	next_call=1.5
+	fading=true
+	fade_time=0.
+	frames=0
+	cooldown.clear()
+	recent.clear()
+	played.clear()
+	wanted.clear()
+
+func _variant(group:Array) -> String:
+	var k:=rng.randi_range(0,group.size()-1)
+	if group.size()>1 and recent.get(group[0],-1)==k: k=(k+1)%group.size()
+	recent[group[0]]=k
+	return group[k]
+
+func _cue(group:Array,at:Vector2,gain:float,channel:int,delay:float) -> bool:
+	if muted or not levels[0] or not levels[channel] or reach<=0. or cooldown.get(group[0],0.)>clock: return false
+	var diff:=at-center
+	var weight:=1.-smoothstep(reach*.14,reach,diff.length())
+	if weight*gain<.008: return false
+	for fx in voices:
+		if fx.playing: continue
+		var key:=_variant(group)
+		var screen:=get_viewport().get_visible_rect().size
+		var pan:=clampf(diff.dot(right)/reach,-.9,.9)
+		fx.position=screen*Vector2(.5+.48*pan,.5)
+		fx.bus=bus_names[channel]
+		fx.stream=bank[key]
+		fx.volume_linear=weight*gain
+		fx.pitch_scale=rng.randf_range(.965,1.035)
+		fx.play()
+		cooldown[group[0]]=clock+delay
+		played[key]=played.get(key,0)+1
+		emitted+=1
+		return true
+	return false
+
+func manual(cell:Vector2i,wood:bool):
+	if not available or quiet: return
+	var i:=Events.AXE if wood else Events.PICK
+	_cue(HITS[i],Vector2(cell),WORK_GAIN[i]*detail,2,.28)
+
+func _workers(events:Events):
+	if events.pending.is_empty(): return
+	var ordered:=events.pending.keys()
+	ordered.sort_custom(func(a,b): return events.pending[a].z<events.pending[b].z)
+	var hits:=0
+	for k:int in ordered:
+		var p:Vector3=events.pending[k]
+		var delay:=1.45 if k==Events.SAW else (.66 if k==Events.METAL else .32)
+		if _cue(HITS[k],Vector2(p.x,p.y),detail*WORK_GAIN[k],2,delay): hits+=1
+		if hits>=2: break
+	events.pending.clear()
+
+func _wildlife(sim:Sim,night:float,woods:float,water:float,close:float):
+	if detail<.08 or levels[3]==0: return
+	# Rotate a bounded window, independent of the number of animals.
+	if woods>.15 and close>.1 and clock>=cooldown.get("hojas1",0.):
+		var best:=minf(reach,11.)
+		var foot:=Vector2.ZERO
+		var size:=0.
+		for j in mini(48,sim.animals.size()):
+			cursor=(cursor+1)%sim.animals.size()
+			var a:=sim.animals[cursor]
+			if a.action==Sim.ABSENT or a.waypoint>=a.path.size(): continue
+			var pos:=sim.positions[cursor]
+			var at:=Vector2(pos.x,pos.z)
+			var d:=at.distance_to(center)
+			if d>=best: continue
+			best=d
+			size=Sim.SIZE[a.kind]
+			foot=at
+		if size>0.: _cue(WILDLIFE[6],foot,FAUNA_GAIN[6]*close*size,3,.43)
+	if clock<next_call: return
+	var choices:=[]
+	if night>.55:
+		if woods>.36: choices.append(0)
+		choices.append(2)
+		if water>.22:
+			choices.append(4)
+			if close>.6: choices.append(3)
+	elif woods>.23:
+		choices.append(1)
+	if close>.7 and woods>.22: choices.append(5)
+	if choices.is_empty(): return
+	var k:int=choices[rng.randi_range(0,choices.size()-1)]
+	var delay:float=[50.,22.,23.,25.,35.,30.][k]
+	_cue(WILDLIFE[k],center+right*rng.randf_range(-.45,.45)*reach,FAUNA_GAIN[k]*detail,3,delay)
+	next_call=clock+rng.randf_range(5.,11.)
+
+func _desire(key:String,gain:float):
+	if gain>.006: wanted[key]=gain
+
+func _survey(sim:Sim,zoom:float,day:float):
+	surveys+=1
+	var map:=sim.map
+	var net:=sim.routes
+	var edge:=maxf(absf(center.x),absf(center.y))-map.extent
+	var local:=(1.-smoothstep(42.,88.,zoom))*(1.-smoothstep(0.,14.,edge))
+	var night:=1.-smoothstep(.04,.42,day)
+	wanted.clear()
+	_desire("viento",.54*(1.-local))
+	fight=false
+	if local<=.01: return
+	var near_water:=map.distance_to_bank(center.x,center.y)
+	var water:=1.-smoothstep(0.,16.,near_water)
+	var falls:=0.
+	for course in map.channels:
+		for z in course.falls:
+			if absf(center.y-z)>26.: continue
+			var d:=center.distance_to(Vector2(course.section(z).x,z))
+			falls=maxf(falls,1.-smoothstep(3.,26.,d))
+	if map.version==1:
+		for z in map.falls:
+			falls=maxf(falls,1.-smoothstep(3.,26.,center.distance_to(Vector2(map.center(z),z))))
+	var tile:=sim.eco.tile(Vector2i(center.round()))
+	var count:=0
+	for y in range(tile.y-1,tile.y+2):
+		for x in range(tile.x-1,tile.x+2):
+			var key:=Vector2i(x,y)
+			if sim.eco.tiles.has(key): count+=sim.eco.tiles[key].size()
+	var woods:=smoothstep(2.,38.,count)
+	var fire:=0.
+	var blaze:=0.
+	for t in net.towns:
+		if t.culture.fire!=t.Site.NONE:
+			fire=maxf(fire,1.-smoothstep(2.,15.,center.distance_to(Vector2(t.culture.fire))))
+		for k in t.damage.sites:
+			var burn:int=t.damage.sites[k].fire
+			if burn<=0: continue
+			var at:Vector3=t.damage.point(t,k)
+			blaze=maxf(blaze,(1.-smoothstep(3.,24.,center.distance_to(Vector2(at.x,at.z))))*minf(1.,burn/40.))
+	var foreground:=maxf(blaze,fire)*detail
+	var river:=water*local*(1.-.88*falls)*(1.-.7*foreground)
+	var chirps:=(1.-night)*smoothstep(.08,.65,woods)
+	var close:=1.-smoothstep(11.,29.,zoom)
+	_desire("cascada",.50*falls*local*(1.-.4*foreground))
+	_desire("ribera",.41*river*chirps)
+	_desire("corriente",.36*river*(1.-chirps))
+	_desire("amanecer",(.14+.31*woods)*(1.-night)*(1.-water*chirps*.9)*local*(1.-.55*falls))
+	_desire("noche",(.24+.14*woods)*night*local*(1.-.42*foreground))
+	_desire("fogata",.80*fire*detail*(1.-blaze*.65))
+	_desire("incendio",.65*blaze*detail)
+	for f in net.strategy.fronts:
+		if f.battle_at<0: continue
+		var pos:Vector2i=net.towns[f.dest].site.store
+		if center.distance_to(Vector2(pos))<maxf(21.,zoom*1.35):
+			fight=true
+			break
+	if net.campaign.battle_at>=0 and net.dest>=0:
+		fight=fight or center.distance_to(Vector2(net.towns[net.dest].site.store))<maxf(21.,zoom*1.35)
+	if not quiet and edge<=0.:
+		_wildlife(sim,night,woods,water*(1.-falls),close)
+		if fight and not music.playing and clock>=next_score and levels[5]>0:
+			music.volume_db=-60.
+			music.play()
+			next_score=clock+120.
+			played.guerra=played.get("guerra",0)+1
+			emitted+=1
+
+func _schedule_layers():
+	# The quietest layer yields its slot. A small bias keeps neighbours
+	# from continually exchanging places on a boundary.
+	var existing:={}
+	for layer in layers:
+		if layer.playing: existing[layer.get_meta("key")]=true
+	var order:=wanted.keys()
+	order.sort_custom(func(a,b): return wanted[a]*(1.12 if existing.has(a) else 1.)>wanted[b]*(1.12 if existing.has(b) else 1.))
+	for i in range(TRACKS,order.size()): wanted.erase(order[i])
+	for layer in layers:
+		if not layer.playing and not quiet and levels[1]>0:
+			for key in order:
+				if not wanted.has(key) or existing.has(key): continue
+				existing[key]=true
+				layer.stream=bank[key]
+				layer.volume_db=-65.
+				layer.set_meta("key",key)
+				layer.play(rng.randf()*layer.stream.get_length()*.92)
+				fading=true
+				played[key]=played.get(key,0)+1
+				emitted+=1
+				break
+
+func update(game,dt:float,overlay:=false):
+	if not available: return
+	var started:=Time.get_ticks_usec()
+	frames+=1
+	var sim:Sim=game.sim
+	var queue:=sim.eco.sounds
+	var silent:bool=game.paused or overlay or muted or levels[0]==0
+	if silent!=quiet:
+		quiet=silent
+		elapsed=1.
+		fading=true
+		if quiet:
+			for fx in voices: fx.stop()
+	clock+=dt
+	elapsed+=dt
+	center=Vector2(game.focus.x,game.focus.z)
+	var basis:Vector3=game.camera.basis.x
+	right=Vector2(basis.x,basis.z).normalized()
+	var zoom:float=game.zoom
+	reach=clampf(zoom*.86,10.,34.)
+	detail=1.-smoothstep(15.,54.,zoom)
+	queue.center=center
+	queue.tracked=game.follow-game.population
+	queue.radius_sq=reach*reach if not quiet and detail>.04 and levels[2]>0 else 0.
+	if quiet or queue.radius_sq==0.: queue.pending.clear()
+	else: _workers(queue)
+	var survey:bool=elapsed>=.2 and not overlay and not muted and levels[0]>0
+	if survey:
+		elapsed=0.
+		var previous:=wanted
+		wanted={}
+		var in_battle:=fight
+		_survey(sim,zoom,.5+.5*cos(game.hour))
+		_schedule_layers()
+		fading=fading or previous!=wanted or in_battle!=fight
+	# Skip audio-server reads and writes once the gains have settled.
+	# Keep event dispatch above this gate so a hit never waits for a fade.
+	fade_time+=dt
+	if (fading and fade_time>=.03) or survey:
+		fading=_fade(minf(.25,fade_time))
+		fade_time=0.
+	cost_us+=Time.get_ticks_usec()-started
+
+func _fade(dt:float) -> bool:
+	var moving:=false
+	var fade:=1.-exp(-dt*3.8)
+	var active:=0
+	for layer in layers:
+		if not layer.playing: continue
+		active+=1
+		var goal:float=wanted.get(layer.get_meta("key"),0.)
+		if quiet: goal*=.16
+		if fight: goal*=.65
+		if levels[1]==0 or muted or not levels[0]: goal=0.
+		var current:=layer.volume_linear
+		if goal>0. and absf(goal-current)<.0001: continue
+		var vol:=lerpf(current,goal,fade)
+		if goal==0. and vol<.001: layer.stop()
+		elif absf(goal-vol)<.001: layer.volume_linear=goal
+		else:
+			layer.volume_linear=vol
+			moving=true
+	if music.playing:
+		var goal:=.43 if fight and not quiet and levels[5]>0 else 0.
+		var current:=music.volume_linear
+		var vol:=lerpf(current,goal,1.-exp(-dt*2.4))
+		if goal==0. and vol<.001: music.stop()
+		elif absf(goal-vol)>.001:
+			music.volume_linear=vol
+			moving=true
+		elif absf(goal-current)>.0001: music.volume_linear=goal
+		active+=1
+	for fx in voices:
+		if fx.playing: active+=1
+	peak_voices=maxi(peak_voices,active)
+	return moving

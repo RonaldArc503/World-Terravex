@@ -243,12 +243,14 @@ func action(code:int):
 			if selected:
 				var n:=eco.fell(selected)
 				if n>0:
+					get_parent().soundscape.manual(selected.cell,true)
 					notify("+%d madera"%n)
 					selected=null
 				else: notify("Deja crecer el árbol antes de talarlo")
 			elif stone!=NONE:
 				var n:=eco.mine(stone)
 				if n>0:
+					get_parent().soundscape.manual(stone,false)
 					notify("+%d piedra"%n)
 				stone=NONE
 

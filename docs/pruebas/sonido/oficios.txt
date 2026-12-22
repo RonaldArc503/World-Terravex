@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Acciones en la partida · { 4: 10, 0: 5, 1: 2 }
+OK · Trabajo real sin cola en la partida silenciosa
+OK · Mismos 80 pasos con y sin notificaciones de sonido
+OK · Material de Talando
+OK · Material de Extrayendo
+OK · Material de Construye
+OK · Material de Hace su útil
+OK · Material de En obra pública
+OK · Etapa de carpintería 19
+OK · Etapa de carpintería 10
+OK · Etapa de carpintería 1
+OK · Se descarta el trabajo alejado
+OK · Prioridad del trabajador seguido sobre la multitud
+OFICIOS Y AUDIO | errores 0

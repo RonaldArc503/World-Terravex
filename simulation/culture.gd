@@ -136,6 +136,7 @@ func _build(t,net) -> String:
 					if other.crossing.span!=Vector2i.ZERO and absi(other.crossing.row-water.y)<3: blocked=true
 				if blocked: continue
 				dock=water
+				t.eco.sounds.emit(t.eco.sounds.WOOD,dock)
 				title="Muelle"
 			2:
 				if statue!=NONE or t.lodge<0 or devotion<50 or rites<3: continue

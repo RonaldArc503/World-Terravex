@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.4.6 · El sonido del valle
+
+Abre **Vista → Sonido** para ajustar ambiente, oficios, fauna, combate, música e interfaz. Puedes silenciar todo sin perder los niveles. El mezclador recuerda tus preferencias al volver a abrir el juego.
+
+Acércate al río, cambia entre día y noche y busca una fogata. El viento de la vista mundial cede espacio a las aves, el agua y el trabajo de los aldeanos. Cerca de un frente de guerra se suma una entrada musical.
+
+[Guía de sonido y pruebas](docs/SONIDO.md) · [Mezclador](docs/pruebas/sonido/mezclador.png) · [Niveles de los 42 recursos](docs/pruebas/sonido/niveles.csv)
+
 ## Fase 16.4.5 · Fase C · Casas, vasallaje y guerras civiles
 
 Abre **Reinos → Ejemplo de guerra civil**. Ámbar y Olmeda desafían a Sauceda y Ribera sigue leal. Pulsa una etiqueta o abre **Reinos → Casas y población** para ver quién aporta habitantes y soldados. Acerca la cámara para distinguir las casas, sus fronteras y el avance de cada invasión.

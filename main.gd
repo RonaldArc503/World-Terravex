@@ -11,6 +11,7 @@ const Guide=preload("res://render/field_guide.gd")
 var guide:=Guide.new()
 var political_view:=preload("res://render/territorial_view.gd").new()
 var toolbar:=preload("res://render/top_menu.gd").new()
+var soundscape:=preload("res://render/soundscape.gd").new()
 var benchmark_realms:=false
 var benchmark_war:=false
 var benchmark_tech:=false
@@ -232,6 +233,8 @@ func _ready():
 	toolbar.visible=capture.is_empty()
 	add_child(atlas)
 	add_child(loading)
+	add_child(soundscape)
+	soundscape.setup("--sin-audio" in OS.get_cmdline_user_args())
 	var playable:=benchmark<=0. and capture.is_empty() and (get_tree().current_scene==self or save_folder!="")
 	var resumed:=false
 	if playable:
@@ -287,6 +290,7 @@ func loading_stage(label:String,progress:float):
 	if saves.enabled and DisplayServer.get_name()!="headless": loading.stage(label,progress)
 
 func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
+	soundscape.reset()
 	queued=0.
 	worker_us=0
 	atlas.reset()
@@ -329,6 +333,8 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	camps.append(camp)
 	camp.art.colors=sim.routes.territory.colors
 	camp.build(sim.town,terrain.turf,terrain.stream,sim.routes.towns)
+	if soundscape.available: camp.battle.sound.connect_mix(soundscape.bus_names[4])
+	elif "--sin-audio" in OS.get_cmdline_user_args(): camp.battle.sound.disabled=true
 	_add_camps()
 	forest.bind_occupancy(camp.path_tex)
 	guide.bind(sim,camera,forest,terrain,camp)
@@ -1042,11 +1048,14 @@ func _fraction() -> float:
 
 func _process(delta:float):
 	if atlas.visible:
+		soundscape.update(self,delta,true)
 		atlas.pump()
 		if saves.enabled: saves.pump()
 		return
 	if saves.enabled:
-		if saves.menu.visible: return
+		if saves.menu.visible:
+			soundscape.update(self,delta,true)
+			return
 		if saves.skip_frame:
 			delta=0.
 			saves.skip_frame=false
@@ -1083,6 +1092,7 @@ func _process(delta:float):
 			hour+=delta*.07854
 			_light()
 	_sync_visuals(delta)
+	soundscape.update(self,delta)
 	if saves.enabled: saves.update(delta)
 
 func _sync_visuals(delta:float):
@@ -1295,6 +1305,11 @@ func _measure():
 				report["successions"]=report.get("successions",0)+t.trades.successions
 				report["harvested"]=report.get("harvested",0)+t.harvested
 				report["grain_meals"]=report.get("grain_meals",0)+t.grain_meals
+		report["valley_audio"]=soundscape.available
+		report["valley_audio_events"]=soundscape.emitted
+		report["valley_audio_peak"]=soundscape.peak_voices
+		report["valley_audio_surveys"]=soundscape.surveys
+		report["valley_audio_ms_frame"]=soundscape.cost_us*.001/maxi(1,soundscape.frames)
 		if legion: report.merge(legion.report(sim,now))
 		print("BENCH ",JSON.stringify(report))
 		var file:=FileAccess.open("user://bench-%d.json"%population,FileAccess.WRITE)

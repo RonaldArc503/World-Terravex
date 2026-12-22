@@ -99,6 +99,7 @@ func advance(t,net):
 	if span==Vector2i.ZERO: return
 	t.stock-=materials()
 	_deck(t,false)
+	t.eco.sounds.emit(t.eco.sounds.FINISH,Vector2i((span.x+span.y)/2,row))
 	n.layout.bridge(span,row,true)
 	var old:int=net.links.size()
 	for i in net.towns.size():

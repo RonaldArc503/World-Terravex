@@ -1,0 +1,89 @@
+# Fase 16.4.6 · El sonido del valle
+
+**Vista → Sonido** abre el mezclador. Arrastra una barra o pulsa en un punto de la escala. **Silenciar** conserva los valores. **Restablecer** recupera los niveles iniciales. El juego escribe los ajustes en `user://sonido.cfg`, al margen de las partidas y del volumen de Windows.
+
+![Mezclador dentro del valle](pruebas/sonido/mezclador.png)
+
+## Recorrido
+
+1. En **Vista → Mundo completo** se oye el viento. Acércate a los árboles y sigue el río hacia un salto. Los pájaros de la ribera ceden espacio a la cascada.
+2. En **Mundo → Día o noche**, escucha el cambio a insectos y agua sin pájaros. Acerca la cámara a una fogata. La corriente baja para que se distingan las brasas.
+3. Sigue a un leñador, un cantero o un constructor. El sonido se origina cuando trabaja. Los pasos entre hojas corresponden a animales en movimiento. El sonido de la tala manual se dispara después de obtener madera.
+4. Abre **Partida → Dos guerras**, reanuda y visita un frente. La música entra al acercarte. Se desvanece al salir del combate y tiene un intervalo mínimo de dos minutos. Una única pieza cubre las guerras simultáneas.
+5. La pausa y el Atlas reducen el ambiente y detienen los efectos de trabajo. El cambio de partida limpia la cola y los reproductores. El audio conserva el tono y la duración de las acciones a ×5.
+
+## Banco de sonidos
+
+El banco procede de las 22 grabaciones aportadas para las etapas 1 y 2. Se incluyen ocho ambientes en bucle y una pieza musical en Ogg Vorbis estéreo a 44,1 kHz. Los otros 33 recursos son cortes WAV mono de 16 bits a 32 kHz. Los MP3 originales permanecen fuera del repositorio. Las siete tomas de lluvia, tormenta y animales de corral siguen en reserva.
+
+| Origen del catálogo | Recurso en el juego | Cuándo se oye |
+| --- | --- | --- |
+| 01 | amanecer | Aves del bosque con luz diurna |
+| 02, 03 | ulula, claro | Llamadas aisladas en arboledas |
+| 04, 06 | corriente, ribera | Agua neutra o agua con aves según la luz y el bosque |
+| 05, 08 | noche, grillo | Insectos continuos y respuestas espaciadas |
+| 09, 27 | vuelo, alas | Detalles de vuelo al máximo acercamiento |
+| 11, 13 | rana, hojas | Orillas nocturnas tranquilas y pisadas de fauna |
+| 12, 29 | tabla, sierra, remate | Construcción de madera, muelle, barco o puente |
+| 14, 15 | incendio, fogata | Daños con fuego y brasas de la aldea |
+| 16, 17 | yunque, piedra | Equipo, cantera, cimientos y obra pública |
+| 18 | guerra | Entrada musical de un frente cercano |
+| 24, 28 | astilla, hacha | Diez variantes para la tala |
+| 25, 26 | cascada, viento | Desnivel del río y vista lejana |
+
+[Mediciones de los 42 recursos](pruebas/sonido/niveles.csv). Se eliminaron graves residuales y se ajustaron la ganancia y los transitorios. Los cruces de los bucles se prepararon antes de importar. Se comprobó el pico verdadero al volver a decodificar cada archivo. El mayor fue −2,04 dBTP. En las muestras breves se añadieron 420 ms de silencio únicamente para la medición de sonoridad. El limitador del bus general queda a −1 dB.
+
+Para repetir la preparación a partir de las descargas originales, usa Node.js con FFmpeg en el PATH y ejecuta `node tools/prepare_audio.cjs "ruta de los MP3"`. El script identifica cada fuente por su contenido, genera de nuevo los cortes en `audio/` y actualiza la tabla de niveles. Después ejecuta `godot --headless --path . --import`.
+
+## Rendimiento
+
+El mezclador carga los recursos al inicio. La simulación comunica el trabajador más cercano de cada tipo de trabajo y da prioridad al personaje seguido. La cola transitoria admite seis tipos de impacto y descarta los lejanos. La reproducción ocurre en el hilo principal. La búsqueda de ambientes se hace unas cinco veces por segundo, con nueve sectores de árboles, los cauces y los focos de fuego. Para los pasos de fauna se rota una muestra de hasta 48 animales por consulta.
+
+Se reutilizan cuatro reproductores de ambiente, seis de efectos próximos, uno de música y uno de interfaz. El combate conserva su grupo de ocho voces sintéticas y su control independiente. Los incendios usan la grabación en lugar del efecto de fuego anterior. El límite de voces no afecta a la población, la calidad visual ni la velocidad de simulación.
+
+Se probó el ejecutable Windows x64 con Godot 4.6.3, Vulkan Forward+, RTX 2050, ventana de 1536 × 864 y resolución lógica de 768 × 432. Cada ensayo duró unos ocho segundos a ×5 con la semilla 31415. La columna Mezclador mide la gestión del nuevo sonido en el hilo principal, incluido el arranque de las voces y los fundidos. Quedan fuera la mezcla interna de Godot, la decodificación y el envío de eventos desde la simulación.
+
+| Ensayo | FPS medios | Tiempo de fotograma p95 | Pasos/s | Mezclador por fotograma |
+| --- | ---: | ---: | ---: | ---: |
+| [Dos frentes · con audio](pruebas/sonido/frentes-con.json) | 84,25 | 20,28 ms | — | 0,056 ms |
+| [Dos frentes · sin audio](pruebas/sonido/frentes-sin.json) | 29,97 | 72,43 ms | — | 0,000 ms |
+| [1.000 refuerzos · con audio](pruebas/sonido/mil-con.json) | 7,74 | 193,82 ms | 22,31 | 0,201 ms |
+| [1.000 refuerzos · sin audio](pruebas/sonido/mil-sin.json) | 8,21 | 175,38 ms | 23,69 | 0,000 ms |
+
+**Límite observado.** Con 500 refuerzos por bando, el juego todavía presenta tirones en ambas configuraciones. La simulación consumió 104,39 ms por fotograma con audio y 99,79 ms sin él. Los frentes de guerra son el primer candidato para optimizar. El número de supervivientes y de pasos completados varió entre las dos ejecuciones.
+
+Se registró una ejecución por configuración de esta compilación con otros procesos activos. Los FPS de dos frentes variaron mucho entre arranques. Estos ensayos cortos permiten estimar el coste del mezclador en el hilo principal. Para atribuir diferencias de FPS al sonido harían falta más repeticiones bajo carga estable.
+
+## Comprobaciones
+
+- En la [escena con captura de audio](pruebas/sonido/escena.txt) se abrió el ejemplo de dos guerras y se muestreó el bus del juego después del limitador. Se escucharon viento, cascada, ribera de día y de noche, fogata, hacha, cantera, taller y frente de guerra. El pico de esa grabación fue 0,397 sobre 1. La captura recorre posiciones de prueba con cambios rápidos de cámara. El volumen de Windows queda intacto.
+- La misma escena comprueba la entrada de la música, el intervalo de repetición, la extinción del incendio, las voces agrupadas, la pausa, el modo de Atlas y los controles de **Vista → Sonido** por clic. También guarda y vuelve a leer el volumen en un perfil aislado.
+- En la [prueba de oficios](pruebas/sonido/oficios.txt) dos copias de la partida avanzaron 80 pasos, una con eventos sonoros y otra sin ellos. La simulación produjo estados idénticos byte por byte. La prueba distingue los materiales y verifica la preferencia del trabajador seguido entre 1.000 candidatos.
+- La [prueba de velocidades](pruebas/sonido/velocidad.txt) comparó 180 pasos a cada velocidad de ×1 a ×5, incluyendo equipo, heridas y reservas.
+
+Para repetir las pruebas en Windows usa un perfil temporal. La escena gráfica guarda una captura del mezclador y escribe el audio de prueba en `build/lab/audio/mezcla.wav`. La variable de entorno se cambia solo dentro de esta sesión de PowerShell y se repone al terminar.
+
+```powershell
+$previo = $env:APPDATA
+try {
+    $env:APPDATA = Join-Path $PWD 'build/lab/audio/perfil-prueba'
+    New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+    godot --headless --path . --script res://tests/work_audio.gd
+    godot --headless --path . --script res://tests/strategy_speed.gd
+    godot --path . --resolution 1280x720 --script res://tests/sound_scene.gd
+    $exe = Join-Path $PWD 'build/CuencaDelAmbar.exe'
+    foreach ($nombre in 'frentes-con','frentes-sin','mil-sin','mil-con') {
+        $env:APPDATA = Join-Path $PWD "build/lab/audio/$nombre"
+        New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
+        $opciones = @('--resolution','1536x864','--position','-5200,-5200','--','--benchmark=8')
+        if ($nombre.StartsWith('mil')) { $opciones += '--benchmark-legion=1000' }
+        else { $opciones += '--benchmark-strategy=5' }
+        if ($nombre.EndsWith('sin')) { $opciones += '--sin-audio' }
+        Start-Process -FilePath $exe -ArgumentList $opciones -WindowStyle Hidden -Wait
+    }
+} finally {
+    $env:APPDATA = $previo
+}
+```
+
+En las pruebas comparativas se usaron procesos consecutivos y carpetas separadas. El motor escribe `bench-60.json` en la carpeta de datos del juego, por lo que conviene guardar el informe después de cada ejecución.

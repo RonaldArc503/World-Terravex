@@ -40,6 +40,8 @@ class Plant:
 		if age*2>=maturity: return 2
 		return 1 if age>=4 else 0
 
+const SoundEvents=preload("res://simulation/sound_events.gd")
+var sounds:=SoundEvents.new()
 var map:Basin
 var trails:Trails
 var rng:=RandomNumberGenerator.new()

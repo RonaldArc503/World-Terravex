@@ -11,6 +11,12 @@ static var sounds:Array[AudioStreamWAV]=[]
 var pool:Array[AudioStreamPlayer]=[]
 var next:=PackedInt64Array()
 var emitted:=0
+var disabled:=false
+var mix_bus:=&"Master"
+
+func connect_mix(channel:StringName):
+	mix_bus=channel
+	for voice in pool: voice.bus=channel
 
 func sample(k:int) -> AudioStreamWAV:
 	var rng:=RandomNumberGenerator.new()
@@ -57,10 +63,12 @@ func build(parent:Node):
 	next.resize(LENGTH.size())
 	for i in VOICES:
 		var player:=AudioStreamPlayer.new()
+		player.bus=mix_bus
 		parent.add_child(player)
 		pool.append(player)
 
 func cue(k:int,id:int):
+	if disabled or (k==FIRE and mix_bus!=&"Master"): return
 	if pool.is_empty(): return
 	var now:=Time.get_ticks_msec()
 	if next[k]>now: return

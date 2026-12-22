@@ -259,6 +259,9 @@ func advance(t,net):
 				if not gathered(t): return
 				worker.task=t.SHIPWRIGHT
 			built+=1
+			if built%10==0:
+				var sounds=t.eco.sounds
+				sounds.emit(sounds.FINISH if built==LABOR else (sounds.SAW if built%40==0 else sounds.WOOD),worker.cell,worker.id)
 			if built==LABOR:
 				t.trades.learn(t,worker,t.Trades.BUILD,6)
 				last="Botadura de la "+boat_name(t.number)

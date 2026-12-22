@@ -649,12 +649,31 @@ func _deliver(p:Person):
 	p.load_count=0
 	p.trips+=1
 
+func _work_sound(p:Person,units:int):
+	var hit:=(p.remaining-1)%9<units
+	if not hit and p.remaining>units: return
+	var kind:=-1
+	match p.task:
+		CHOP: kind=Eco.SoundEvents.AXE
+		MINE: kind=Eco.SoundEvents.PICK
+		BUILD:
+			if huts[p.hut].bill().y>0: kind=Eco.SoundEvents.PICK
+			elif p.remaining<=units: kind=Eco.SoundEvents.FINISH
+			else: kind=Eco.SoundEvents.SAW if p.remaining/9%4==2 else Eco.SoundEvents.WOOD
+		ENGINEER:
+			kind=Eco.SoundEvents.WOOD if works.job==works.TIMBER else Eco.SoundEvents.PICK
+		RAISE: kind=Eco.SoundEvents.WOOD
+		CRAFT: kind=Eco.SoundEvents.METAL if tech.order in [1,3] else Eco.SoundEvents.WOOD
+	if kind>=0: eco.sounds.emit(kind,p.cell,p.id)
+
 func _work(p:Person):
 	if p.plot>=0 and not damage.available(Damage.CROP,p.plot): return
 	if p.task in [TEACH,STUDY]:
 		trades.conduct(self,p)
 		return
 	var units:=trades.work_units(self,p) if eco.map.version>1 else 1
+	if eco.sounds.radius_sq>0. and p.task in [CHOP,MINE,BUILD,ENGINEER,RAISE,CRAFT]:
+		_work_sound(p,units)
 	if p.task in [CHOP,MINE,PICK]:
 		p.direction=Vector2(p.objective-p.cell)
 	if p.task in [PLOW,SOW,WATER,REAP]: p.direction=Vector2.UP
