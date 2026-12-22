@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Una vivienda propia expande su influencia sobre la frontera vecina
+OK · Frontera habitada en paz
+Puesto (-32, 30) a 30.8058436014987 m · fuerza 28 · tick 116052
+OK · Los socios respetan el título local
+OK · Igualdad de fuerza en el lindero
+OK · La primera incursión declara una guerra
+OK · Agresor y motivo correctos
+OK · Ocupación provisional, sin perder el municipio
+OK · Una declaración y orden de respuesta
+OK · Se conserva la disputa al cargar
+OK · La paz devuelve la franja
+OK · La tregua impide volver a ocupar
+OK · Rechazo de un ocupante de la propia corona
+Respuesta en 375 pasos · patrulla true · contacto true
+OK · Recuperación física por la guardia
+OK · La patrulla mantiene el resultado tras recargar
+OK · Balance de recursos
+FRONTERA | errores 0

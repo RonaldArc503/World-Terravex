@@ -147,6 +147,8 @@ func roster(t,net,urgent:=false):
 		if p.id==net.realms.seats[t.number].leader: continue
 		pool.append(p.id)
 	var goal:=mini(adults-6,t.living.size()/4+1)
+	if t.priority in [t.Policy.RECRUIT,t.Policy.FORTIFY] and t.grain-t.held_grain>adults/4:
+		goal=mini(adults-6,goal+maxi(1,adults/12))
 	if t.living.size()<12 and not urgent: goal=0
 	if urgent: goal=maxi(goal,mini(4,adults/3))
 	var first:=force.is_empty()
@@ -196,6 +198,7 @@ func _patrol(t,net,p) -> bool:
 		if not t.wards._reachable(t,goal): goal=t.wards._neighbour(t,goal,p.id)
 		if goal==t.Site.NONE or t.wards._busy(t,goal)>=2 or not t._plan(p,t.ROAM,goal,5): continue
 		p.service.post=RECLAIM
+		net.strategy.patrol(net,t.number,p.id,k)
 		p.service.sector=zone(net,t.number,p.cell)
 		return true
 	return false

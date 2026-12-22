@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · El trabajo paralelo termina
+OK · Mismos 80 pasos de guerra masiva en segundo plano y en primer plano
+OK · Combate real y heridas individuales
+LEGIÓN | heridos 98 | errores 0

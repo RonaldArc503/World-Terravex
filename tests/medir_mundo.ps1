@@ -1,8 +1,12 @@
-param([ValidateSet('antes','despues')][string]$Phase='despues')
+param(
+  [ValidateSet('antes','despues')][string]$Phase='despues',
+  [string]$Before='16.4.6',
+  [string]$After='16.4.7'
+)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-$lab=Join-Path $root 'build/lab/1647'
-$version=if ($Phase -eq 'antes'){'16.4.6'}else{'16.4.7'}
+$lab=Join-Path $root ('build/lab/'+$After.Replace('.',''))
+$version=if ($Phase -eq 'antes'){$Before}else{$After}
 $bin=Join-Path $root "build/CuencaDelAmbar_fase$version.exe"
 $profileRoot=Join-Path $lab ([guid]::NewGuid().ToString('N'))
 $oldAppData=$env:APPDATA

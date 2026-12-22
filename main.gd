@@ -652,6 +652,7 @@ func inspect_territory(i:int,c:Vector2i):
 func inspect_house(id:int):
 	if id<0 or id>=sim.routes.realms.seats.size(): return
 	inspect_territory(id,sim.routes.towns[id].site.store)
+	guide.realm_panel.court_open=false
 	guide.realm_panel.population=true
 
 func _select_territory(pos:Vector2) -> bool:

@@ -1,0 +1,45 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+0 · 39 personas · grano 28 · caben 10 · soldados 10
+1 · 39 personas · grano 0 · caben 34 · soldados 10
+2 · 37 personas · grano 35 · caben 19 · soldados 9
+3 · 29 personas · grano 19 · caben 23 · soldados 8
+OK · H · base anterior
+OK · B · la casa amenazada solicita ayuda
+C · pactos [(1, 2), (2, 3), (1, 3)]
+OK · C · coalición por amenaza compartida
+OK · C · respeto del pacto
+OK · C · auxilio militar ante agresión
+OK · H · coalición
+OK · H · continuidad de coalición
+OK · F · vasallaje voluntario de 0
+OK · F · vasallaje voluntario de 2
+OK · F · vasallaje voluntario de 3
+F · territorio 7736 · influencia 70 · reconocimiento 3
+OK · F · imperio reconocido por sus casas
+F · gobernantes ["Joel", "Sol", "Roque 321"] · dinastía 215 / 215
+OK · F · transición de tres gobernantes en el imperio
+OK · H · corona imperial
+OK · H · continuidad de corona imperial
+OK · F · tributo real y balance
+OK · F · caída por crisis
+OK · E · dos casas rebeldes en la misma guerra
+OK · E · ejércitos de la guerra civil
+OK · H · rebelión
+OK · H · continuidad de rebelión
+D · Andrés → Sofía · edad 61
+OK · D · herencia y cambio de personalidad
+OK · D · la crónica identifica al fallecido
+OK · D · se conserva la política hasta la audiencia
+OK · H · sucesión
+OK · H · continuidad de sucesión
+D · tasa de tributo 2 → 33
+OK · D · el heredero modifica la política en la audiencia
+OK · A · conquista con una columna real
+A · Guerra de Ámbar y Sauceda · Ambición territorial · movilizados 15
+OK · A · iniciador y combatientes
+OK · H · campaña
+OK · H · continuidad de campaña
+OK · A · las tropas marchan
+OK · H · rechaza rasgos corruptos
+CORTES | errores 0

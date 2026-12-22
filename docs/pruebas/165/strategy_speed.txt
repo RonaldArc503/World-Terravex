@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Inicio con dos frentes ×1
+×1 · 180 pasos · pico de proyectiles 8 · frentes 2 · bajas 12
+OK · Mismo estado, equipo, heridas y reservas ×1
+OK · Inicio con dos frentes ×2
+×2 · 180 pasos · pico de proyectiles 8 · frentes 2 · bajas 12
+OK · Mismo estado, equipo, heridas y reservas ×2
+OK · Inicio con dos frentes ×3
+×3 · 180 pasos · pico de proyectiles 8 · frentes 2 · bajas 12
+OK · Mismo estado, equipo, heridas y reservas ×3
+OK · Inicio con dos frentes ×4
+×4 · 180 pasos · pico de proyectiles 8 · frentes 2 · bajas 12
+OK · Mismo estado, equipo, heridas y reservas ×4
+OK · Inicio con dos frentes ×5
+×5 · 180 pasos · pico de proyectiles 8 · frentes 2 · bajas 12
+OK · Mismo estado, equipo, heridas y reservas ×5
+VELOCIDADES | errores 0

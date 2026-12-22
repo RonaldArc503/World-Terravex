@@ -257,7 +257,7 @@ func develop(t,net):
 		if gates[i].damaged and free.x>=COST[REPAIR].x and free.y>=COST[REPAIR].y:
 			_order(t,REPAIR,gates[i].cell,i)
 			return
-	var urgent:bool=risk or net.realms.joined(t.number)
+	var urgent:bool=risk or t.priority==t.Policy.FORTIFY or (t.priority!=t.Policy.WORKS and net.realms.joined(t.number))
 	if not urgent and (sections.is_empty() or t.tick%360==0) and _road(t,net,edges): return
 	if t.wards.yard!=NONE and t.tech.known(t.tech.LAMELLAR):
 		if gates.size()<PORTALS and free.x>=COST[TIMBER].x and free.y>=COST[TIMBER].y:

@@ -89,7 +89,7 @@ func _partner(town,p) -> int:
 	var best:=-1
 	var score:=INF
 	for other in town.living:
-		if other.booked or p.female==other.female or other.partner>=0 or other.age<ADULT or other.age>=SENIOR: continue
+		if other.id==town.promised or other.booked or p.female==other.female or other.partner>=0 or other.age<ADULT or other.age>=SENIOR: continue
 		var gap:=absi(p.age-other.age)
 		if gap>19 or related(town,p.id,other.id): continue
 		var cost:=gap+Vector2(p.cell).distance_to(other.cell)*.38
@@ -219,6 +219,9 @@ func _birth(town,mom):
 	child.generation=1+maxi(mom.generation,dad.generation)
 	mom.children.append(child.id)
 	dad.children.append(child.id)
+	if town.guard.network:
+		var net=town.guard.network.get_ref()
+		if net: net.realms.court.birth(net.realms,town,child)
 	mom.due=0
 	mom.ready_at=clock+YEAR*2
 	births+=1
@@ -248,7 +251,7 @@ func _decide(town):
 	var offset:int=0 if town.living.size()<=120 else (clock/60*17)%town.living.size()
 	for i in town.living.size():
 		var p=town.living[(offset+i)%town.living.size()]
-		if p.booked or p.age<ADULT or p.age>=SENIOR or p.partner>=0: continue
+		if p.id==town.promised or p.booked or p.age<ADULT or p.age>=SENIOR or p.partner>=0: continue
 		if town.living.size()>120 and attempts>=16: break
 		attempts+=1
 		var other:=_partner(town,p)

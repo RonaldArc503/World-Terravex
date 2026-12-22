@@ -1,0 +1,8 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Inicio · ciudadanos 2200 · sedes 10 · guerras 3 · frentes 2
+OK · Presión simultánea en la región
+Pico · paso 116819 · µs 209111 · desplegados 1023 · estrategia µs (0, 55522, 0)
+OK · Audiencias escalonadas y censos coherentes
+Fin · habitantes efectivos 1529 · máximo desplegado 1023 · audiencias 10 · 380 pasos · mediana µs 47976 · p95 µs 82005 · máximo µs 209111 · total ms 20438
+PRESIÓN | errores 0

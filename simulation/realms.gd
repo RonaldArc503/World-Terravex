@@ -27,6 +27,7 @@ const UNION:=60
 const RIVAL:=-15
 # One seat per settled village, indexed like the permanent regional register.
 # An expedition's empty destination has no seat until the families arrive.
+var court:=preload("res://simulation/courts.gd").new()
 var seats:Array=[]
 var enemies:Dictionary={}
 var ties:Dictionary={}
@@ -103,10 +104,11 @@ func joined(i:int) -> bool:
 func crown(i:int) -> bool:
 	return seats[i].capital==i and joined(i)
 
-func title(i:int) -> String:
+func title(i:int,established:=false) -> String:
 	if i>=seats.size(): return "En fundación"
 	var cap:int=seats[i].capital
-	return ("Reino de " if joined(i) else "Concejo de ")+place_name(cap)
+	if court.active and court.houses[cap].empire: return "Imperio de "+place_name(cap)
+	return ("Reino de " if joined(i) or (court.active and established) else "Concejo de ")+place_name(cap)
 
 func tier(score:int) -> String:
 	if score>=ALLY: return "Alianza"
@@ -132,15 +134,22 @@ func _office(t:Town):
 	var s:Dictionary=seats[i]
 	var clock:=t.family.clock
 	var old:int=s.leader
-	var royal:=crown(i)
+	var royal:=(court.active and t.lodge>=0) or crown(i)
 	var reason:="elección"
 	if old>=0:
 		var prior:=t.people[old]
 		if not prior.alive: reason="fallecimiento"
 		elif prior.village!=i: reason="mudanza"
-		elif royal or clock-s.since<TERM: return
+		elif royal or clock-s.since<TERM:
+			if court.active:
+				var h:Dictionary=court.houses[i]
+				var regent:int=h.regent
+				var heir:int=h.heir
+				if (regent>=0 and (prior.age>=18 or not t.people[regent].alive or t.people[regent].village!=i)) or (heir>=0 and (not t.people[heir].alive or t.people[heir].village!=i)):
+					court.councillors(self,t)
+			return
 		else: reason="fin de mandato"
-	var winner:=_choose(t,old,royal)
+	var winner:=court.success(self,t,old) if court.active and royal and old>=0 else _choose(t,old,royal)
 	if old==winner and old<0: return
 	s.since=clock
 	s.leader=winner
@@ -150,7 +159,8 @@ func _office(t:Town):
 		label=p.first_name
 		if winner==old: reason="reelección"
 		elif royal and old>=0 and old in [p.mother,p.father]: reason="herencia"
-	record(clock,"%s · %s (%s)"%[place_name(i),label,reason])
+	if court.active and old!=winner: court.install(self,t,old,reason)
+	else: record(clock,"%s · %s (%s)"%[place_name(i),label,reason])
 
 func sync(towns:Array):
 	for t:Town in towns:
@@ -161,6 +171,7 @@ func sync(towns:Array):
 			seats.append({"capital":i,"leader":-1,"since":t.family.clock})
 			for j in i:
 				ties[Vector2i(j,i)]={"score":0,"trades":0,"allied":-1,"contact":t.family.clock}
+		if court.active and i==court.houses.size(): court.found(self,t)
 		_office(t)
 
 func _change(key:Vector2i,clock:int,delta:int,why:String):
@@ -218,12 +229,13 @@ func advance(towns:Array,truce:=PackedInt32Array()):
 			elif tie.score>0: _change(key,clock,-1,"sin trato")
 			elif tie.score<0: _change(key,clock,1,"tregua")
 		if key.y<truce.size() and clock<maxi(truce[key.x],truce[key.y]): continue
-		if not enemies.is_empty(): continue
+		if not enemies.is_empty() or court.active: continue
 		if tie.score>=UNION and mini(a.living.size(),b.living.size())<18 and tie.trades>=4 and clock-tie.allied>=5*YEAR:
 			_union(a,b)
 
 func capture() -> Dictionary:
 	var data:={"version":1,"seats":seats.duplicate(true),"ties":ties.duplicate(true),"history":history.duplicate()}
+	if court.active: data.court=court.capture()
 	if not lords.is_empty(): data.lords=lords.duplicate()
 	return data
 
@@ -247,7 +259,7 @@ func restore(data,network) -> bool:
 		if s.leader< -1 or s.leader>=t.people.size(): return false
 		if s.leader>=0:
 			var p:=t.people[s.leader]
-			if not p.alive or p.village!=i or p.age<18: return false
+			if not p.alive or p.village!=i or (p.age<18 and not data.has("court")): return false
 		elif _choose(t,-1,false)>=0: return false
 	var trades:=0
 	for i in count:
@@ -270,4 +282,4 @@ func restore(data,network) -> bool:
 	revision+=1
 	ties=data.ties.duplicate(true)
 	history=data.history.duplicate()
-	return true
+	return not data.has("court") or court.restore(data.court,network,self)

@@ -13,6 +13,8 @@ var relations_page:=0
 const Land=preload("res://world/territory.gd")
 var territorial:=false
 var population:=false
+var court_open:=false
+var royal:=preload("res://render/royal_panel.gd").new()
 var house_page:=0
 var parcel:=Town.Site.NONE
 var link_page:=0
@@ -89,6 +91,10 @@ func click(g,pos:Vector2):
 			"prev","next":
 				squad+=1 if action=="next" else -1
 				g.queue_redraw()
+			"court":
+				population=true
+				court_open=true
+				royal.select(g,"court_0")
 			"population": game.inspect_house(g.town.number)
 			"holdings": game.inspect_territory(g.town.number,g.town.site.store)
 			"houses_next": house_page+=1
@@ -155,6 +161,7 @@ func click(g,pos:Vector2):
 				game.target_zoom=8.
 			_:
 				if action is int: select(g,action)
+				elif action is String and action.begins_with("court_"): royal.select(g,action)
 				elif action is String and action.begins_with("house"):
 					game.inspect_house(int(action.trim_prefix("house")))
 				elif action is String and action.begins_with("unit"):
@@ -208,7 +215,7 @@ func _button(g,action,box:Rect2,label:String,active:=false):
 	buttons[action]=box
 	var hover:=box.has_point(g.get_local_mouse_position())
 	g.draw_rect(box,Color("527058") if hover else (Color("405b49") if active else Color("2c4541")))
-	var small:=box.size.x<62 and box.position.y<42
+	var small:bool=box.size.x<62 and (box.position.y<42 or (action is String and action.begins_with("court_")))
 	g._text(box.position+Vector2(4 if small else 7,15),label,g.GOLD if active else g.TEXT,10 if small else 11)
 
 func draw(g):
@@ -237,10 +244,11 @@ func draw(g):
 	var cap:int=s.capital
 	var color:Color=g.town.culture.livery
 	if population:
-		_population(g,o,i,cap)
+		if court_open and r.court.active: royal.draw(self,g,o,i,cap)
+		else: _population(g,o,i,cap)
 		return
 	_flag(g,o+Vector2(12,69),cap)
-	g._text(o+Vector2(42,79),r.title(i),color,14)
+	royal.label(g,o+Vector2(42,79),r.title(i,g.town.lodge>=0),color,131,13)
 	var own:int=g.sim.routes.census(i).own
 	g._text(o+Vector2(42,94),"%s · %s hab."%[Realms.demonym(i),g.tags.amount(own)],g.DIM,10)
 	_button(g,"population",Rect2(o+Vector2(175,82),Vector2(57,18)),"Censo ›")
@@ -269,17 +277,21 @@ func draw(g):
 	g._text(o+Vector2(179,78),"Año %d"%(1+g.town.family.clock/Realms.YEAR),g.DIM,10)
 	if s.leader>=0:
 		var p:Town.Person=g.town.people[s.leader]
-		var role:String=("Reina" if p.female else "Rey") if r.crown(i) else "Portavoz"
+		var role:=royal.title(g.town,r,i,p)
 		var box:=Rect2(o+Vector2(10,104),Vector2(222,42))
 		buttons["leader"]=box
 		g.draw_rect(box,Color("435f4a") if box.has_point(g.get_local_mouse_position()) else Color("273e39"))
 		g.draw_texture_rect(g.camp.art.portrait(p),Rect2(o+Vector2(10,105),Vector2(40,40)),false)
-		g._text(o+Vector2(54,121),"%s %s · %d años"%[role,p.first_name,p.age],g.TEXT,12)
+		royal.label(g,o+Vector2(54,121),"%s %s · %d años"%[role,p.first_name,p.age],g.TEXT,171,12)
 		g._text(o+Vector2(54,138),"En el cargo desde el año %d   ›"%(1+s.since/Realms.YEAR),color,11)
 	else: g._text(o+Vector2(10,128),"Sin residentes adultos",g.DIM)
 	if cap!=i and r.seats[cap].leader>=0:
 		var ruler:Town.Person=g.town.people[r.seats[cap].leader]
 		_button(g,"monarch",Rect2(o+Vector2(10,150),Vector2(222,21)),"Corona · "+ruler.first_name+" en "+Realms.place_name(cap)+"   ›")
+	elif r.court.active:
+		var law:String=r.court.LAWS[r.court.houses[i].law] if r.crown(i) or g.town.lodge>=0 else "Elecciones cada 8 años"
+		royal.label(g,o+Vector2(10,165),law,g.DIM,150)
+		_button(g,"court",Rect2(o+Vector2(167,150),Vector2(65,21)),"Corte ›",true)
 	else:
 		g._text(o+Vector2(10,165),"Sucesión familiar o elección" if r.crown(i) else "Elecciones cada 8 años",g.DIM,11)
 	g._text(o+Vector2(10,190),"Diplomacia",g.GOLD,13)
@@ -294,8 +306,8 @@ func draw(g):
 	for j in other.slice(relations_page*3,relations_page*3+3):
 		var link:Dictionary=r.ties[r.pair(i,j)]
 		g._text(o+Vector2(10,y),Realms.place_name(j),g.sim.routes.towns[j].culture.livery,11)
-		var status: String="Mismo reino" if r.seats[j].capital==cap else r.tier(link.score)
-		g._text(o+Vector2(78,y),status,g.TEXT,11)
+		var status:String=g.sim.routes.strategy.relation(g.sim.routes,i,j)
+		royal.label(g,o+Vector2(78,y),status,g.TEXT,117)
 		g._text(o+Vector2(199,y),"%+d"%link.score,g.LEAF if link.score>=0 else Color("ff9278"),10)
 		y+=14 if r.seats.size()>3 else 17
 	if r.seats.size()==1:
@@ -374,10 +386,12 @@ func _population(g,o:Vector2,i:int,cap:int):
 	var ink:Color=net.territory.colors[cap]
 	var rebel:bool=net.strategy.rebellions.has(cap)
 	_flag(g,o+Vector2(11,68),i)
-	g._text(o+Vector2(40,78),("Rebelión de " if rebel else "Reino de ")+Realms.place_name(cap),Color("ff997d") if rebel else ink,14)
+	var title:=("Rebelión de " if rebel else ("Imperio de " if r.court.active and r.court.houses[cap].empire else "Reino de "))+Realms.place_name(cap)
+	royal.label(g,o+Vector2(40,78),title,Color("ff997d") if rebel else ink,128,13)
+	if r.court.active: _button(g,"court",Rect2(o+Vector2(172,70),Vector2(60,24)),"Corte ›",true)
 	var leader:int=r.seats[i].leader
 	var who:String=g.town.people[leader].first_name if leader>=0 else "Sin titular"
-	g._text(o+Vector2(40,94),"Casa %s  ·  %s"%[Realms.place_name(i),who],g.DIM,11)
+	royal.label(g,o+Vector2(40,94),"Casa %s  ·  %s"%[Realms.place_name(i),who],g.DIM,128)
 	g.draw_rect(Rect2(o+Vector2(10,103),Vector2(222,51)),Color("25423d"))
 	for j in 3:
 		var x:int=18+72*j

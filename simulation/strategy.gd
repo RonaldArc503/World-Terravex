@@ -426,6 +426,7 @@ func _battle(net,f:Dictionary):
 		if phase!=column.phase: _stage(column,phase,t.tick)
 		var home:Town=net.towns[column.origin]
 		if not standing:
+			net.realms.court.victory(net,net.realms.seats[t.number].capital,column.crown)
 			withdraw(net,column,"Invasores derrotados")
 			if siege(t.number).is_empty() and enemies.has(column.pair):
 				counters[t.number]=[column.origin,t.tick+45,t.tick+YEAR]
@@ -486,6 +487,18 @@ func _tick(net,f:Dictionary):
 
 # Establish the hostile pair immediately, even without a road to the
 # aggressor. Local guards can reach their own frontier independently.
+func patrol(net,i:int,id:int,k:int):
+	var land=net.territory
+	var key:Vector2i=net.realms.pair(land.crowns[i],land.crowns[land.incursions[k]])
+	if not enemies.has(key): return
+	var w:Dictionary=wars[enemies[key]]
+	if not w.has("patrols"):
+		w.patrols={}
+		_event(net,w,Realms.place_name(i)+" envía patrullas a recuperar la frontera")
+	if not w.patrols.has(id):
+		w.patrols[id]=true
+		w.mustered+=1
+
 func encroach(net,attacker:int,defender:int,cell:Vector2i) -> bool:
 	if net.mode==net.WAR or net.towns[attacker].living.is_empty(): return false
 	var a:int=net.realms.seats[attacker].capital
@@ -494,6 +507,10 @@ func encroach(net,attacker:int,defender:int,cell:Vector2i) -> bool:
 	if not enemies.has(key):
 		for i in [attacker,defender,a,b]:
 			if _now(net)<net.campaign.truce[i]: return false
+		var village:Town=net.towns[defender]
+		if net.census(defender).own_army==0:
+			village.guard.roster(village,net,true)
+			if net.census(defender).own_army==0: return false
 		var reason:="Incursión en %s %s"%[Realms.place_name(defender),cell]
 		if not declare(net,a,b,reason): return false
 	if not net.territory.patrols.has(defender):
@@ -561,7 +578,7 @@ func _council(net,info:Array):
 		if a.cap==b.cap or clock<maxi(net.campaign.truce[edge.x],net.campaign.truce[edge.y]): continue
 		var k:Vector2i=r.pair(a.cap,b.cap)
 		if enemies.has(k) or treaties.has(k): continue
-		if mini(r.ties[edge].score,r.ties[k].score)>Realms.RIVAL: continue
+		if (r.court.active and clock%YEAR==0) or mini(r.ties[edge].score,r.ties[k].score)>Realms.RIVAL: continue
 		var x:Dictionary=a if a.force+a.grain*.08>=b.force+b.grain*.08 else b
 		var y:Dictionary=b if x==a else a
 		if x.grain<3 or x.free<3 or x.force<.7*y.force+.25*y.walls: continue
@@ -587,7 +604,12 @@ func _council(net,info:Array):
 			for i in info.size():
 				if i in [who,other] or info[i].cap!=i or info[i].free<3 or info[i].grain<2: continue
 				var tie:Dictionary=r.ties[r.pair(i,who)]
-				if tie.score<(Realms.ALLY if w.attacks[k]==who else 28): continue
+				var kind:=r.court.pact_name(r.pair(i,who)) as String
+				if w.attacks[k]==who and kind in [r.court.SHIELD,r.court.PROTECT]: continue
+				if kind==r.court.PROTECT and r.court.accords[r.pair(i,who)].payer!=who: continue
+				if kind in [r.court.SAFE,r.court.TAX,r.court.MARKET]: continue
+				if r.court.active and kind.is_empty() and not r.court.honours(net,i,who,other): continue
+				if kind not in [r.court.SHIELD,r.court.MILITARY,r.court.PROTECT] and tie.score<(Realms.ALLY if w.attacks[k]==who else 28): continue
 				if r.ties[r.pair(i,other)].score>=18 or net.road(i,other)<0: continue
 				if at_war(i) and info[i].free<5: continue
 				_open_front(net,i,other,info,"Auxilio a "+Realms.place_name(who),w.id)
@@ -646,6 +668,7 @@ func _orders(net,info:Array):
 		if a.busy or not pressure.has(a.cap) or not net.campaign.willing(r,i): continue
 		if occupations.has(i) and _now(net)-occupations[i][2]<YEAR: continue
 		var reserve:=maxi(1,ceili(a.army*.21))+mini(2,pressure[a.cap]-1)
+		if r.court.active: reserve+=r.court.houses[a.cap].strain/12
 		if counters.has(i) and pressure[a.cap]==1: reserve=maxi(1,reserve-(a.army-a.free))
 		var available:=mini(a.free-reserve,a.grain)
 		if available>=2: pools[i]=available
@@ -686,7 +709,7 @@ func _orders(net,info:Array):
 			if b.busy and not committed.has(key): cost+=2.
 			var border:float=1. if net.territory.at(net.towns[j].site.store)==j else .8
 			var need:=ceili((b.force+defending_force.get(j,0.))*.55+border*b.walls*.28+distance*.007)
-			if counter: need=ceili(need*.88)
+			if counter: need=ceili(need*(.74 if b.grain<2 else .88))
 			options.append([cost,i,j,key,maxi(2,need)])
 	options.sort_custom(func(a,b): return a[0]<b[0])
 	# Pool columns by banner and objective. Every house contributes from
@@ -793,6 +816,10 @@ func restore(net,data) -> bool:
 			if not w.get(field) is Array: return false
 		for field in ["fatigue","losses","attacks"]:
 			if not w.get(field) is Dictionary: return false
+		if w.participants.size()<2 or (w.has("initiator") and w.initiator not in w.participants): return false
+		if not w.get("patrols",{}) is Dictionary: return false
+		for id in w.get("patrols",{}):
+			if not id is int or id<0 or id>=people.size(): return false
 		for i in w.participants:
 			if not i is int or i<0 or i>=n or not w.losses.get(i) is int or not w.fatigue.get(i) is int: return false
 		for c in w.captures:

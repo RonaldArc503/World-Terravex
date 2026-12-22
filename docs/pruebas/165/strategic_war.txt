@@ -1,0 +1,74 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+pre 116052 [{ "force": 10.9397325230769, "free": 10, "grain": 19, "cap": 0, "army": 10, "walls": 1, "busy": false }, { "force": 10.7040769230769, "free": 10, "grain": 0, "cap": 1, "army": 10, "walls": 2, "busy": false }, { "force": 9.06248, "free": 9, "grain": 26, "cap": 2, "army": 9, "walls": 3, "busy": false }, { "force": 8.6464, "free": 8, "grain": 7, "cap": 3, "army": 8, "walls": 1, "busy": false }]
+OK · Varias casas coordinan la ofensiva
+116053 0→1 Reunión 7/0 2→1 Reunión 7/0 3→1 Reunión 6/0 balance true
+OK · Reunión · restauración en 116053
+116240 0→1 Reunión 7/0 2→1 Marcha 7/10 3→1 Reunión 6/0 balance true
+OK · Marcha · restauración en 116240
+116283 0→1 Reunión 7/0 2→1 Marcha 7/10 3→1 Marcha 6/0 balance true
+116363 0→1 Marcha 7/0 2→1 Marcha 7/10 3→1 Marcha 6/0 balance true
+116548 0→1 Marcha 7/0 2→1 Marcha 7/10 3→1 Combate 6/0 balance true
+OK · Combate · restauración en 116548
+116549 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 6/10 balance true
+OK · Flecha · restauración en 116557
+116594 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 5/10 balance true
+116617 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 4/10 balance true
+116639 0→1 Marcha 7/0 2→1 Marcha 7/0 3→1 Combate 3/10 balance true
+116641 0→1 Combate 7/0 2→1 Marcha 7/0 3→1 Combate 3/10 balance true
+116642 0→1 Combate 7/10 2→1 Marcha 7/0 3→1 Combate 3/0 balance true
+116646 0→1 Combate 7/9 2→1 Marcha 7/0 3→1 Combate 3/0 balance true
+116657 0→1 Combate 7/8 2→1 Marcha 7/0 3→1 Combate 3/0 balance true
+116664 0→1 Combate 6/8 2→1 Marcha 7/0 3→1 Combate 3/0 balance true
+116684 0→1 Combate 5/8 2→1 Combate 7/0 3→1 Combate 3/0 balance true
+116691 0→1 Combate 5/7 2→1 Combate 7/0 3→1 Combate 3/0 balance true
+OK · Reunión · 640 pasos y balance
+116704 0→1 Combate 5/6 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116712 0→1 Combate 5/5 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116731 0→1 Combate 5/7 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116747 0→1 Combate 5/6 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116768 0→1 Combate 4/6 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116773 0→1 Combate 4/5 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116774 0→1 Combate 4/4 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116787 0→1 Combate 4/3 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116789 0→1 Combate 3/3 2→1 Combate 7/0 3→1 Combate 2/0 balance true
+116820 0→1 Combate 3/3 2→1 Combate 7/0 3→1 Combate 2/0 0→1 Reunión 4/0 balance true
+116822 0→1 Combate 3/2 2→1 Combate 7/0 3→1 Combate 2/0 0→1 Reunión 4/0 balance true
+116835 0→1 Combate 3/1 2→1 Combate 7/0 3→1 Combate 2/0 0→1 Reunión 4/0 balance true
+116839 0→1 Ocupación 3/1 2→1 Ocupación 7/0 3→1 Ocupación 2/0 0→1 Reunión 4/0 balance true
+OK · Ocupación · restauración en 116839
+116859 0→1 Combate 3/1 2→1 Combate 7/0 3→1 Combate 2/0 0→1 Reunión 4/0 balance true
+116862 0→1 Combate 3/0 2→1 Combate 7/0 3→1 Combate 2/0 0→1 Reunión 4/0 balance true
+116869 0→1 Ocupación 3/0 2→1 Ocupación 7/0 3→1 Ocupación 2/0 0→1 Reunión 4/0 balance true
+OK · Marcha · 640 pasos y balance
+116899 0→1 Retirada 3/0 2→1 Retirada 7/0 3→1 Retirada 2/0 balance true
+OK · Retirada · restauración en 116899
+OK · Cambio · restauración en 116899
+117182 0→1 Retirada 3/0 2→1 Retirada 7/0 balance true
+OK · Combate · 640 pasos y balance
+OK · Flecha · 640 pasos y balance
+117234 2→1 Retirada 7/0 balance true
+OK · Ocupación · 640 pasos y balance
+117483 balance true
+OK · Retirada · 640 pasos y balance
+OK · Cambio · 640 pasos y balance
+[116052, 1, "Olmeda declara la guerra a Sauceda · Control del valle"]
+[116052, 1, "Casa Ámbar moviliza · 7 hacia Sauceda"]
+[116052, 1, "Casa Olmeda moviliza · 7 hacia Sauceda"]
+[116052, 1, "Casa Ribera moviliza · 6 hacia Sauceda"]
+[116548, 1, "Batalla de Sauceda · Olmeda contra Sauceda"]
+[116641, 1, "Batalla de Sauceda · Olmeda contra Sauceda"]
+[116684, 1, "Batalla de Sauceda · Olmeda contra Sauceda"]
+[116731, 1, "Sauceda envía refuerzos · 3"]
+[116820, 1, "Casa Ámbar refuerza · 4 hacia Sauceda"]
+[116899, 1, "Sauceda · Conquista 100 % · plaza asegurada"]
+[116899, 1, "Sauceda · Cambio de bandera · bajas 17"]
+[116899, 1, "Sauceda · Cambio de bandera · bajas 0"]
+[116899, 1, "Sauceda · Cambio de bandera · bajas 4"]
+[116899, 1, "Sauceda · Cambio de bandera · bajas 0"]
+[116899, 1, "Olmeda somete a la casa Sauceda · 0 tropas"]
+[116899, 1, "Paz · Sauceda y Olmeda · Rendición total"]
+OK · Conquista y final
+OK · Proyectil
+GUERRA | errores 0
+[{ "force": 10.4593644736842, "free": 9, "grain": 15, "cap": 2, "army": 9, "walls": 1, "busy": false }, { "force": 2.89527857142857, "free": 3, "grain": 29, "cap": 2, "army": 3, "walls": 2, "busy": false }, { "force": 12.9048214285714, "free": 11, "grain": 2, "cap": 2, "army": 11, "walls": 3, "busy": false }, { "force": 5.88926896551724, "free": 5, "grain": 9, "cap": 2, "army": 5, "walls": 1, "busy": false }]

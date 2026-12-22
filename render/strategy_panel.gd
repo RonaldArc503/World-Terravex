@@ -74,7 +74,7 @@ func describe(n):
 		elif r.ties[key].score>=Realms.ALLY: categories[0].append(label)
 		else: categories[2].append(label)
 		if n.strategy.rebellions.has(i) and n.strategy.rebellions[i][0]==cap: categories[4].append(label)
-		if n.strategy.treaties.get(key,0)>n.towns[0].family.clock: categories[5].append(label)
+		if r.court.accords.has(key) or n.strategy.treaties.get(key,0)>n.towns[0].family.clock: categories[5].append(label)
 	lines.append(Realms.place_name(selected)+"   ·   Corona de "+Realms.place_name(cap))
 	for j in [1,0,2,3,4,5] if layers.enemies else [0,1,2,3,4,5]:
 		var title:String=["Aliados","En guerra","Neutrales","Vasallos","Rebeldes","Tratados"][j]
@@ -150,6 +150,8 @@ func _wars(g):
 	g._text(origin+Vector2(13,92),"#%d   %s"%[w.id,w.name],g.GOLD,14)
 	g._text(origin+Vector2(13,110),"Año inicial %d   ·   %.1f años   ·   %d batallas"%[1+w.start/YEAR,float(date-w.start)/YEAR,w.battles],g.DIM,11)
 	g._text(origin+Vector2(13,127),w.objective+"   ·   "+(w.result if history else "En curso"),g.TEXT,11)
+	var starter:int=w.get("initiator",w.participants[0])
+	rows.append(["Inició · "+Realms.place_name(starter),["town",starter],g.GOLD])
 	var fallen:=0
 	for v in w.losses.values(): fallen+=v
 	g._text(origin+Vector2(13,145),"%d convocados   ·   %d bajas   ·   %d civiles caídos"%[w.mustered,fallen,w.civil],RED,11)
@@ -187,14 +189,14 @@ func _diplomacy(g):
 	if not count: return
 	cursor=posmod(cursor,count)
 	var i:int=realms[cursor]
-	_button(g,12,78,281,r.title(i)+"   ›",["town",i],n.territory.colors[i].lightened(.25))
+	_button(g,12,78,281,r.title(i,n.towns[i].lodge>=0)+"   ›",["town",i],n.territory.colors[i].lightened(.25))
 	var allies:=0
 	var enemies:=0
 	for j in realms:
 		if i==j: continue
 		var k:Vector2i=r.pair(i,j)
 		var state:String=s.relation(n,i,j)
-		if state=="Alianza": allies+=1
+		if r.ties[k].score>=Realms.ALLY: allies+=1
 		if s.enemies.has(k): enemies+=1
 		var extra:String="   #"+str(s.enemies[k]) if s.enemies.has(k) else ""
 		if state in ["Tregua","Tratado de paz"]: extra="   hasta "+str(1+s.treaties[k]/YEAR)

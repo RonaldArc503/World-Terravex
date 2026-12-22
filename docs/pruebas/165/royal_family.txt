@@ -1,0 +1,25 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+0 · plazas libres 0
+1 · plazas libres 5
+2 · plazas libres 6
+3 · plazas libres 0
+Destino 2 · estado 0 · vía 1 · plazas 5
+OK · Compromiso entre adultos
+OK · Prometidos identificados
+OK · H · viaje nupcial
+OK · H · continuidad de viaje nupcial
+[[116052, 333, "Coronación de Dani 333 · elección de la casa"], [116146, 333, "Prioridad · Comercio"], [116334, 333, "Boda de Eva 332 y Dani 333 · lazos con Ámbar"]]
+OK · Boda después del recorrido
+OK · Dos coronas independientes
+OK · Nacimiento e identidad del heredero
+OK · El progenitor ha terminado el trabajo
+OK · Minoría de edad y regencia
+OK · H · regencia
+OK · H · continuidad de regencia
+OK · El heredero asume el gobierno al cumplir 18
+OK · La ley electiva deja una reclamación
+OK · Unión por herencia legítima y aceptada
+OK · H · unión por herencia
+OK · H · continuidad de unión por herencia
+FAMILIA REAL | errores 0

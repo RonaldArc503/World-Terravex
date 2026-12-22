@@ -30,6 +30,8 @@ func _initialize():
 	check(politics.priority(key)==-1 and politics.tier(politics.ties[key].score)=="Rivalidad","Escasez compartida sin contacto y prioridad reducida")
 	for n in 8: politics.contact(0,1,a.family.clock,true)
 	check(politics.priority(key)==1 and politics.tier(politics.ties[key].score)=="Alianza","Reconciliación y prioridad comercial")
+	# Keep this legacy union fixture below the voluntary absorption limit.
+	while b.living.size()>=18: b.living.pop_back()
 	var since:=a.family.clock
 	for year in range(1,6):
 		for t in network.towns: t.family.clock=since+year*360
@@ -58,7 +60,7 @@ func _initialize():
 	network.towns[2].living.append(heir)
 	politics.sync(network.towns)
 	check(politics.seats[cap].leader!=heir.id and politics.seats[cap].leader>=0,"Elección al emigrar el gobernante sin sucesor")
-	for j in 100: politics.record(start,str(j))
-	check(politics.history.size()==Realms.HISTORY and politics.history[-1].ends_with("99"),"Límite de crónica")
+	for j in Realms.HISTORY+1: politics.record(start,str(j))
+	check(politics.history.size()==Realms.HISTORY and politics.history[-1].ends_with(str(Realms.HISTORY)),"Límite de crónica")
 	print("POLÍTICA | errores ",errors)
 	quit(1 if errors else 0)

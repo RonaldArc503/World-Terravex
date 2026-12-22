@@ -87,6 +87,7 @@ func yearly(net):
 		if net.strategy.occupations.has(i):
 			var years:int=(clock-net.strategy.occupations[i][2])/YEAR
 			pressure+=3 if years<3 else -2
+		pressure+=r.court.discontent(net,i)
 		autonomy[i]=clampi(autonomy[i]+clampi(pressure,-8,11),0,100)
 		if loyalty(i)<=22 and r.seats[i].leader>=0 and clock>=truce[i]: candidates.append(i)
 	net.refresh_loyalty()

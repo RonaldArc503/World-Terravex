@@ -159,6 +159,10 @@ class Person:
 		if walking(): return TRAVEL[task]
 		return ACTIONS[task]
 
+const Policy=preload("res://simulation/lineages.gd")
+var priority:=Policy.GOVERN
+var _new_seekers:=0
+var promised:=-1
 var number:=0
 var founded:=0
 var pioneer:=false
@@ -549,6 +553,11 @@ func _choose(p:Person):
 		var goal:=near+offset if p.cell.distance_squared_to(near)<25 else near
 		if not nav.walkable(goal) or not _plan(p,ROAM,goal,rng.randi_range(9,30)): p.remaining=12
 		return
+	# After a large arrival, let newcomers spread out while the first
+	# workers claim resources. Meals, cargo and military orders come first.
+	if p.home<0 and p.trips==0 and living.size()>=24:
+		_new_seekers+=1
+		if _new_seekers>4 and wards.stroll(self,p): return
 	var supply:=incoming(FRUIT,-1)
 	if pantry-held_meals+supply+grain-held_grain<4 and supply<4 and _resource(p,FRUIT,-1): return
 	if specialty==FRUIT and pantry+supply<12 and supply<4 and (p.trade==Trades.FRUIT or pantry<8) and _resource(p,FRUIT,-1): return
@@ -777,6 +786,7 @@ func _work(p:Person):
 
 func advance():
 	tick+=1
+	_new_seekers=0
 	if eco.map.version>1 and not living.is_empty():
 		family.advance(self)
 		if completed>=2:
@@ -837,6 +847,9 @@ func _project() -> int:
 	if fields.size()==2 and grain<GRANARY_LIMIT/2 and grain_meals>=9: return Plan.FIELD
 	var residents:=family.expected(self)
 	var beds:=family.beds(self)
+	if lodge>=0 and completed==huts.size():
+		if priority==Policy.FOOD and fields.size()<ceili(residents/4.) and grain<grain_capacity()/2: return Plan.FIELD
+		if priority==Policy.HOUSING and residents+2>=beds: return HOUSE
 	# Alternate homes with food production. A large wave of arrivals must
 	# not postpone the first house until a field exists for every newcomer.
 	if residents>beds and fields.size()>=ceili(beds/5.): return HOUSE

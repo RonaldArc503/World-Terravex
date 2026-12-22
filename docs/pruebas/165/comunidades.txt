@@ -1,0 +1,204 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Mapa 144 m
+31416 año 10 aldeas [pob., edificios, campos, grano, fruta, materiales] [[6, 4, 2, 7, 11, (19, 6)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 20 aldeas [pob., edificios, campos, grano, fruta, materiales] [[14, 6, 6, 24, 11, (0, 7)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 año 30 aldeas [pob., edificios, campos, grano, fruta, materiales] [[22, 8, 9, 28, 11, (11, 1)]] trueques 0 colonos 0 mudanzas 0 estado 0/0
+31416 paso 11259 Expedición fluvial de Ámbar hacia Sauceda
+31416 paso 11463 Iria y su grupo fundaron Sauceda
+31416 paso 13181 Clara se muda de Ámbar a Sauceda
+31416 año 40 aldeas [pob., edificios, campos, grano, fruta, materiales] [[20, 8, 9, 27, 0, (1, 0)], [5, 4, 2, 7, 9, (14, 5)]] trueques 0 colonos 4 mudanzas 1 estado 3/2
+31416 paso 14903 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31416 paso 15508 Ema se muda de Ámbar a Sauceda
+31416 paso 16818 Ámbar ↔ Sauceda · 4 grano por 4 fruta
+31416 año 50 aldeas [pob., edificios, campos, grano, fruta, materiales] [[21, 9, 9, 20, 2, (18, 3)], [7, 5, 3, 9, 12, (12, 6)]] trueques 3 colonos 4 mudanzas 2 estado 2/0
+31416 paso 18710 Noel se muda de Ámbar a Sauceda
+31416 paso 21057 Ariel se muda de Ámbar a Sauceda
+31416 año 60 aldeas [pob., edificios, campos, grano, fruta, materiales] [[24, 9, 10, 30, 0, (17, 7)], [13, 6, 6, 6, 6, (0, 3)]] trueques 4 colonos 4 mudanzas 4 estado 3/1
+31416 paso 24840 Guerra civil de Ámbar
+31416 año 70 aldeas [pob., edificios, campos, grano, fruta, materiales] [[34, 10, 11, 11, 3, (0, 3)], [13, 6, 6, 17, 11, (7, 0)]] trueques 8 colonos 4 mudanzas 4 estado 0/0
+31416 paso 26628 Gael se muda de Ámbar a Sauceda
+31416 año 80 aldeas [pob., edificios, campos, grano, fruta, materiales] [[38, 11, 14, 13, 0, (9, 4)], [19, 7, 6, 10, 11, (4, 4)]] trueques 8 colonos 4 mudanzas 5 estado 0/0
+31416 industria 0 obras 3 molido 85 panes 85 consumidos 85
+31416 barrio 0 camas 39 pozos 2 patio (-30, 3) torres 1 armas (5, 5) pérdidas (0, 0) salvas 4 prácticas 12
+31416 puerto 0 barco 120 exploración (-26, 62) capturas 87 consumo 87 trueques fluviales 1 colonias 1 origen -1
+31416 aldea 0 cultura Manos de roca · Ancestros de piedra · 74 ritos · Torres y tejas · fogata (-11, -7) · muelle (-8, -11) · estatua (-21, -6) · puente (-5, 6)
+31416 aldea 0 avances [100, 100, 100, 100, 100] fabricación (10, 9) pérdidas (0, 0) bajas 0
+31416 industria 1 obras 2 molido 7 panes 7 consumidos 5
+31416 barrio 1 camas 19 pozos 1 patio (999, 999) torres 0 armas (0, 0) pérdidas (0, 0) salvas 0 prácticas 0
+31416 puerto 1 barco 120 exploración (-26, 62) capturas 27 consumo 27 trueques fluviales 2 colonias 0 origen 0
+31416 aldea 1 cultura Espigas de oro · Sol de la siega · 42 ritos · Torres y tejas · fogata (-25, 48) · muelle (-10, 39) · estatua (-10, 59) · puente (-12, 2)
+31416 aldea 1 avances [100, 100, 100, 100, 100] fabricación (8, 8) pérdidas (2, 2) bajas 2
+31416 aldea 0 · tramos 5 · puertas 1 · asedios 1 · brechas 0 · reparaciones 0
+31416 aldea 1 · tramos 2 · puertas 0 · asedios 0 · brechas 0 · reparaciones 0
+31416 · Territorio por aldea (m²) [2366, 1468] · total 3834 · celdas actualizadas 788900
+31416 caminos 1 · adoquines 69
+31416 guerras 1 conquistas 0 independencias 1
+31416 gobiernos [{ "capital": 0, "leader": 4, "since": 2880 }, { "capital": 1, "leader": 0, "since": 14343 }] relaciones { (0, 1): { "score": 42, "trades": 8, "allied": 28553, "contact": 28553 } }
+1  ·  Ámbar · Mara (elección)
+3  ·  Ámbar · Manos de roca
+3  ·  Ámbar · Expansión · celdas + 139
+4  ·  Ámbar · Expansión · celdas + 170
+6  ·  Ámbar · Ancestros de piedra
+7  ·  Ámbar · Fogata
+7  ·  Ámbar · Vigilia ancestral
+7  ·  Ámbar · Pozo 1
+9  ·  Ámbar · Cambio de dinastía · Lina de Ámbar
+9  ·  Ámbar · Coronación de Lina · fin de mandato
+9  ·  Ámbar · Expansión · celdas + 57
+12  ·  Ámbar · Vigas talladas
+12  ·  Ámbar · Nacimientos 3
+12  ·  Ámbar · Nace Inés · hereda en primer lugar
+13  ·  Ámbar tendió un puente
+13  ·  Ámbar · Expansión · celdas + 221
+15  ·  Ámbar · Muelle
+15  ·  Ámbar · Expansión · celdas + 54
+15  ·  Ámbar · Nacimientos 3
+15  ·  Ámbar · Nace Eric · hereda en primer lugar
+15  ·  Ámbar · Botadura de la Alondra
+16  ·  Ámbar · Talla de sílex
+16  ·  Ámbar · Expansión · celdas + 277
+16  ·  Ámbar · Explorados 56 m de río
+17  ·  Ámbar · Estatua
+17  ·  Ámbar · Patio de armas
+18  ·  Ámbar · Expansión · celdas + 46
+18  ·  Ámbar · Nacimientos 2
+18  ·  Ámbar · Nace Iria · línea de sucesión
+19  ·  Ámbar · Expansión · celdas + 222
+20  ·  Ámbar · Explorados 73 m de río
+21  ·  Ámbar · Ensamblaje
+22  ·  Guardia de Ámbar · 1 soldados
+23  ·  Ámbar · Torre de vigía 1
+23  ·  Ámbar · Expansión · celdas + 48
+23  ·  Ámbar · Explorados 88 m de río
+24  ·  Ámbar · Nacimientos 2
+25  ·  Ámbar · Surcos de riego
+25  ·  Ámbar · Expansión · celdas + 88
+25  ·  Ámbar · Nacimientos 2
+27  ·  Ámbar · Nacimientos 1
+28  ·  Ámbar · Nacimientos 1
+29  ·  Ámbar · Poleas
+29  ·  Ámbar · Torres y tejas
+29  ·  Ámbar · Nacimientos 1
+30  ·  Ámbar · Expansión · celdas + 67
+30  ·  Ámbar · Nacimientos 1
+31  ·  Ámbar · Pozo 2
+31  ·  Ámbar · Expansión · celdas + 63
+31  ·  Ámbar · Nacimientos 1
+32  ·  Ámbar · Expansión · celdas + 202
+32  ·  Ámbar · Nacimientos 1
+32  ·  Fundación de Sauceda por río · Casa de Ámbar · 4 colonos
+32  ·  Sauceda · Coronación de Alba · elección
+33  ·  Ámbar · Formaciones
+33  ·  Sauceda (Ámbar) · Expansión · celdas + 38
+33  ·  Sauceda · Tributo a Ámbar · 1 de grano
+34  ·  Sauceda (Ámbar) · Expansión · celdas + 151
+35  ·  Sauceda · Espigas de oro
+35  ·  Sauceda (Ámbar) · Expansión · celdas + 101
+36  ·  Sauceda (Ámbar) · Expansión · celdas + 184
+39  ·  Sauceda · Sol de la siega
+39  ·  Ámbar · Nacimientos 1
+40  ·  Sauceda · Fogata
+40  ·  Sauceda · Danza del grano
+40  ·  Sauceda · Alba (reelección)
+41  ·  Sauceda (Ámbar) · Expansión · celdas + 49
+42  ·  Ámbar · Nacimientos 1
+44  ·  Ámbar y Sauceda · Pacto comercial (mudanza)
+44  ·  Sauceda · Pozo 1
+45  ·  Sauceda (Ámbar) · Expansión · celdas + 143
+46  ·  Sauceda (Ámbar) · Expansión · celdas + 42
+46  ·  Ámbar · Nacimientos 1
+47  ·  Ámbar · Empalizada
+48  ·  Sauceda · Vigas talladas
+48  ·  Sauceda · Petición rechazada · crece el descontento
+49  ·  Sauceda · Muelle
+49  ·  Ámbar · Expansión · celdas + 63
+49  ·  Sauceda (Ámbar) · Nacimientos 1
+50  ·  Sauceda · Estatua
+50  ·  Ámbar · Expansión · celdas + 46
+50  ·  Sauceda (Ámbar) · Expansión · celdas + 130
+50  ·  Sauceda · Botadura de la Garza
+50  ·  Ámbar y Sauceda · Alianza (trueque)
+51  ·  Sauceda (Ámbar) · Expansión · celdas + 82
+51  ·  Sauceda · Explorados 56 m de río
+51  ·  Sauceda · Petición rechazada · crece el descontento
+52  ·  Sauceda · Talla de sílex
+52  ·  Ámbar · Expansión · celdas + 41
+54  ·  Sauceda (Ámbar) · Expansión · celdas + 65
+54  ·  Sauceda · Petición rechazada · crece el descontento
+54  ·  Sauceda · Explorados 79 m de río
+55  ·  Ámbar · Expansión · celdas + 105
+55  ·  Sauceda (Ámbar) · Expansión · celdas + 96
+55  ·  Sauceda · Tributo a Ámbar · 1 de grano
+55  ·  Ámbar · Nacimientos 1
+57  ·  Sauceda · Ensamblaje
+57  ·  Ámbar · Expansión · celdas + 66
+57  ·  Sauceda · Petición rechazada · crece el descontento
+58  ·  Sauceda tendió un puente
+58  ·  Sauceda (Ámbar) · Expansión · celdas + 45
+58  ·  Ámbar · Nacimientos 1
+58  ·  Sauceda (Ámbar) · Nacimientos 1
+58  ·  Ámbar · Muralla de piedra
+58  ·  Sauceda · Explorados 88 m de río
+59  ·  Guardia de Sauceda · 1 soldados
+59  ·  Sauceda (Ámbar) · Nacimientos 1
+60  ·  Sauceda (Ámbar) · Expansión · celdas + 231
+60  ·  Ámbar · Nacimientos 1
+60  ·  Sauceda · Petición rechazada · crece el descontento
+61  ·  Sauceda · Tributo a Ámbar · 1 de grano
+61  ·  Ámbar · Nacimientos 1
+61  ·  Sauceda (Ámbar) · Nacimientos 1
+62  ·  Sauceda · Surcos de riego
+62  ·  Sauceda (Ámbar) · Expansión · celdas + 59
+62  ·  Ámbar · Nacimientos 1
+63  ·  Ámbar · Nacimientos 1
+63  ·  Sauceda · Petición rechazada · crece el descontento
+65  ·  Ámbar · Nacimientos 1
+66  ·  Trueque fluvial · Sauceda y Ámbar
+66  ·  Sauceda · Petición rechazada · crece el descontento
+67  ·  Sauceda · Poleas
+67  ·  Sauceda · Torres y tejas
+67  ·  Ámbar · Nacimientos 1
+68  ·  Ámbar · Expansión · celdas + 71
+68  ·  Ámbar · Nacimientos 1
+68  ·  Trueque fluvial · Sauceda y Ámbar
+69  ·  Ámbar · Expansión · celdas + 84
+69  ·  Ámbar · Nacimientos 2
+69  ·  Sauceda · Petición rechazada · crece el descontento
+70  ·  Ámbar y Sauceda · Rivalidad (ruptura del juramento)
+70  ·  Sauceda declara la guerra a Ámbar · Independencia de Sauceda
+70  ·  Casa Sauceda moviliza · 2 hacia Ámbar
+70  ·  Se alza la casa Sauceda
+70  ·  Trueque fluvial · Ámbar y Sauceda
+70  ·  Batalla de Ámbar · Sauceda contra Ámbar
+70  ·  Sauceda · Bajas militares 1
+71  ·  Sauceda · Bajas militares 1
+71  ·  Ámbar · Invasores derrotados · bajas 2
+71  ·  Ámbar prepara la contraofensiva
+71  ·  Sauceda · Nacimientos 2
+71  ·  Ámbar envía patrullas a recuperar la frontera
+72  ·  Sauceda · Formaciones
+72  ·  Ámbar recupera su frontera
+72  ·  Sauceda afianza su independencia
+72  ·  Paz · Sauceda y Ámbar · Paz negociada por Alba
+74  ·  Sauceda · Expansión · celdas + 49
+74  ·  Sauceda · Nacimientos 2
+75  ·  Sauceda · Expansión · celdas + 64
+75  ·  Ámbar y Sauceda · Pacto comercial (Acuerdo comercial)
+75  ·  Sauceda · Acuerdo comercial con Ámbar
+75  ·  Sauceda · Nacimientos 1
+76  ·  Ámbar · Expansión · celdas + 56
+76  ·  Ámbar · Nacimientos 1
+77  ·  Sauceda · Nacimientos 1
+77  ·  Ámbar · Nacimientos 1
+78  ·  Ámbar · Fin · Acuerdo comercial con Sauceda
+78  ·  Ámbar · Pacto defensivo con Sauceda
+78  ·  Ámbar · Nacimientos 1
+79  ·  Ámbar · Expansión · celdas + 102
+79  ·  Ámbar · Nacimientos 1
+80  ·  Ámbar · Nacimientos 1
+80  ·  Ámbar · Fin · Pacto defensivo con Sauceda
+80  ·  Ámbar y Sauceda · Alianza (Alianza militar)
+80  ·  Sauceda · Alianza militar con Ámbar
+31416 pico (µs) 40392 en 21545 intercambios 8 entregas [0, 29, 8, 0, 22] visitas [17]
+COMUNIDADES | errores 0

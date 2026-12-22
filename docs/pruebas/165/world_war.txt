@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Casa 0 · { "own": 100, "own_army": 26, "total": 100, "army": 26, "capacity": 26, "houses": 0, "cities": 1, "villages": 0 }
+OK · 100 residentes
+Casa 1 · { "own": 100, "own_army": 26, "total": 100, "army": 26, "capacity": 26, "houses": 0, "cities": 1, "villages": 0 }
+OK · 100 residentes
+OK · Rivalidad sin espadas
+OK · El consejo inicia guerra con columna
+OK · Declaración única
+OK · Recarga tras primer contacto mortal
+Consejo 116819 [{ "force": 18.9285696202532, "free": 20, "grain": 0, "cap": 0, "army": 20, "walls": 1, "busy": false }, { "force": 19.765293272093, "free": 18, "grain": 11, "cap": 1, "army": 20, "walls": 2, "busy": false }]
+contacto true heridos true censo true
+Guerra 1 · marcha 34.0491142272949 m · combates 1 · bajas 34 · pérdidas { 0: 20, 1: 14 } · civiles 0 · control 9 · conquistas 0 · contraofensiva true
+[116052, 1, "Ámbar declara la guerra a Sauceda · Control de frontera"]
+[116052, 1, "Casa Ámbar moviliza · 20 hacia Sauceda"]
+[116550, 1, "Batalla de Sauceda · Ámbar contra Sauceda"]
+[116739, 1, "Sauceda · Invasores derrotados · bajas 34"]
+[116739, 1, "Sauceda prepara la contraofensiva"]
+[116820, 1, "Casa Sauceda moviliza · 9 hacia Ámbar"]
+[116820, 1, "Contraofensiva de Sauceda hacia Ámbar"]
+OK · Marcha, impactos, retirada de bajas y censo
+OK · Contraofensiva movilizada
+Bajas en anales 34
+OK · Las bajas en los anales coinciden con las entidades
+OK · Estado estable hasta su resolución
+OK · Paz detiene los dos bandos
+GUERRA 100 | errores 0

@@ -1,0 +1,30 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Cargar el ejemplo territorial
+OK · Cuatro administraciones
+OK · Cuatro aldeas · restauración en 115765
+OK · Propagación pendiente · restauración en 115776
+OK · Cuatro aldeas · 640 pasos y balance
+OK · Propagación pendiente · 640 pasos y balance
+OK · Continuidad de la frontera en movimiento
+OK · Sin celdas en el agua ni sobre cumbres inaccesibles
+OK · Seis niveles de ocupación
+Posesiones en otra orilla true · celdas de contacto 243
+Fronteras en disputa 140 m²
+OK · La disputa refleja las relaciones sin alterarlas
+OK · Conquista sin borrar el municipio
+OK · Recuperación del color al independizarse
+OK · Rechazar una reclamación en terreno inaccesible
+OK · Rechazar un índice de actualización inválido
+OK · Validar las preferencias de fronteras
+OK · Solar de prueba al oeste
+OK · Un viajero no anexiona su recorrido
+OK · Una extracción de piedra no cambia el dominio
+OK · Trabajo minero sostenido
+OK · La cantera sin actividad vuelve al estado inicial
+Nueva casa · este +0 m² · oeste +320 m²
+OK · Expansión dirigida por una vivienda
+Retirada · 533 → 477 → 213 m²
+OK · Pérdida gradual y restitución del terreno
+OK · Abandono completo y neutralidad
+TERRITORIOS | errores 0

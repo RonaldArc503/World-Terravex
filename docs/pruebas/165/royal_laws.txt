@@ -1,0 +1,13 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Reproducibilidad de las cortes
+OK · Primogenitura · la hija mayor es heredera
+OK · Preferencia masculina · el hijo pasa primero
+OK · Elección familiar · prevalece el liderazgo
+OK · La segunda candidatura disputa la coronación
+OK · Sucesión colateral al hermano
+OK · El mismo reino con gobierno pacífico evita la invasión
+Peso ofensivo · prudente 0.0 · conquistador 93.0
+OK · La personalidad cambia la evaluación militar
+OK · Un administrador competente compensa al gobernante
+LEYES | errores 0

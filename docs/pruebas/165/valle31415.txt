@@ -1,0 +1,47 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Año +12 · habitantes 6 · sedes 1 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 5 · grano 12/8 · materiales (17, 5) · preparados 0 · exploración 0
+OK · Recarga del año 12
+Año +24 · habitantes 16 · sedes 1 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 7 · grano 12/12 · materiales (5, 4) · preparados 0 · exploración 0
+OK · Recarga del año 24
+Año +36 · habitantes 24 · sedes 1 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 8 · grano 2/16 · materiales (4, 1) · preparados 1 · exploración 9
+OK · Recarga del año 36
+Año +48 · habitantes 29 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 9 · grano 25/20 · materiales (4, 1) · preparados 4 · exploración 18
+OK · Recarga del año 48
+Año +60 · habitantes 41 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 10 · grano 37/25 · materiales (5, 3) · preparados 4 · exploración 18
+OK · Recarga del año 60
+Año +72 · habitantes 58 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 12 · grano 25/30 · materiales (5, 4) · preparados 4 · exploración 18
+OK · Recarga del año 72
+Año +84 · habitantes 73 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 14 · grano 29/32 · materiales (8, 7) · preparados 4 · exploración 18
+OK · Recarga del año 84
+Año +96 · habitantes 88 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 15 · grano 36/37 · materiales (0, 2) · preparados 4 · exploración 18
+OK · Recarga del año 96
+Año +108 · habitantes 108 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 17 · grano 44/42 · materiales (0, 7) · preparados 4 · exploración 18
+OK · Recarga del año 108
+Año +120 · habitantes 123 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 19 · grano 25/47 · materiales (8, 2) · preparados 4 · exploración 40
+OK · Recarga del año 120
+Año +132 · habitantes 128 · sedes 2 · guerras 1 · pactos 0 · rebeliones 1
+Casa matriz · obras 21 · grano 34/51 · materiales (4, 5) · preparados 4 · exploración 40
+OK · Recarga del año 132
+Año +144 · habitantes 130 · sedes 2 · guerras 2 · pactos 0 · rebeliones 1
+Casa matriz · obras 22 · grano 47/49 · materiales (12, 8) · preparados 4 · exploración 40
+OK · Recarga del año 144
+Año +145 · habitantes 135 · sedes 2 · guerras 2 · pactos 0 · rebeliones 1
+Casa matriz · obras 22 · grano 49/51 · materiales (6, 9) · preparados 4 · exploración 40
+OK · Recarga del año 145
+Casa Ámbar · reinados 2 · poder 12 · influencia 42 · estabilidad 6 · ["Diplomacia", "Estrategia", "Oportunismo"] · Reconstrucción
+Casa Sauceda · reinados 1 · poder 3 · influencia 29 · estabilidad 21 · ["Agresión", "Incompetencia"] · Reclutamiento
+Guerra civil de Ámbar · Independencia de Sauceda · movilizados 29 · batallas 1
+Guerra de Ámbar y Sauceda · Incursión en Sauceda (-25, 41) · movilizados 69 · batallas 1
+Semilla 31415 · años 145 · trueques 14 · fundadores 4 · migrantes 5 · máximo µs 159750 · tiempo ms 214180
+AÑOS | errores 0

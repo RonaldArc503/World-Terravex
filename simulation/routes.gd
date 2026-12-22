@@ -49,6 +49,8 @@ var news_at:=-100
 var _local:Dictionary={}
 var soldiers:Dictionary={}
 var roster_revision:=0
+var _road_index:Dictionary={}
+var _indexed:=0
 var _reports:Dictionary={}
 var _revision:=-1
 var _flags:=PackedInt32Array()
@@ -123,7 +125,11 @@ func note(text:String):
 	notices.append(text)
 
 func road(a:int,b:int) -> int:
-	return links.find(Vector2i(mini(a,b),maxi(a,b)))
+	# Links are appended as villages settle and rebuilt in order on load.
+	while _indexed<links.size():
+		_road_index[links[_indexed]]=_indexed
+		_indexed+=1
+	return _road_index.get(Vector2i(mini(a,b),maxi(a,b)),-1)
 
 func protect_roads(refresh_layout:=true):
 	var nav:=towns[0].nav
@@ -189,6 +195,8 @@ func _ready_to_found(t:Town) -> bool:
 func _household(t:Town,p:Town.Person) -> Array[int]:
 	var group:Array[int]=[]
 	if p.age<18 or p.age>52 or p.partner>=0 and p.partner<p.id: return group
+	if t.promised==p.id: return group
+	if realms.court.active and t.number<realms.seats.size() and t.lodge>=0 and realms.seats[t.number].leader>=0 and realms.seats[t.number].leader in [p.id,p.partner]: return group
 	var adults:=[p]
 	if p.partner>=0: adults.append(t.people[p.partner])
 	for adult:Town.Person in adults:
@@ -246,6 +254,7 @@ func _plan(kind:int,a:int,b:int,group:Array[int]):
 	if kind==MOVE: towns[b].arrivals_due=party.size()
 
 func _finish():
+	if mode==MOVE: realms.court.finish_marriage(self,false)
 	var t:=towns[origin]
 	for id in party:
 		var p:=t.people[id]
@@ -332,7 +341,7 @@ func _settle():
 		realms.pledge(dest,origin)
 		var via:=" por río" if voyage else ""
 		realms.record(a.family.clock,"Fundación de %s%s · Casa de %s · %d colonos"%[Realms.place_name(dest),via,Realms.place_name(origin),party.size()])
-		next_found=a.tick+6*YEAR
+		next_found=a.tick+(4 if a.priority==Town.Policy.COLONY else 6)*YEAR
 		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,Realms.place_name(dest)])
 	else:
 		if by_river():
@@ -358,6 +367,7 @@ func _settle():
 	changed(origin)
 	changed(dest)
 	b.living.sort_custom(func(x,y): return x.id<y.id)
+	if mode==MOVE: realms.court.finish_marriage(self,true)
 	# The old house stays in its village. Relatives remaining there get priority.
 	for i in a.huts.size():
 		var h:=a.huts[i]
@@ -572,6 +582,7 @@ func _barter() -> bool:
 		var id:=_merchant(a)
 		if id<0: continue
 		var rank:=realms.priority(pair) if swaps%2==0 else 0
+		if realms.court.trades(pair) or a.priority==Town.Policy.TRADE or b.priority==Town.Policy.TRADE: rank+=2
 		if water: rank+=1
 		if rank>best:
 			best=rank
@@ -754,10 +765,12 @@ func advance():
 		village.mill.develop(village)
 		village.works.develop(village,self)
 	_decide(t)
+	if not realms.court.active and mode!=WAR: realms.court.start(self)
 	if mode==WAR: realms.sync(towns)
 	else: realms.advance(towns,campaign.truce)
 	campaign.sync(realms)
 	campaign.active=true
+	if mode!=WAR: realms.court.advance(self)
 	campaign.yearly(self)
 	if mode!=WAR: strategy.advance(self)
 	while _flags.size()<realms.seats.size(): _flags.append(-1)
@@ -795,7 +808,7 @@ func _decide(t:Town):
 				scouting=true
 				group.resize(1)
 			_plan(FOUND,a.number,-1,group)
-			next_found=t.tick+YEAR
+			next_found=t.tick+(YEAR/2 if a.priority in [Town.Policy.EXPLORE,Town.Policy.COLONY] else YEAR)
 			return
 	if towns.size()<2: return
 	if t.tick>=next_move and _migration(): return

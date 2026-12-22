@@ -1,0 +1,18 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Año +12 · habitantes 157 · sedes 4 · guerras 2 · pactos 2 · rebeliones 5
+Casa matriz · obras 12 · grano 19/28 · materiales (7, 2) · preparados 1 · exploración 0
+OK · Recarga del año 12
+Año +24 · habitantes 172 · sedes 4 · guerras 4 · pactos 3 · rebeliones 5
+Casa matriz · obras 13 · grano 6/30 · materiales (4, 0) · preparados 1 · exploración 0
+OK · Recarga del año 24
+Casa Ámbar · reinados 1 · poder 5 · influencia 28 · estabilidad 18 · ["Estrategia"] · Fortificación
+Casa Sauceda · reinados 1 · poder 4 · influencia 34 · estabilidad 21 · ["Agresión", "Incompetencia"] · Reclutamiento
+Casa Olmeda · reinados 1 · poder 5 · influencia 31 · estabilidad 19 · ["Diplomacia", "Agresión"] · Exploración
+Casa Ribera · reinados 1 · poder 4 · influencia 28 · estabilidad 31 · ["Agresión"] · Alimentos
+Guerra de Sauceda y Ámbar · Incursión en Ámbar (-37, 26) · movilizados 2 · batallas 0
+Guerra de Ámbar y Olmeda · Incursión en Olmeda (-28, -6) · movilizados 67 · batallas 3
+Guerra de Sauceda y Ribera · Rivalidad histórica · movilizados 43 · batallas 3
+Guerra de Ámbar y Ribera · Incursión en Ribera (17, 10) · movilizados 15 · batallas 0
+Semilla 31415 · años 24 · trueques 53 · fundadores 16 · migrantes 33 · máximo µs 140410 · tiempo ms 52976
+AÑOS | errores 0

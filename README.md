@@ -2,6 +2,14 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.5 · Fase C · Dinastías y política
+
+Pulsa el nombre de un reino o abre **Reinos → Casas y población → Corte**. En **Rasgos** puedes comparar los 15 atributos del gobernante. **Linaje** muestra su familia, el consejo y la ley sucesoria. **Pactos** identifica a los aliados, los vasallos, quién inició una guerra y por qué. **Anales** conserva la historia de la casa.
+
+Los gobernantes deciden según su carácter, sus reservas y las amenazas del valle. Un matrimonio puede crear derechos hereditarios. Una crisis de legitimidad puede dividir un imperio. Para observar la simulación basta con dejar correr el tiempo.
+
+[Guía, fuentes históricas, escenarios de prueba y rendimiento](docs/DINASTIAS-16.5.md)
+
 ## Fase 16.4.9 · Arranque y defensa de fronteras
 
 El valle prepara la primera vista durante la carga. El reloj y el autoguardado esperan a que la partida esté lista.

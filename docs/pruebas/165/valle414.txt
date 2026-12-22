@@ -1,0 +1,42 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Año +12 · habitantes 7 · sedes 1 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 5 · grano 12/8 · materiales (12, 9) · preparados 0 · exploración 0
+OK · Recarga del año 12
+Año +24 · habitantes 16 · sedes 1 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 7 · grano 18/11 · materiales (26, 2) · preparados 0 · exploración 0
+OK · Recarga del año 24
+Año +36 · habitantes 24 · sedes 1 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 8 · grano 18/15 · materiales (7, 0) · preparados 1 · exploración 8
+OK · Recarga del año 36
+Año +48 · habitantes 28 · sedes 2 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 9 · grano 30/17 · materiales (21, 2) · preparados 2 · exploración 8
+OK · Recarga del año 48
+Año +60 · habitantes 31 · sedes 3 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 9 · grano 11/14 · materiales (23, 5) · preparados 33 · exploración 15
+OK · Recarga del año 60
+Año +72 · habitantes 50 · sedes 3 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 9 · grano 27/18 · materiales (21, 10) · preparados 98 · exploración 46
+OK · Recarga del año 72
+Año +84 · habitantes 68 · sedes 4 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 10 · grano 32/20 · materiales (13, 6) · preparados 122 · exploración 51
+OK · Recarga del año 84
+Año +96 · habitantes 96 · sedes 5 · guerras 0 · pactos 0 · rebeliones 0
+Casa matriz · obras 10 · grano 11/21 · materiales (16, 3) · preparados 147 · exploración 51
+OK · Recarga del año 96
+Año +108 · habitantes 117 · sedes 5 · guerras 1 · pactos 1 · rebeliones 1
+Casa matriz · obras 10 · grano 22/20 · materiales (11, 10) · preparados 161 · exploración 51
+OK · Recarga del año 108
+Año +120 · habitantes 124 · sedes 5 · guerras 3 · pactos 0 · rebeliones 2
+Casa matriz · obras 11 · grano 16/23 · materiales (5, 7) · preparados 163 · exploración 51
+OK · Recarga del año 120
+Casa Ámbar · reinados 2 · poder 6 · influencia 43 · estabilidad 28 · ["Moderación"] · Alimentos
+Casa Sauceda · reinados 1 · poder 7 · influencia 47 · estabilidad 43 · ["Diplomacia", "Agresión"] · Alimentos
+Casa Olmeda · reinados 1 · poder 0 · influencia 16 · estabilidad 44 · ["Estrategia"] · Colonización
+Casa Ribera · reinados 2 · poder 0 · influencia 20 · estabilidad 87 · ["Conquista", "Estrategia", "Pacifismo"] · Vivienda
+Casa Fresno · reinados 1 · poder 0 · influencia 25 · estabilidad 92 · ["Diplomacia", "Pacifismo"] · Vivienda
+Guerra civil de Ámbar · Independencia de Sauceda · movilizados 25 · batallas 0
+Guerra civil de Ámbar · Independencia de Olmeda · movilizados 20 · batallas 1
+Guerra de Olmeda y Sauceda · Incursión en Sauceda (3, 2) · movilizados 22 · batallas 1
+Semilla 414 · años 120 · trueques 7 · fundadores 20 · migrantes 10 · máximo µs 144748 · tiempo ms 178460
+AÑOS | errores 0

@@ -521,6 +521,8 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 			if not net.territory.restore(net,data.region.territory): return null
 		else: net.territory.start(net)
 		if not net.strategy.restore_districts(net): return null
+		# Building surveys run before the first regional tick.
+		net.protect_roads()
 	sim.rng.state=data.fauna_rng
 	e.rng.state=data.forest_rng
 	return sim

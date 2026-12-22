@@ -38,10 +38,10 @@ func caption(net:Network,id:int) -> String:
 	var title:=Realms.place_name(id)
 	var pop:int=row.own
 	if tier==WORLD or (tier==HOUSE and cap==id):
-		title="Reino "+title
+		title=("Imperio " if r.court.active and r.court.houses[cap].empire else "Reino ")+title
 		pop=row.total
 	elif tier==HOUSE:
-		title="Casa "+title
+		title=("Reino " if row.houses>0 else "Casa ")+title
 		pop=row.total
 	elif tier==VILLAGE:
 		title=("Ciudad " if pop>=50 else "Aldea ")+title

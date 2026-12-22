@@ -54,7 +54,7 @@ func run(n:int,years:int):
 				verify(r.realms.seats[seat.capital].capital==seat.capital,"Capital")
 				if seat.leader>=0:
 					var leader:=sim.town.people[seat.leader]
-					verify(leader.alive and leader.age>=18 and leader.village==i,"Gobernante")
+					verify(leader.alive and leader.village==i and (leader.age>=18 or (r.realms.court.active and r.realms.court.houses[i].regent>=0)),"Gobernante")
 			var land:=r.territory
 			for id in land.sizes.size():
 				verify(land.crowns[id]==r.realms.seats[id].capital,"Corona territorial")

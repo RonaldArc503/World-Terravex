@@ -133,6 +133,8 @@ func _allocate(net):
 	costs.resize(count)
 	steps=PackedInt32Array([-1,1,-width,width,-width-1,-width+1,width-1,width+1])
 	paved_count=n.paved.size()
+	# A later road extension must only enqueue new paving, also after load.
+	for c:Vector2i in n.paved: costs[n.index(c)]=4
 
 func _enqueue(k:int):
 	if marked[k]!=0 or n.bank[k]==0 or n.costs[k]<=0.: return
