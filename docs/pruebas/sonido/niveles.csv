@@ -45,3 +45,8 @@ origen,archivo,segundos,bucle,fundido_s,LUFS,dBTP
 31,azada1.wav,1.302,0,0,-27.43,-2.43
 32,azada2.wav,1.312,0,0,-26.96,-2.75
 33,siega.wav,0.820,0,0,-17.80,-4.90
+19,lluvia.ogg,28.500,1,1.5,-19.60,-4.05
+20,aguacero.ogg,18.000,1,1.5,-19.40,-3.32
+21,retumbo.wav,9.670,0,0,-22.12,-6.68
+22,trueno1.wav,3.080,0,0,-22.51,-6.49
+23,trueno2.wav,3.000,0,0,-21.96,-6.71

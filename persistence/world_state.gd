@@ -237,6 +237,7 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 		var wildlife:=[]
 		for a in sim.animals: wildlife.append([a.kind,a.home,a.prey,a.danger])
 		data.wildlife=wildlife
+		if sim.weather.until or sim.weather.mode!=sim.weather.AUTO: data.weather=sim.weather.capture()
 		if sim.wild.risk.active() or sim.wild.burned or sim.wild.attacks or sim.wild.hunted or sim.wild.extinguished or not sim.wild.fires.is_empty() or not sim.wild.wet.is_empty() or sim.routes.towns.any(func(v): return not v.buckets.is_empty()):
 			data.wilderness=sim.wild.capture(sim)
 		data.kills=sim.kills
@@ -529,6 +530,7 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 		if not net.strategy.restore_districts(net): return null
 		# Building surveys run before the first regional tick.
 		net.protect_roads()
+	if data.has("weather") and (sim.map.version<2 or not sim.weather.restore(sim,data.weather)): return null
 	if data.has("wilderness"):
 		if sim.map.version<2 or not sim.wild.restore(sim,data.wilderness): return null
 	elif sim.town and not sim.wild.Brigade.restore(sim,{}): return null

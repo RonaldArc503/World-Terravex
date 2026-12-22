@@ -31,6 +31,11 @@ const sources = {
   "16": "e37b86c7699d9ac3ed2430c099de7950cc57afee2d61f8222084f15ebacdd8d5",
   "17": "d95efba66f550c5cca3c9f184d1bdadb162861eb4b871cbd45de7b1e6f1f4a62",
   "18": "6045d1677221c52452ccd203984f401e307bf8dcec6a9a0499bee02032f48b4b",
+  "19": "a58ed4a80c94350dfda92db95804240106b126e6c90791477e724a9c305fb724",
+  "20": "f79daffb0ab53541a07691da0c6c2ea51473aeb91311f0665c5a19759bfa3ea0",
+  "21": "16cff1ab7203cc09736bac319201b64019111502d28dbd5fc012b107a4f12e18",
+  "22": "edc0590cf9e4c73d4f64415609caf11336f3056d97fa452c2a67e939d3994911",
+  "23": "38c0a4ef91c1cecd9ca7cd1c17d0de7d0aef308aa72fbe963f1e7672663714f5",
   "24": "a1901813749e2bb7f98ac58c0f31ba46943e93ca597540673dbc30d3d4c3e8e0",
   "25": "f7c58e334f54dc1c3433e515bb9d398c825d16bc633d048b64d90bdd052893ea",
   "26": "d3e19293dace789ccbe77050a6edcfa5b2ab04b6a2b91d518b31d8764ad3fe69",
@@ -73,13 +78,25 @@ shots(30, "caida", [[0,3]])
 shots(31, "azada1", [[.068,1.37]])
 shots(32, "azada2", [[.048,1.36]])
 shots(33, "siega", [[.04,.86]])
+// Keep the loud thunder out of the repeating rain. Each strike has its own delay.
+loop(19, "lluvia", 1.5)
+jobs.push({n:20,name:"aguacero",cross:1.5,end:19.5,stereo:true})
+shots(21, "retumbo", [[4.92,14.59]])
+shots(22, "trueno1", [[0,3.08]])
+shots(23, "trueno2", [[0,3.0]])
+const weatherOnly = process.argv.includes("--clima")
 const manifest = ["origen,archivo,segundos,bucle,fundido_s,LUFS,dBTP"]
 const opts = {maxBuffer:32*1024*1024,windowsHide:true}
 const ff = (args,input) => execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-y",...args],{...opts,input})
 fs.mkdirSync(report,{recursive:true})
 fs.mkdirSync(library,{recursive:true})
+if (weatherOnly) {
+  const existing=fs.readFileSync(path.join(report,"niveles.csv"),"utf8").trim().split(/\r?\n/).slice(1)
+  manifest.push(...existing.filter(row=>! /^(19|2[0-3]),/.test(row)))
+}
 const decoded = new Map()
 for (const {n,name,cross=0,stereo,start=0,end} of jobs) {
+  if (weatherOnly && (n<19 || n>23)) continue
   const ch = stereo?2:1, rate = stereo?44100:32000
   const source = files.get(sources[n])
   if (!source) throw Error("Falta la toma "+n)
@@ -99,7 +116,7 @@ for (const {n,name,cross=0,stereo,start=0,end} of jobs) {
     for (let k=0;k<ch;k++) {
       let s=raw[(t+fade)*ch+k]
       if (fade && u>=0) s=s*Math.cos(u*Math.PI/2)+raw[(t-count+fade)*ch+k]*Math.sin(u*Math.PI/2)
-      if (!fade) s*=Math.min(1,(t+1)/(.001*rate),(count-t)/((stereo ? .22 : .035)*rate))
+      if (!fade) s*=Math.min(1,(t+1)/(.001*rate),(count-t)/((stereo || name==="retumbo" ? .22 : .035)*rate))
       pcm[t*ch+k]=s
       peak=Math.max(peak,Math.abs(s))
       energy+=s*s

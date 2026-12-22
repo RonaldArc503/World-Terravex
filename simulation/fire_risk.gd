@@ -37,7 +37,7 @@ func _exposed(sim:Sim,t:Town,i:int,roofs:Dictionary) -> bool:
 			if not sim.nav.area.has_point(c) or sim.nav.bank[sim.nav.index(c)]!=bank: continue
 			var edge:=c.clamp(footprint.position,footprint.end-Vector2i.ONE)
 			var d:=c.distance_squared_to(edge)
-			if d>17: continue
+			if d>17 or (sim.weather.damp>=40 and d>4): continue
 			if d>4 and (sim.nav.paved.has(Vector2i(Vector2(c+edge)*.5)) or sim.map.moisture(x,y)>.72): continue
 			return true
 	return false

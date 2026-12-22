@@ -113,9 +113,7 @@ static func cool(t:Town,c:Vector2i,radius:int) -> int:
 	var count:=0
 	for k in t.damage.sites:
 		if t.damage.sites[k].fire>0 and center(t,k).distance_squared_to(c)<=radius*radius:
-			t.damage.sites[k].fire=0
-			t.damage.sites[k].damp_until=t.tick+180
-			t.damage.revision+=1
+			t.damage.quench(t,k)
 			count+=1
 	return count
 

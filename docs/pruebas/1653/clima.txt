@@ -1,0 +1,25 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Clima sin consumir la secuencia de la fauna
+OK · Ciclo automático con los tres estados
+Ciclo natural · rayos 6 · igniciones 1 · apagados 1
+OK · Tormenta autónoma
+OK · Cargar antes del impacto
+OK · Impacto reproducible
+OK · Continuidad tras 250 pasos
+OK · Rechazar estado inválido · amount
+OK · Rechazar estado inválido · next
+OK · Rechazar estado inválido · aim
+OK · Rechazar estado inválido · sky
+OK · Guardar el punto de la primera descarga
+OK · Rayo sobre árbol seco inicia un incendio
+OK · Mismo mundo tras recuperar la tormenta
+OK · La madera recién apagada resiste otro rayo
+OK · Despejar cancela las descargas y desvanece la lluvia
+OK · Escenario seco de control
+OK · No se apagan todos al empezar a llover
+Focos al cabo de 11 segundos · seco 122 · lluvia 16 · apagados por agua 44
+OK · La lluvia frena la propagación y apaga árboles
+OK · La lluvia ayuda en los tejados
+OK · Conservación de materiales
+CLIMA | errores 0

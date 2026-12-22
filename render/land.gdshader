@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 global uniform float world_clock;
+uniform float rain=0.;
 varying vec3 wp;
 uniform float span=192.;
 uniform bool overview=false;
@@ -104,6 +105,7 @@ void fragment(){
 	}
 	ao*=1.-min(1.,shadow);
 	ALBEDO=mix(grass,stone,COLOR.g)*sky_shade(wp.xz,world_clock)*mix(.42,1.,ao);
+	ALBEDO*=mix(vec3(1.),vec3(.78,.85,.96),rain);
 	if(domain_fill || domain_lines){
 		vec2 uv=(wp.xz+vec2(.5)+(a-.5)*.26)/domain_width+.5;
 		float scale=clamp(length(fwidth(wp.xz))*.98,.56,1.05);

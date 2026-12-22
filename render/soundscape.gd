@@ -5,7 +5,7 @@ const Events=preload("res://simulation/sound_events.gd")
 const BUSES:=["Valle","Ambiente","Oficios","Fauna","Combate","Música","Interfaz"]
 const DEFAULTS:=[85,85,82,72,85,60,55]
 const SETTINGS:="user://sonido.cfg"
-const BEDS:=["amanecer","corriente","noche","ribera","incendio","fogata","cascada","viento"]
+const BEDS:=["amanecer","corriente","noche","ribera","incendio","fogata","cascada","viento","lluvia","aguacero"]
 const HITS:=[["hacha1","hacha2","hacha3","hacha4","hacha5","hacha6","hacha7","hacha8","astilla1","astilla2"],
 	["piedra1","piedra2","piedra3"],["tabla1","tabla2"],["sierra"],["yunque"],["remate"],
 	["caida"],["azada1","azada2"],["siega"]]
@@ -15,6 +15,8 @@ const WILDLIFE:=[["ulula1","ulula2","ulula3"],["claro"],["grillo1","grillo2"],["
 const WORK_GAIN:=[.54,.43,.44,.31,.32,.43,.40,.64,.30]
 const WORK_GAP:=[.32,.32,.32,1.45,.66,.32,2.,.52,.72]
 const FAUNA_GAIN:=[.22,.17,.20,.11,.16,.10,.29]
+const THUNDER:=["trueno1","trueno2"]
+const RUMBLE:=["retumbo"]
 const TRACKS:=4
 const EFFECTS:=6
 
@@ -31,6 +33,9 @@ var wanted:Dictionary={}
 var cooldown:Dictionary={}
 var played:Dictionary={}
 var recent:Dictionary={}
+var last_strike:=0
+var thunder_at:=-1.
+var thunder_source:=Vector2.ZERO
 var clock:=0.
 var elapsed:=1.
 var fight:=false
@@ -60,7 +65,7 @@ func setup(disabled:bool):
 		if not stream: return
 		stream.loop=key!="guerra"
 		bank[key]=stream
-	for group in HITS+WILDLIFE:
+	for group in HITS+WILDLIFE+[THUNDER,RUMBLE]:
 		for key in group:
 			var clip:=load("res://audio/"+key+".wav") as AudioStreamWAV
 			if not clip: return
@@ -141,6 +146,8 @@ func reset():
 	music.stop()
 	fight=false
 	next_score=0.
+	last_strike=0
+	thunder_at=-1.
 	clock=0.
 	elapsed=1.
 	cursor=0
@@ -163,16 +170,16 @@ func _variant(group:Array) -> String:
 	recent[group[0]]=k
 	return group[k]
 
-func _cue(group:Array,at:Vector2,gain:float,channel:int,delay:float) -> bool:
-	if muted or not levels[0] or not levels[channel] or reach<=0. or cooldown.get(group[0],0.)>clock: return false
+func _cue(group:Array,at:Vector2,gain:float,channel:int,delay:float,radius:float=reach) -> bool:
+	if muted or not levels[0] or not levels[channel] or radius<=0. or cooldown.get(group[0],0.)>clock: return false
 	var diff:=at-center
-	var weight:=1.-smoothstep(reach*.14,reach,diff.length())
+	var weight:=1.-smoothstep(radius*.14,radius,diff.length())
 	if weight*gain<.008: return false
 	for fx in voices:
 		if fx.playing: continue
 		var key:=_variant(group)
 		var screen:=get_viewport().get_visible_rect().size
-		var pan:=clampf(diff.dot(right)/reach,-.9,.9)
+		var pan:=clampf(diff.dot(right)/radius,-.9,.9)
 		fx.position=screen*Vector2(.5+.48*pan,.5)
 		fx.bus=bus_names[channel]
 		fx.stream=bank[key]
@@ -241,6 +248,15 @@ func _wildlife(sim:Sim,night:float,woods:float,water:float,close:float):
 func _desire(key:String,gain:float):
 	if gain>.006: wanted[key]=gain
 
+func _rain(sim:Sim,zoom:float):
+	if sim.weather.amount>0:
+		var intensity:=sim.weather.amount*.01
+		var storm:=smoothstep(.52,.95,intensity)
+		var gain:=(1.-smoothstep(36.,132.,zoom)*.8)*intensity
+		for key in wanted: wanted[key]*=1.-intensity*(.18 if key=="incendio" else .58)
+		_desire("lluvia",.58*gain*(1.-storm))
+		_desire("aguacero",.43*gain*storm)
+
 func _survey(sim:Sim,zoom:float,day:float):
 	surveys+=1
 	var map:=sim.map
@@ -251,7 +267,9 @@ func _survey(sim:Sim,zoom:float,day:float):
 	wanted.clear()
 	_desire("viento",.54*(1.-local))
 	fight=false
-	if local<=.01: return
+	if local<=.01:
+		if edge<=0.: _rain(sim,zoom)
+		return
 	var near_water:=map.distance_to_bank(center.x,center.y)
 	var water:=1.-smoothstep(0.,16.,near_water)
 	var falls:=0.
@@ -304,6 +322,7 @@ func _survey(sim:Sim,zoom:float,day:float):
 	_desire("noche",(.24+.14*woods)*night*local*(1.-.42*foreground))
 	_desire("fogata",maxf(.80*fire,.52*blaze)*detail*(1.-intense*.84))
 	_desire("incendio",.72*blaze*intense*detail)
+	_rain(sim,zoom)
 	for f in net.strategy.fronts:
 		if f.battle_at<0: continue
 		var pos:Vector2i=net.towns[f.dest].site.store
@@ -313,7 +332,7 @@ func _survey(sim:Sim,zoom:float,day:float):
 	if net.campaign.battle_at>=0 and net.dest>=0:
 		fight=fight or center.distance_to(Vector2(net.towns[net.dest].site.store))<maxf(21.,zoom*1.35)
 	if not quiet and edge<=0.:
-		_wildlife(sim,night,woods,water*(1.-falls),close)
+		if sim.weather.amount<70: _wildlife(sim,night,woods,water*(1.-falls),close)
 		if fight and not music.playing and clock>=next_score and levels[5]>0:
 			music.volume_db=-60.
 			music.play()
@@ -344,6 +363,22 @@ func _schedule_layers():
 				emitted+=1
 				break
 
+func _thunder(sim:Sim):
+	var w:=sim.weather
+	if w.strikes!=last_strike:
+		last_strike=w.strikes
+		thunder_source=Vector2(w.last_cell)
+		var dist:=center.distance_to(thunder_source)
+		thunder_at=clock+.09+dist*.014 if dist<112. else -1.
+	if quiet or not levels[1]:
+		thunder_at=-1.
+		return
+	if thunder_at<0. or clock<thunder_at: return
+	var near:=center.distance_to(thunder_source)<32.
+	# Use a free effects voice and a real-time distance delay even at ×5.
+	if _cue(THUNDER if near else RUMBLE,thunder_source,.76 if near else .50,1,1.55 if near else 6.,112.) or clock>thunder_at+.22:
+		thunder_at=-1.
+
 func update(game,dt:float,overlay:=false):
 	if not available: return
 	var started:=Time.get_ticks_usec()
@@ -365,6 +400,7 @@ func update(game,dt:float,overlay:=false):
 	var zoom:float=game.zoom
 	reach=clampf(zoom*.86,10.,34.)
 	detail=1.-smoothstep(15.,54.,zoom)
+	_thunder(sim)
 	queue.center=center
 	queue.tracked=game.follow-game.population
 	queue.radius_sq=reach*reach if not quiet and detail>.04 and levels[2]>0 else 0.

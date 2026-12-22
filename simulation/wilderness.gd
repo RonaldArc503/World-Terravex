@@ -36,6 +36,7 @@ func douse(c:Vector2i,radius:=5) -> int:
 # Propagate only from a live canopy. Firebreaks, wet ground and the river
 # limit sparks. Stagger cohorts so a whole woodland never scans at once.
 func _embers(sim:Sim,c:Vector2i,age:int):
+	if sim.weather.damp>0 and posmod(hash(Vector3i(c.x,c.y,sim.tick)),100)<sim.weather.damp*3/4: return
 	var bank:=sim.nav.bank[sim.nav.index(c)]
 	var count:=0
 	var offset:=posmod(hash(c)+age*13,49)

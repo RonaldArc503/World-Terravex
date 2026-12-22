@@ -53,6 +53,11 @@ func strike(t,k:Vector2i,force:int,ignite:bool):
 	sites[k]=d
 	revision+=1
 
+func quench(t,k:Vector2i):
+	sites[k].fire=0
+	sites[k].damp_until=t.tick+180
+	revision+=1
+
 func raid(t,force:int) -> bool:
 	var all:=targets(t)
 	if all.is_empty(): return false

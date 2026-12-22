@@ -1,3 +1,17 @@
+# Fase 16.5.3 · Lluvia y truenos
+
+**Vista → Sonido → Ambiente** regula las cinco tomas del clima. La lluvia suave da paso al aguacero con un fundido. Cada rayo tiene su propio trueno, con retraso y volumen según la distancia desde el centro de la vista. El mezclador comparte los cuatro canales de ambiente y los seis reproductores de efectos con los demás sonidos del valle.
+
+| Grabación original | Recurso | Uso | Duración |
+|---|---|---|---:|
+| rain-realistic_ASMR_sound-Elevenlabs | lluvia.ogg | Lluvia suave | 28,50 s |
+| STORM-Heavy_rain_falling_s-Elevenlabs | aguacero.ogg | Lluvia intensa | 18,00 s |
+| STORM-Realistic_thundersto-Elevenlabs | retumbo.wav | Trueno lejano | 9,67 s |
+| THUN-powerful_divine_ligh-Elevenlabs | trueno1.wav | Descarga cercana | 3,08 s |
+| THUN-Sharp_lightning_stri-Elevenlabs | trueno2.wav | Segunda descarga cercana | 3,00 s |
+
+Los bucles estéreo usan un fundido de 1,5 s en la unión. Para regenerar solo estos cinco recursos desde las descargas originales, ejecuta `node tools/prepare_audio.cjs "ruta de los MP3" --clima` y después `godot --headless --path . --import`. El [registro de niveles](pruebas/sonido/niveles.csv) recoge los 51 recursos. Consulta la [prueba de la tormenta](CLIMA-16.5.3.md).
+
 # Fase 16.4.8 · Tala y labores del campo
 
 Los cuatro efectos se controlan desde **Vista → Sonido → Oficios**. Al acercarte a los trabajadores oirás el golpe de hacha y, cuando el árbol realmente cae, el crujido de las ramas. Al preparar la tierra se alternan dos azadas. Al terminar de segar el trigo se oye el corte de las espigas. La cebada, la siembra y el riego conservan su comportamiento anterior.
@@ -9,7 +23,7 @@ Los cuatro efectos se controlan desde **Vista → Sonido → Oficios**. Al acerc
 | 32 · hoe 02 | azada2.wav | 1,312 s | −26,96 LUFS | −2,75 dBTP | 64 % | 0,52 s |
 | 33 · wheat harvest | siega.wav | 0,820 s | −17,80 LUFS | −4,90 dBTP | 30 % | 0,72 s |
 
-Las ganancias de la tabla se aplican antes de la distancia y de los controles del mezclador. Las dos azadas comparten un solo intervalo. El ataque se alineó a unos 35 ms y se controlaron los picos al preparar los archivos para conservar el roce con el suelo. Se conservó la caída completa. La [tabla de niveles](pruebas/sonido/niveles.csv) incluye los 46 recursos actuales.
+Las ganancias de la tabla se aplican antes de la distancia y de los controles del mezclador. Las dos azadas comparten un solo intervalo. El ataque se alineó a unos 35 ms y se controlaron los picos al preparar los archivos para conservar el roce con el suelo. Se conservó la caída completa. La [tabla de niveles](pruebas/sonido/niveles.csv) incluye los 46 recursos de esa fase.
 
 ## Activación y coste
 
@@ -55,7 +69,7 @@ Para repetir las pruebas desde la raíz del proyecto, usa las órdenes de Godot 
 
 ## Banco de sonidos
 
-El banco procede de las 22 grabaciones aportadas para las etapas 1 y 2. Se incluyen ocho ambientes en bucle y una pieza musical en Ogg Vorbis estéreo a 44,1 kHz. Los otros 33 recursos son cortes WAV mono de 16 bits a 32 kHz. Los MP3 originales permanecen fuera del repositorio. Las siete tomas de lluvia, tormenta y animales de corral siguen en reserva.
+El banco procede de las 22 grabaciones aportadas para las etapas 1 y 2. Se incluyen ocho ambientes en bucle y una pieza musical en Ogg Vorbis estéreo a 44,1 kHz. Los otros 33 recursos son cortes WAV mono de 16 bits a 32 kHz. Los MP3 originales permanecen fuera del repositorio. Las cinco tomas meteorológicas se incorporaron en la fase 16.5.3. Las dos de animales de corral siguen en reserva.
 
 | Origen del catálogo | Recurso en el juego | Cuándo se oye |
 | --- | --- | --- |

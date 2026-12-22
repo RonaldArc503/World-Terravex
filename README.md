@@ -2,6 +2,12 @@
 
 Simulador de reinos y aldeas agrícolas con gobiernos autónomos, guerras, conquistas, independencia, diplomacia, migraciones, navegación, pesca, comercio, familias, oficios y herencia para Windows x64, hecho con Godot 4.6.3 estándar y Forward+. Cada valle combina llanuras, relieves suaves, colinas y montañas con ríos y lagos configurables. El nombre es provisional.
 
+## Fase 16.5.3 · Lluvia y tormentas
+
+El clima cambia solo. Los rayos pueden incendiar árboles y la lluvia reduce la propagación del fuego y ayuda a apagar árboles y tejados. Para ver una descarga, centra la cámara sobre un bosque seco y elige **Mundo → Clima → Tormenta**. Puedes visitar el último impacto desde el mismo menú. Vuelve a **Automático** para reanudar el ciclo natural.
+
+[Vídeo con sonido](docs/pruebas/1653/tormenta.mp4) · [Controles](docs/pruebas/1653/menu.png) · [Clima, incendios y pruebas](docs/CLIMA-16.5.3.md)
+
 ## Fase 16.5.2 · El fuego llega a las casas
 
 En **Mundo → Prender fuego**, elige un árbol cerca de una vivienda. Las chispas pueden encender el tejado. Los aldeanos buscan agua y vuelcan una cubeta de píxeles con un gesto corto. Las personas y los animales expuestos intentan escapar y pueden morir si quedan atrapados. **Mundo → Ecosistema** muestra las bajas por incendio.

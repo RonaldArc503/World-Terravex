@@ -1,0 +1,19 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 2375
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 4008 | fauna 60 | generación ms 2635
+Mundo · 65536 muestras por canal · pico 0.1153 · ["viento"]
+Cascada · 65536 muestras por canal · pico 0.1034 · ["cascada", "ribera", "amanecer"]
+Día · 65536 muestras por canal · pico 0.1276 · ["ribera", "amanecer"]
+Noche · 65536 muestras por canal · pico 0.1506 · ["corriente", "noche"]
+Fogata · 65536 muestras por canal · pico 0.2303 · ["corriente", "noche", "fogata"]
+Hacha · 28672 muestras por canal · pico 0.3887 · ["corriente", "noche", "fogata"]
+Cantera · 28672 muestras por canal · pico 0.1753 · ["corriente", "noche", "fogata"]
+Taller · 53248 muestras por canal · pico 0.1177 · ["corriente", "noche", "fogata"]
+Batalla · 90112 muestras por canal · pico 0.2758 · ["corriente", "amanecer", "fogata"]
+Árboles del incendio 14
+Incendio grande · 65536 muestras por canal · pico 0.1541 · ["noche", "fogata", "incendio"]
+mezclador | tick 116818 | edificios 11 | parcelas 14
+SONIDO | 51 recursos · pico 0.3887494802475 · errores 0

@@ -11,6 +11,7 @@ const Guide=preload("res://render/field_guide.gd")
 var guide:=Guide.new()
 var political_view:=preload("res://render/territorial_view.gd").new()
 var toolbar:=preload("res://render/top_menu.gd").new()
+var weather_view:=preload("res://render/precipitation.gd").new()
 var soundscape:=preload("res://render/soundscape.gd").new()
 var benchmark_realms:=false
 var benchmark_war:=false
@@ -270,6 +271,7 @@ func _ready():
 	hud.add_theme_constant_override("outline_size",4)
 	hud.add_theme_color_override("font_outline_color",Color("142130"))
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(weather_view)
 	add_child(hud)
 	add_child(guide)
 	add_child(toolbar)
@@ -370,6 +372,8 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 		map=Basin.new(world_seed,options)
 		loading_stage("Poblando el mundo…",.29)
 		sim=Walkers.new(map,population,founders)
+	weather_view.reset(sim.weather)
+	soundscape.last_strike=sim.weather.strikes
 	navigation.bind(map)
 	loading_stage("Trazando ríos y relieve…",.48)
 	terrain=Valley.new()
@@ -787,6 +791,33 @@ func _light():
 	sun.light_energy=.19+day*.94
 	env.ambient_light_energy=.19+.40*day
 	env.ambient_light_color=Color("6683bb").lerp(Color("c8dcff"),day)
+	var rain:=weather_view.strength
+	var flash:=weather_view.flash
+	sun.light_energy*=1.-.59*rain
+	sun.light_color=sun.light_color.lerp(Color("a9c8f8"),rain*.75)
+	env.ambient_light_energy=env.ambient_light_energy*(1.-.14*rain)+flash*.57
+	env.ambient_light_color=env.ambient_light_color.lerp(Color("bad6ff"),rain*.65+flash*.3)
+
+func select_weather(option:int):
+	var w:=sim.weather
+	if sim.map.version<2:
+		guide.notify("Requiere un mundo con ecosistema")
+		return
+	if option==4:
+		if not w.strikes:
+			guide.notify("Todavía no han caído rayos")
+			return
+		_free_camera()
+		guide.clear()
+		camp_view=false
+		follow=-1
+		focus=Vector3(w.last_cell.x,map.height(w.last_cell.x,w.last_cell.y)+1.,w.last_cell.y)
+		target_zoom=13.
+		guide.notify("Último rayo · "+("Provocó un incendio" if w.lit else "Sin incendio"))
+		return
+	var c:=Vector2i(roundi(focus.x),roundi(focus.z))
+	w.choose(sim,option,c)
+	guide.notify("Clima · "+w.NAMES[option]+(" · En pausa" if paused else ""))
 
 func _locate(c:Vector2i):
 	_free_camera()
@@ -1211,6 +1242,7 @@ func _sync_visuals(delta:float):
 		guide.notify("La presa ha sido capturada")
 		follow=-1
 	_view(delta)
+	weather_view.sync(self,delta)
 	guide.strategy_panel.update(guide,delta)
 	guide.tags.update(guide,delta)
 	political_view.sync(guide,delta)

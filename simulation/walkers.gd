@@ -53,6 +53,7 @@ var previous:=PackedVector3Array()
 var headings:=PackedFloat32Array()
 var speeds:=PackedFloat32Array()
 var animals:Array[Animal]=[]
+var weather:=preload("res://simulation/weather.gd").new()
 var wild:=preload("res://simulation/wilderness.gd").new()
 var kills:=0
 var arrivals:=0
@@ -480,7 +481,9 @@ func advance_slice():
 	if phase==0:
 		tick+=1
 		eco.advance(tick)
-		if map.version>1: wild.advance(self)
+		if map.version>1:
+			weather.advance(self)
+			wild.advance(self)
 		if town:
 			routes.advance()
 			if map.version>1: wild.Brigade.advance(self)

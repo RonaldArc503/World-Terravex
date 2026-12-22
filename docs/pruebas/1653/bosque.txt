@@ -1,0 +1,17 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Lobo en la misma casilla
+OK · Ataque y herida real
+OK · Presa disponible
+OK · Caza y consumo de la presa
+OK · Jabalí acorralado
+OK · Encendido único
+OK · El fuego pasa a copas vecinas
+OK · Guardar durante un incendio
+OK · Foco inválido rechazado
+OK · Continuidad exacta durante la propagación
+OK · Árbol consumido sin madera gratis
+OK · Nuevo foco
+OK · Apagado local
+Quemados 3 · caza 1 · ataques 4
+BOSQUE | errores 0

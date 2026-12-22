@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled, depth_draw_never;
 global uniform float world_clock;
+uniform float rain=0.;
+uniform float rain_time=0.;
 varying vec3 pos;
 #include "res://render/sky.gdshaderinc"
 #include "res://render/world_rim.gdshaderinc"
@@ -49,6 +51,16 @@ void fragment(){
 	if(dist<1.25){
 		float ring=step(.84,fract(dist*2.2-t*1.8))*(1.-dist/1.25);
 		pool=mix(pool,light,ring*.8);
+	}
+	if(rain>.01 && drop<.2){
+		vec2 cell=floor(pos.xz*1.08);
+		float phase=rain_time*1.87+hash(cell);
+		float age=fract(phase);
+		vec2 seed=cell+floor(phase);
+		vec2 point=.28+.44*vec2(hash(seed+2.),hash(seed+17.));
+		float r=length(fract(pos.xz*1.08)-point);
+		float ring=(1.-smoothstep(.012,.045,abs(r-.28*age)))*(1.-age);
+		pool=mix(pool,light,ring*rain*.85);
 	}
 	pool*=sky_shade(pos.xz,t);
 	ALBEDO=pool;
