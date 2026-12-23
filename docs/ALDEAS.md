@@ -2,6 +2,8 @@
 
 ![Tres aldeas de la semilla 31415 durante un intercambio](pruebas/aldeas/rutas.png)
 
+Las [mudanzas imperiales](PODERES.md) reúnen familias completas para equilibrar la población tras una conquista. Se pueden seguir desde **Reinos → Aldeas → Rutas**.
+
 ## Ver un viaje ahora
 
 1. Abre [Cuenca del Ámbar para Windows](../build/CuencaDelAmbar.exe). Desde el mundo, pulsa **F8**. El juego guarda la partida actual y crea una copia independiente del [ejemplo incluido](../examples/aldeas.sav). Empieza en pausa.

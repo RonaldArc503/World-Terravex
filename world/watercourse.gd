@@ -11,13 +11,17 @@ var origin:float
 var left:float
 var right:float
 
-func _init(extent:int,lane:int,number:int,lake_count:int,phase:float,noise:FastNoiseLite,mountains:int,hills:int):
+func _init(extent:int,lane:int,number:int,lake_count:int,phase:float,noise:FastNoiseLite,mountains:int,hills:int,varied:=false):
 	limit=extent
 	var pitch:=extent*.63
 	origin=lane*pitch
 	left=origin-pitch*.5 if lane>0 or (lane==0 and number==3) else -extent
 	right=origin+pitch*.5 if lane<0 or (lane==0 and number>=2) else extent
 	var angle:=phase+lane*4.38
+	var shift:=0.
+	if varied:
+		var room:=minf(origin-left,right-origin)
+		shift=maxf(0.,room-23.)*.58*sin(angle*2.31)
 	var bend:=minf(extent*.095,10.)*(.76 if number>1 else 1.)
 	var crest:=-INF
 	var lip:=0.
@@ -54,6 +58,9 @@ func _init(extent:int,lane:int,number:int,lake_count:int,phase:float,noise:FastN
 		drift+=.00046*(1.-smoothstep(.0,.45,maxf(lake,last_lake)))*(1.+gorge)
 		last_lake=lake
 		var x:=origin+bend*(.65*sin(z*frequency+angle)+.39*sin(z*(frequency+.064)+angle*.41)+.35*noise.get_noise_2d(z*.026,angle))
+		if varied:
+			x+=shift+bend*(.7*sin(z*.021+angle*4.)+.45*cos(z*.034-angle))
+			x=clampf(x,left+9.,right-9.)
 		var r:=4.6+.85*sin(z*.149+angle)+1.12*noise.get_noise_2d(z*.065,origin+36.)-gorge*1.7
 		var reach:=minf(10.,extent*.106)*lake
 		var a:=maxf(2.25,r+.82*noise.get_noise_2d(z*.29,angle+2.))+reach*(1.+.35*sin(angle))

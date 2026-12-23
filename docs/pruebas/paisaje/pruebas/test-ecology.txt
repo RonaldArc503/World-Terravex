@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 | reproducción 4264 | muertes 2648 | comidas de fauna 226 | descansos 214 | rutas recalculadas 37 | desvío inmediato true
+Semilla 31416 | reproducción 4027 | muertes 2692 | comidas de fauna 245 | descansos 220 | rutas recalculadas 34 | desvío inmediato true
+Semilla 414 | reproducción 4149 | muertes 2752 | comidas de fauna 244 | descansos 216 | rutas recalculadas 31 | desvío inmediato true
+ECOLOGÍA | errores 0

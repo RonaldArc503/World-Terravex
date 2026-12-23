@@ -33,6 +33,11 @@ environment/ssao/quality=1
 
 [shader_globals]
 
+resident_blend={
+"type": "float",
+"value": 0.0
+}
+
 world_clock={
 "type": "float",
 "value": 0.0

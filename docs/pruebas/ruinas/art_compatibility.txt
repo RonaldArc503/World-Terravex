@@ -1,0 +1,19 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+aldeas.sav · 60 pasos idénticos true · balance true
+asedio.sav · 60 pasos idénticos true · balance true
+barrios.sav · 60 pasos idénticos true · balance true
+batalla.sav · 60 pasos idénticos true · balance true
+casas.sav · 60 pasos idénticos true · balance true
+culturas.sav · 60 pasos idénticos true · balance true
+estrategia.sav · 60 pasos idénticos true · balance true
+guerra.sav · 60 pasos idénticos true · balance true
+molinos.sav · 60 pasos idénticos true · balance true
+navegacion.sav · 60 pasos idénticos true · balance true
+reinos.sav · 60 pasos idénticos true · balance true
+tecnologia.sav · 60 pasos idénticos true · balance true
+territorios.sav · 60 pasos idénticos true · balance true
+Radio 14 · celdas 613 · intensidad incorrecta 0
+Radio 38 · celdas 4513 · intensidad incorrecta 0
+Radio 12 · celdas 441 · intensidad incorrecta 0
+COMPATIBILIDAD · 13 ejemplos · errores 0

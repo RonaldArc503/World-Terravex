@@ -7,6 +7,10 @@ const DEEP:=Color("112e31")
 const BLUE:=Color("396e75")
 var buttons:Dictionary={}
 var tracking:=false
+var _sea:ImageTexture
+var _chart_map:=0
+var _revision:=-1
+var _cuts:=-1
 
 func click(g,pos:Vector2):
 	var game=g.get_parent()
@@ -52,6 +56,7 @@ func _chart(g,t:Town,o:Vector2):
 		var x:=o.x+6+roundf((z+w.limit)*scale)
 		for j in 3: g.draw_rect(Rect2(x-2+j*2,o.y+29+j%2*3,1,16),Color("f6ae75"))
 	for local in g.sim.routes.towns:
+		if local.settled() and local.living.is_empty(): continue
 		if local.inland() or local.port.lane(local)!=h.lane(t): continue
 		var c:Vector2i=local.site.water
 		var pt:=o+Vector2(6+roundf((c.y+w.limit)*scale),39+roundf((c.x-w.origin)*.85))
@@ -65,9 +70,48 @@ func _chart(g,t:Town,o:Vector2):
 	g._text(o+Vector2(7,63),"← Aguas arriba",g.DIM,9)
 	g._text(o+Vector2(149,63),"Aguas abajo →",g.DIM,9)
 
+func _sea_chart(g,t:Town,o:Vector2):
+	var m:=t.eco.map
+	var h:=t.port
+	var area:=t.nav.area
+	var scale:=60./area.size.x
+	var center:=o+Vector2(34,34)
+	if not _sea or _chart_map!=m.get_instance_id() or _revision!=m.edits.revision or _cuts!=m.craters.centers.size():
+		_chart_map=m.get_instance_id()
+		_revision=m.edits.revision
+		_cuts=m.craters.centers.size()
+		var chart:=Image.create(60,60,false,Image.FORMAT_RGB8)
+		for y in 60:
+			for x in 60:
+				var c:=area.position+Vector2i((Vector2(x,y)+Vector2(.5,.5))/scale)
+				var depth:=m.edits.depth_at(m,c)
+				chart.set_pixel(x,y,Color("82985e") if depth<=0. else (BLUE if depth>.7 else Color("62afad")))
+		_sea=ImageTexture.create_from_image(chart)
+	g.draw_rect(Rect2(o,Vector2(222,68)),DEEP)
+	g.draw_texture(_sea,o+Vector2(4,4))
+	if h.underway():
+		var path:=h.passage(t,h.target)
+		if path.size()>1:
+			g.draw_polyline(Transform2D(0.,Vector2.ONE*scale,0.,center)*path,AQUA)
+	for local in g.sim.routes.towns:
+		if local.settled() and local.living.is_empty(): continue
+		var mark:Vector2=(center+Vector2(local.port.pier(local))*scale).round()
+		g.draw_rect(Rect2(mark-Vector2.ONE*3,Vector2.ONE*7),g.INK)
+		g.draw_rect(Rect2(mark-Vector2.ONE*2,Vector2.ONE*5),local.culture.livery)
+	if h.built==h.LABOR:
+		var p:=h.sample(t,h.fraction())
+		var mark:=(center+Vector2(p.x,p.z)*scale).round()
+		g.draw_circle(mark,2.8,g.INK)
+		g.draw_circle(mark,2.,g.TEXT)
+	g._text(o+Vector2(73,19),"Carta marítima",AQUA,12)
+	g._text(o+Vector2(73,38),"Exploraciones  ·  %d"%h.surveys,g.TEXT,11)
+	g._text(o+Vector2(73,55),"Viajes de pesca  ·  %d"%h.trips,g.DIM,11)
+
 func _foundation(t:Town) -> String:
 	var distance:=t.port.reach.y-t.port.reach.x
-	if distance<Network.FOUND_REACH: return "Para fundar · %d/%d m explorados"%[distance,Network.FOUND_REACH]
+	if t.port.Coast.is_sea(t.eco.map):
+		if t.port.surveys==0: return "Para fundar · explorar la costa"
+	elif distance<Network.FOUND_REACH: return "Para fundar · %d/%d m explorados"%[distance,Network.FOUND_REACH]
 	if t.living.size()<Network.FOUND_POPULATION: return "Para fundar · %d/%d habitantes"%[t.living.size(),Network.FOUND_POPULATION]
 	if t.completed<Network.FOUND_BUILDINGS: return "Para fundar · %d/%d edificios"%[t.completed,Network.FOUND_BUILDINGS]
 	var free:=t.trades._free(t)
@@ -82,9 +126,10 @@ func draw(g):
 	var t:Town=g.town
 	var h:=t.port
 	var r:Network=g.sim.routes
+	var offshore:=h.Coast.is_sea(t.eco.map)
 	var o:=Vector2(g.size.x-254,12)
 	g._panel(Rect2(o,Vector2(242,407)))
-	g._text(o+Vector2(10,23),"Navegación fluvial",g.TEXT,15)
+	g._text(o+Vector2(10,23),"Puerto de mar" if offshore else "Navegación fluvial",g.TEXT,15)
 	g._text(o+Vector2(157,22),"Año %d"%(1+t.family.clock/Network.YEAR),g.DIM,10)
 	_button(g,"close",Rect2(o+Vector2(214,6),Vector2(20,23)),"×")
 	var count:=r.towns.size()
@@ -109,7 +154,10 @@ func draw(g):
 	var info:="Hace falta un muelle en la orilla."
 	var status:="Esperando la obra de la aldea"
 	var progress:=0.
-	if t.inland():
+	if offshore:
+		info="Hace falta costa accesible"
+		status="Casa comunal y 10 de madera"
+	elif t.inland():
 		info="Agua de manantial"
 		status="Sin acceso al río desde la aldea"
 	if dock:
@@ -125,6 +173,7 @@ func draw(g):
 		status="A la espera de tripulación"
 		if h.job!=h.REST:
 			status="Tripulación hacia el muelle"
+			if h.job==h.COLONY and r.dest<0: status="Reuniendo colonos y provisiones"
 			if h.phase!=h.WAIT:
 				if h.phase==h.BACK:
 					progress=1.-progress
@@ -145,7 +194,8 @@ func draw(g):
 	g._text(at+Vector2(49,36),info,AQUA,11)
 	g._bar(at+Vector2(9,48),204,progress,AQUA)
 	g._text(at+Vector2(9,67),status,g.TEXT,11)
-	if t.inland():
+	if offshore: _sea_chart(g,t,o+Vector2(10,146))
+	elif t.inland():
 		g.draw_rect(Rect2(o+Vector2(10,146),Vector2(222,68)),DEEP)
 		g._text(o+Vector2(18,169),"Aldea de interior",AQUA,12)
 		g._text(o+Vector2(18,187),"El manantial sirve para beber",g.TEXT,11)

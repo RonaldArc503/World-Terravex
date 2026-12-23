@@ -51,6 +51,7 @@ func visit(p:Town.Person):
 
 func _run():
 	game=Scene.new()
+	game.founders=true
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/oficios-")+str(int(Time.get_unix_time_from_system()*1e6))
 	root.add_child(game)
 	game.set_process(false)

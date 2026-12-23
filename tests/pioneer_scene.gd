@@ -16,6 +16,7 @@ func _look(c:Vector2i) -> Vector2:
 func _run():
 	folder="res://docs/pruebas/pioneros/"
 	game=Scene.new()
+	game.founders=true
 	game.options.size=192
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/pioneros-")+str(int(Time.get_unix_time_from_system()*1e6))
 	root.add_child(game)
@@ -73,11 +74,11 @@ func _run():
 	await snap("independiente")
 	check(t.completed>=2 and t.harvested>1 and Array(t.tech.progress).max()>0,"Desarrollo de la aldea")
 	var slot:=game.saves.active_id
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardar")
 	check(game.saves.load_slot(slot,"manual") and g.town.number==1 and g.town.pioneer,"Recuperar la aldea")
 	game._process(0.)
-	menu(5,KEY_MINUS)
+	menu(game.toolbar.SETTINGS,KEY_MINUS)
 	game._process(0.)
 	var site:=Pioneer.far_cell(game.sim,false,true)
 	target=_look(site)

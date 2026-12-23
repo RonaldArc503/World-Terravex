@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Trades=preload("res://simulation/trades.gd")
+const Coast=preload("res://simulation/coast.gd")
 const NONE:=Vector2i(999,999)
 const GROUPS:=["Espigas de oro","Gente del aliso","Manos de roca","Pueblo del junco"]
 const FAITHS:=["Sol de la siega","Árbol de la vida","Ancestros de piedra","Espíritu del río"]
@@ -115,8 +116,21 @@ func _site(t,net,anchor:=NONE,spaced:Array=[]) -> Vector2i:
 	return NONE
 
 func _build(t,net) -> String:
-	if t.depot<0 or t.completed<t.huts.size(): return ""
+	if t.depot<0: return ""
 	var free:Vector2i=t.trades._free(t)
+	# A growing island often always has a new house in progress. Keep a
+	# building reserve, but allow the harbour in parallel with housing.
+	if dock==NONE and Coast.is_sea(t.eco.map) and t.lodge>=0 and free.x>=COST[1].x+4:
+		var bank:=Coast.shore(t,net)
+		if bank!=NONE:
+			dock=bank
+			t.stock-=COST[1]
+			t.nav.layout.add(bank,Vector2i.ONE,t.nav.layout.SHORE)
+			t.nav.streets[bank]=true
+			t.nav.clearings[bank]=true
+			t.eco.sounds.emit(t.eco.sounds.WOOD,dock)
+			return "Muelle de costa"
+	if t.completed<t.huts.size(): return ""
 	for k in 3:
 		var cost:Vector2i=COST[k]
 		if free.x<cost.x+4 or free.y<cost.y: continue
@@ -186,7 +200,11 @@ func valid(t,net) -> bool:
 	if rites>t.family.clock/t.Family.YEAR or (rites>0 and fire==NONE): return false
 	if style>=1 and (t.lodge<0 or rites<2): return false
 	if style==2 and (statue==NONE or not t.tech.known(t.tech.PULLEY)): return false
-	if dock!=NONE and (dock!=t.site.water or t.lodge<0): return false
+	if dock!=NONE:
+		if t.lodge<0: return false
+		if Coast.is_sea(t.eco.map):
+			if not t.nav.area.has_point(dock) or not t.nav.clearings.has(dock): return false
+		elif dock!=t.site.water: return false
 	if statue!=NONE and (statue==fire or rites<3 or t.lodge<0): return false
 	if faith<0 and (dock!=NONE or devotion>0 or fire!=NONE): return false
 	for c:Vector2i in [fire,statue]:

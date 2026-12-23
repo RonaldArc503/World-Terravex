@@ -51,6 +51,19 @@ func _initialize():
 	inspect(nav)
 	nav.block(Vector2i.ZERO,false)
 	inspect(nav)
+	# A flooded bridge keeps its historical region for old roads. The
+	# route filter must reject both directions and reopen after repair.
+	var bridge:=nav.index(Vector2i.ZERO)
+	nav.costs[bridge]=0.
+	nav.whole=null
+	nav.windows.clear()
+	if not nav.expedition(Vector2i.LEFT,Vector2i.RIGHT).is_empty(): errors+=1
+	if not nav.expedition(Vector2i.RIGHT*2,Vector2i.LEFT*3).is_empty(): errors+=1
+	if nav.expedition(Vector2i.LEFT,Vector2i.LEFT*3).is_empty(): errors+=1
+	nav.costs[bridge]=1.
+	nav.forget(Vector2i.ZERO)
+	nav.whole.set_point_solid(Vector2i.ZERO,false)
+	if nav.expedition(Vector2i.RIGHT,Vector2i.LEFT).size()!=3: errors+=1
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=31415
 	for i in 4000:

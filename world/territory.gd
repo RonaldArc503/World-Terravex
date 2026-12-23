@@ -33,7 +33,7 @@ var updates:=0
 # Military possession overlays civil land. Farms and their influence survive liberation.
 var control:Dictionary[int,int]={}
 var disputed:Dictionary[int,bool]={}
-# Civil pressure can start a war, but cannot erase the original title.
+# Cross-border pressure only moves military flags during an existing war.
 # Siege control always has priority over these provisional border flags.
 var incursion_revision:=0
 var pressure:Dictionary[int,int]={} # last competing label, even after a patrol returns
@@ -141,6 +141,18 @@ func _enqueue(k:int):
 	marked[k]=1
 	pending.append(k)
 
+func reshape(patch:Dictionary):
+	if not n: return
+	for c:Vector2i in patch:
+		var k:=n.index(c)
+		costs[k]=0
+		if n.bank[k]==0 or n.costs[k]<=0.:
+			if field[k]: _write(k,0)
+			pressure.erase(k)
+			if seeds.erase(k):
+				for sites in sources: sites.erase(k)
+		else: _enqueue(k)
+
 func _touch(k:int):
 	var sector:=Vector2i(k%width,k/width)/CHUNK
 	dirty[sector]=true
@@ -197,6 +209,12 @@ func _border(net,k:int,best:int) -> int:
 		pressure.erase(k)
 		return best
 	var local:=_influence(k,costs[k],crowns[old])
+	var key:Vector2i=net.realms.pair(crowns[old],crowns[rival])
+	if not net.strategy.enemies.has(key):
+		pressure.erase(k)
+		# A foreign anchor can outlast the competing local one. Preserve a
+		# minimal title without radiating extra influence to neighbours.
+		return local if local else ((1<<16)|(field[k]&65535))
 	# Abandoned land drains naturally. A tie on power (different low bits)
 	# or a fall in domestic support alone is not an act of aggression.
 	if not local:
@@ -228,6 +246,7 @@ func _process(net,budget:int):
 		var k:=pending[cursor]
 		cursor+=1
 		marked[k]=0
+		if n.bank[k]==0 or n.costs[k]<=0.: continue
 		if not costs[k]:
 			var pos:=cell(k)
 			var forest:float=basin.forest[basin.index(pos.x,pos.y)]
@@ -351,8 +370,12 @@ func capture(net) -> Dictionary:
 	var mines:=[]
 	for i in sources.size():
 		mines.append(net.towns[i].quarries.duplicate())
+	var queue:=PackedInt32Array()
+	for i in range(cursor,pending.size()):
+		var k:=pending[i]
+		if n.bank[k]!=0 and n.costs[k]>0.: queue.append(k)
 	var data:={"version":1,"field":field.duplicate(),"seeds":sources.duplicate(true),
-		"queue":pending.slice(cursor),"previous":previous.duplicate(),"trend":trend.duplicate(),
+		"queue":queue,"previous":previous.duplicate(),"trend":trend.duplicate(),
 		"mines":mines,"colors":colors.duplicate()}
 	if not pressure.is_empty(): data.pressure=pressure.duplicate()
 	if not incursions.is_empty(): data.incursions=incursions.duplicate()

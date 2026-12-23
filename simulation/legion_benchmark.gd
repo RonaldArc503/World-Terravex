@@ -13,6 +13,8 @@ var start_us:=0
 var total_us:=0
 var last_check:=-1
 var totals:=PackedInt32Array()
+var history:Array[Dictionary]=[]
+var peak_queue:=0.
 
 func deploy(net,count:int):
 	var f:Dictionary=net.strategy.fronts[0]
@@ -72,6 +74,11 @@ func sample(sim,us:int,now:int):
 	samples.append(us*.001)
 	max_draws=maxi(max_draws,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 	if sim.tick-last_check>=10: _census(sim.town)
+	if now-start_us>=history.size()*1000000:
+		history.append({"s":(now-start_us)*.000001,"ticks":sim.tick-start_tick,
+			"people":sim.routes.total(),"deployed":sim.routes.strategy.deployed.size(),
+			"peak_queue_ms":peak_queue})
+		peak_queue=0.
 
 func _census(t:Town):
 	last_check=t.tick
@@ -83,7 +90,7 @@ func _census(t:Town):
 func report(sim,now:int) -> Dictionary:
 	_census(sim.town)
 	samples.sort()
-	return {"reinforcements":totals.size(),"survivors_min":min_alive,"ticks_elapsed":sim.tick-start_tick,
+	return {"timeline":history,"reinforcements":totals.size(),"survivors_min":min_alive,"ticks_elapsed":sim.tick-start_tick,
 		"ticks_per_second":(sim.tick-start_tick)*1e6/maxi(1,now-start_us),"draw_calls_peak":max_draws,
 		"simulation_ms_frame":total_us*.001/samples.size(),"simulation_p95_ms":samples[int(.95*samples.size())],
 		"simulation_p99_ms":samples[int(.99*samples.size())],"simulation_max_ms":samples[-1]}

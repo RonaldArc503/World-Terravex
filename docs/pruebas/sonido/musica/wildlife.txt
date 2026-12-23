@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+31415 | especies [3, 24, 13, 3, 10, 7] | capturas zorro/lobo [3, 4] | regresos 5 | vivos 58 | ticks en persecución/huida 926/589
+31416 | especies [3, 24, 13, 3, 10, 7] | capturas zorro/lobo [3, 5] | regresos 5 | vivos 57 | ticks en persecución/huida 1042/786
+414 | especies [3, 24, 13, 3, 10, 7] | capturas zorro/lobo [3, 5] | regresos 7 | vivos 59 | ticks en persecución/huida 629/411
+FAUNA | errores 0

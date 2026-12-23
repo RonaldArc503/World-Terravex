@@ -5,14 +5,22 @@ const Charter=preload("res://world/charter.gd")
 const LIMIT:=8191 # 13-bit owner in the territorial grid
 var scouting:=false
 var surveyed:=Town.Site.NONE
-const FOUND_POPULATION:=16
-const FOUND_BUILDINGS:=7
+const FOUND_POPULATION:=Town.Family.Rules.COLONY_ADULTS
+const FOUND_BUILDINGS:=Town.Family.Rules.COLONY_BUILDINGS
 const FOUND_MATERIALS:=Vector2i(11,6)
 const FOUND_REACH:=32
+const ISLAND_GRAIN:=10
 var fishery:=preload("res://simulation/fishery.gd").new()
 const Realms=preload("res://simulation/realms.gd")
+const HUMAN_LIMIT:=Realms.HUMAN_LIMIT
 const NAMES:=Realms.NAMES
 var realms:=Realms.new()
+var heraldry:=preload("res://simulation/heraldry.gd").new()
+var sovereignty:=preload("res://simulation/sovereignty.gd").new()
+
+func has_office(i:int,id:int) -> bool:
+	return id>=0 and i<realms.seats.size() and id in [realms.king(i),realms.chief(i)]
+
 const Territory=preload("res://world/territory.gd")
 var territory:=Territory.new()
 var strategy:=preload("res://simulation/strategy.gd").new()
@@ -24,6 +32,9 @@ enum {GATHER, OUT, BACK}
 var towns:Array[Town]=[]
 var charter:=Charter.new()
 var roads:Array[PackedVector2Array]=[]
+# Paving and fortifications own permanent section indices. Keep diversions
+# separate, with an empty path denoting a temporarily severed link.
+var detours:Dictionary[int,PackedVector2Array]={}
 var links:Array[Vector2i]=[]
 var uses:=PackedInt32Array()
 var party:Array[int]=[]
@@ -86,6 +97,7 @@ func census(i:int) -> Dictionary:
 			_reports[id]={"own":own.x,"own_army":own.y,"total":0,"army":0,"capacity":0,"houses":0,"cities":0,"villages":0}
 		for id in realms.seats.size():
 			var local:Vector3i=_local[id]
+			if local.x==0: continue
 			var cursor:=id
 			var willing:=true
 			while true:
@@ -120,17 +132,88 @@ func total() -> int:
 	for t in towns: count+=t.living.size()
 	return count
 
+# Travellers still live at their origin. Only a move between crowns needs
+# a reservation. Founding a daughter village just redistributes residents.
+func growth_room(i:int,planning:=false) -> int:
+	if strategy.pending_annexations.has(i): return 0
+	var room:=realms.free_slots(i,planning)
+	if mode==MOVE and realms.crown_of(dest)==realms.crown_of(i) and realms.crown_of(origin)!=realms.crown_of(dest):
+		room-=party.size()
+	return maxi(0,room)
+
+func migration_room(a:int,b:int,rooms:Dictionary={}) -> int:
+	var root:=realms.crown_of(b)
+	if realms.crown_of(a)==root: return maxi(HUMAN_LIMIT,towns[a].living.size())
+	if not rooms.has(root): rooms[root]=realms.free_slots(root)
+	return rooms[root]
+
+# The registry includes the dead. Regional labels count living subjects
+# in the whole domain even if the capital itself is temporarily empty.
+func inhabited(id:int,domain:=false) -> bool:
+	if id<0 or id>=towns.size(): return false
+	if id>=realms.seats.size(): return not towns[id].living.is_empty()
+	var row:=census(id)
+	return row.total>0 if domain else row.own>0
+
 func note(text:String):
 	news_at=towns[0].tick
 	if notices.size()>=5: notices.remove_at(0)
 	notices.append(text)
 
 func road(a:int,b:int) -> int:
+	var edge:=link_index(a,b)
+	return -1 if detours.has(edge) and detours[edge].is_empty() else edge
+
+func route_path(edge:int) -> PackedVector2Array:
+	return detours.get(edge,roads[edge])
+
+func link_index(a:int,b:int) -> int:
 	# Links are appended as villages settle and rebuilt in order on load.
 	while _indexed<links.size():
 		_road_index[links[_indexed]]=_indexed
 		_indexed+=1
 	return _road_index.get(Vector2i(mini(a,b),maxi(a,b)),-1)
+
+func _clear(path:PackedVector2Array) -> bool:
+	var n:=towns[0].nav
+	if path.size()<2 or not n.walkable(Vector2i(path[0])): return false
+	for j in range(1,path.size()):
+		if not n.edge_clear(Vector2i(path[j-1]),Vector2i(path[j])): return false
+	return true
+
+func resurvey(opened:bool):
+	if towns.size()<2: return
+	var n:=towns[0].nav
+	var changed:=false
+	for edge in links.size():
+		var pair:=links[edge]
+		if _clear(roads[edge]):
+			if not detours.erase(edge): continue
+		else:
+			var a:=towns[pair.x].site.store
+			var b:=towns[pair.y].site.store
+			if detours.has(edge):
+				if _clear(detours[edge]): continue
+				if detours[edge].is_empty() and (not opened or n.regions[n.index(a)]!=n.regions[n.index(b)]): continue
+			detours[edge]=n.expedition(a,b)
+		changed=true
+		if mode!=IDLE and origin in [pair.x,pair.y] and dest in [pair.x,pair.y] and not by_river():
+			if mode==WAR and leg!=BACK:
+				strategy._adopt_campaign(self,realms.seats[origin].capital,realms.seats[dest].capital)
+			else: interrupt_journey()
+	if opened:
+		var old:=links.size()
+		for i in towns.size():
+			if not towns[i].settled(): continue
+			for j in i:
+				if not towns[j].settled() or link_index(j,i)>=0: continue
+				if n.regions[n.index(towns[i].site.store)]==n.regions[n.index(towns[j].site.store)]: _connect(j,i)
+		changed=changed or links.size()!=old
+	if not changed: return
+	for f in strategy.fronts.duplicate():
+		if f.phase!=strategy.RETURN and not f.get("sea",0) and road(f.origin,f.dest)<0:
+			strategy.withdraw(self,f,"Camino cortado")
+	protect_roads(false)
 
 func protect_roads(refresh_layout:=true):
 	var nav:=towns[0].nav
@@ -141,6 +224,8 @@ func protect_roads(refresh_layout:=true):
 		t.wards.protect(t)
 		for i in t.mill.sites.size(): streets[t.mill.door(i)]=true
 	var paths:=roads.duplicate()
+	for path in detours.values():
+		if not path.is_empty(): paths.append(path)
 	# From the yard to the regional road, keep the whole marching column
 	# clear of new houses and trees. Recover the same lanes after loading.
 	if mode==WAR and leg==OUT:
@@ -166,6 +251,7 @@ func protect_roads(refresh_layout:=true):
 			previous=c
 
 func _connect(a:int,b:int):
+	if link_index(a,b)>=0: return
 	var nav:=towns[a].nav
 	var from:=towns[a].site.store
 	var path:=nav.expedition(from,towns[b].site.store)
@@ -181,15 +267,34 @@ func _connect(a:int,b:int):
 	uses.append(0)
 
 static func founding_grain(t:Town) -> int:
+	if t.eco.map.edits.ocean: return ISLAND_GRAIN
 	# Only the kit must travel as grain. Free meals at home can come from
 	# any of the three stores, excluding food already promised to a resident.
 	var fresh:=t.pantry-t.held_meals+t.port.fish-t.port.held
 	return KIT[0].y+maxi(0,maxi(6,t.living.size()/2)-fresh)
 
+func colony_authorized(t:Town) -> bool:
+	if t.number>=realms.seats.size() or t.living.size()<FOUND_POPULATION: return false
+	var cap:=realms.crown_of(t.number)
+	var king:=realms.king(t.number)
+	if mode==WAR or strategy.at_war(cap) or king<0: return false
+	var ruler:=t.people[king]
+	if ruler.village!=cap or not ruler.alive or ruler.age<Town.Family.ADULT: return false
+	var count:=0
+	for p in t.living:
+		if p.age>=Town.Family.ADULT and p.service.health>0:
+			count+=1
+			if count>=FOUND_POPULATION: return true
+	return false
+
 func _ready_to_found(t:Town) -> bool:
-	if t.lodge<0 or t.living.size()<FOUND_POPULATION or t.completed<FOUND_BUILDINGS: return false
+	if t.lodge<0 or t.completed<FOUND_BUILDINGS or not colony_authorized(t): return false
 	var free:=t.trades._free(t)
-	return free.x>=FOUND_MATERIALS.x and free.y>=FOUND_MATERIALS.y and t.grain-t.held_grain>=founding_grain(t)
+	if free.x<FOUND_MATERIALS.x or free.y<FOUND_MATERIALS.y: return false
+	# An explored island can start gathering while provisions are being
+	# harvested. Actual grain and materials are checked again at embarkation.
+	if t.eco.map.edits.ocean and t.port.ready() and t.port.surveys>0 and t.harvested>0: return true
+	return t.grain-t.held_grain>=founding_grain(t)
 
 # A household moves together. Defer the journey until infants can walk,
 # pregnancies end and all members are free to leave.
@@ -197,7 +302,7 @@ func _household(t:Town,p:Town.Person) -> Array[int]:
 	var group:Array[int]=[]
 	if p.age<18 or p.age>52 or p.partner>=0 and p.partner<p.id: return group
 	if t.promised==p.id: return group
-	if realms.court.active and t.number<realms.seats.size() and t.lodge>=0 and realms.seats[t.number].leader>=0 and realms.seats[t.number].leader in [p.id,p.partner]: return group
+	if has_office(t.number,p.id) or has_office(t.number,p.partner): return group
 	var adults:=[p]
 	if p.partner>=0: adults.append(t.people[p.partner])
 	for adult:Town.Person in adults:
@@ -206,7 +311,7 @@ func _household(t:Town,p:Town.Person) -> Array[int]:
 		for id in adult.children:
 			var kid:=t.people[id]
 			if not kid.alive or kid.age>=18 or id in group: continue
-			if kid.service.alert or kid.booked or kid.age<3 or kid.village!=t.number: return []
+			if kid.service.alert or kid.booked or kid.age<3 or kid.village!=t.number or has_office(t.number,id): return []
 			group.append(id)
 	return group
 
@@ -264,11 +369,22 @@ func interrupt_journey():
 			b.imports[give.x]=0
 		a.imports[take.x]=0
 	if mode==FOUND and leg==OUT:
-		# Keep the surveyed, connected site as an empty settlement.
-		towns[dest].founded=a.tick
+		# A blocked landing must not claim the island forever. Discard the
+		# two reserved lots if the outpost has no residents, roads or seat.
+		var landing:=towns[dest]
+		if by_river() and dest==towns.size()-1 and dest>=realms.seats.size() and landing.living.is_empty() and not links.any(func(edge): return edge.y==dest):
+			for lot in landing.site.plots:
+				for step in Town.Site.FOOTPRINT: a.nav.block(lot+step,false)
+			towns.pop_back()
+			a.trades.workshops.pop_back()
+			changed(dest)
+			protect_roads()
+		else:
+			landing.founded=a.tick
+			if by_river(): landing.port.parent=origin
 	for id in party:
 		var p:=a.people[id]
-		if p.task in [Town.EXPORT,Town.RETURNING,Town.MIGRATE] and p.cargo!=Town.EMPTY:
+		if p.task in [Town.EXPORT,Town.RETURNING,Town.MIGRATE,Town.SAIL] and p.cargo!=Town.EMPTY:
 			_add(a,p.cargo,p.load_count)
 			p.cargo=Town.EMPTY
 			p.load_count=0
@@ -308,7 +424,7 @@ func _finish():
 # An intercepted army marches only to the outside of the gate. Survivors
 # retrace those very cells when withdrawing, even if the gate was breached.
 func war_path() -> PackedVector2Array:
-	var path:=roads[road(origin,dest)].duplicate()
+	var path:=route_path(road(origin,dest)).duplicate()
 	if origin>dest: path.reverse()
 	var w:=towns[dest].works
 	if w.alarm>=0:
@@ -328,7 +444,7 @@ func _dispatch():
 		else: t.port.sail(t,land.port.berth(land,mode!=TRADE))
 		return
 	var index:=road(a,b)
-	var path:=war_path() if mode==WAR else roads[index].duplicate()
+	var path:=war_path() if mode==WAR else route_path(index).duplicate()
 	if (back if mode==WAR else a>b): path.reverse()
 	uses[index]+=party.size()
 	for id in party:
@@ -348,11 +464,21 @@ func _dispatch():
 func _settle():
 	var a:=towns[origin]
 	var b:=towns[dest]
+	# An old save or a change of allegiance can invalidate the reservation.
+	if mode==MOVE and party.size()>migration_room(origin,dest):
+		if by_river() and leg==OUT: a.port._release(a)
+		_finish()
+		b.family.house(b)
+		note("Mudanza cancelada · límite de población del reino")
+		return
 	if mode==FOUND:
 		var voyage:=by_river()
 		if voyage:
 			a.port.deliver(a,b)
-			a.port.last="Fundación de "+Realms.place_name(dest)+" por río"
+			if a.eco.map.channels.is_empty() and not a.nav.boardwalk.is_empty():
+				for older in dest: _connect(older,dest)
+				protect_roads()
+			a.port.last="Fundación de "+Realms.place_name(dest)+(" por mar" if a.eco.map.channels.is_empty() else " por río")
 		b.founded=a.tick
 		b.seeds=Town.SEED_BAGS
 		b.grain=KIT[0].y-b.seeds
@@ -360,7 +486,8 @@ func _settle():
 		settlers+=party.size()
 		realms.sync(towns)
 		realms.pledge(dest,origin)
-		var via:=" por río" if voyage else ""
+		realms.set_species(dest,realms.species(origin))
+		var via:=(" por mar" if a.eco.map.channels.is_empty() else " por río") if voyage else ""
 		realms.record(a.family.clock,"Fundación de %s%s · Casa de %s · %d colonos"%[Realms.place_name(dest),via,Realms.place_name(origin),party.size()])
 		next_found=a.tick+(4 if a.priority==Town.Policy.COLONY else 6)*YEAR
 		note("%s y su grupo fundaron %s"%[a.people[party[0]].first_name,Realms.place_name(dest)])
@@ -368,7 +495,7 @@ func _settle():
 		if by_river():
 			a.port.deliver(a,b,false)
 			a.port.last="Nuevos vecinos en "+Realms.place_name(dest)
-			realms.record(a.family.clock,"Mudanza fluvial a "+Realms.place_name(dest))
+			realms.record(a.family.clock,("Mudanza marítima a " if a.eco.map.channels.is_empty() else "Mudanza fluvial a ")+Realms.place_name(dest))
 		realms.contact(origin,dest,a.family.clock,false)
 		migrants+=party.size()
 		var who:=a.people[party[0]].first_name+" se muda" if party.size()==1 else "%d se mudan"%party.size()
@@ -381,6 +508,9 @@ func _settle():
 		p.village=dest
 		p.moved_at=a.tick
 		p.home=b.living.size()%2
+		if p.state_page: p.attach_state(null,-1)
+		a.state_dirty=true
+		b.state_dirty=true
 		a.living.erase(p)
 		b.living.append(p)
 		a.emigrants+=1
@@ -417,8 +547,16 @@ func _settlement(t:Town,site:Town.Site) -> Town:
 	b.rng.seed=t.eco.map.world_seed+1729+b.number*713
 	return b
 
-func found_here(site:Town.Site) -> Town:
-	var b:=_settlement(towns[0],site)
+func found_here(site:Town.Site,world_tick:=0) -> Town:
+	var b:Town
+	if towns.is_empty():
+		b=Town.new(site.eco,site)
+		register(b)
+		b.tick=world_tick
+		b.family.clock=world_tick
+		b.family.rng.seed=site.eco.map.world_seed+86491
+	else:
+		b=_settlement(towns[0],site)
 	b.pioneer=true
 	b.founded=b.tick
 	b.specialty=Town.GRAIN
@@ -439,7 +577,10 @@ func _launch(site:Town.Site):
 		for c in t.eco.stones:
 			if c.distance_squared_to(site.store)<225: ore+=t.eco.stone_yield(c)
 		b.specialty=Town.STONE if ore>=32 else Town.WOOD
-	for older in dest: _connect(older,dest)
+	# Do not register roads from a pier to a proposed settlement until
+	# its passengers actually arrive. The player may close the landing.
+	if not by_river() or not t.eco.map.channels.is_empty():
+		for older in dest: _connect(older,dest)
 	protect_roads()
 	for i in KIT.size():
 		var p:=t.people[party[i]]
@@ -447,7 +588,8 @@ func _launch(site:Town.Site):
 		p.load_count=KIT[i].y
 		_add(t,p.cargo,-p.load_count)
 	charter.begin(-1)
-	note(("Expedición fluvial" if by_river() else "Expedición")+" de %s hacia %s"%[Realms.place_name(origin),Realms.place_name(dest)])
+	var kind:=("Expedición marítima" if t.eco.map.channels.is_empty() else "Expedición fluvial") if by_river() else "Expedición"
+	note(kind+" de %s hacia %s"%[Realms.place_name(origin),Realms.place_name(dest)])
 	_dispatch()
 
 func _reinforce() -> bool:
@@ -457,7 +599,8 @@ func _reinforce() -> bool:
 		if b.port.parent<0 or b.living.size()>=3 or b.completed<2: continue
 		var a:=towns[b.port.parent]
 		if not a.port.ready() or a.living.size()<11 or campaign.hostile(realms,a.number,b.number): continue
-		var room:=b.family.beds(b)-b.family.expected(b)
+		if not a.port.navigable(a,b.port.berth(b,true)): continue
+		var room:=mini(b.family.beds(b)-b.family.expected(b),migration_room(a.number,b.number))
 		if room<1 or b.family._free_food(b)<5: continue
 		for p in a.living:
 			var group:=_household(a,p)
@@ -467,8 +610,62 @@ func _reinforce() -> bool:
 			return true
 	return false
 
+# Relieve the largest population imbalance first. A convoy is made up of
+# whole households. Dormant provinces can receive settlers without a lodge.
+func _resettle() -> bool:
+	var links_by_need:=[]
+	for a in towns:
+		var count:=a.living.size()
+		if count<40 or a.completed<2 or a.number>=realms.seats.size() or not strategy.siege(a.number).is_empty(): continue
+		for b in towns:
+			if a==b or b.number>=realms.seats.size() or b.completed<2: continue
+			if realms.seats[a.number].capital!=realms.seats[b.number].capital: continue
+			if road(a.number,b.number)<0 or not strategy.siege(b.number).is_empty(): continue
+			var gap:=count-b.living.size()
+			if gap<maxi(16,count/4): continue
+			links_by_need.append([gap,a,b])
+	links_by_need.sort_custom(func(x,y): return x[0]>y[0])
+	for link in links_by_need:
+		var a:Town=link[1]
+		var b:Town=link[2]
+		var target:=ceili(link[0]*.18)
+		var group:Array[int]=[]
+		for p in a.living:
+			if p.age<18 or p.age>=60 or (p.partner>=0 and p.partner<p.id): continue
+			var family:Array[int]=[p.id]
+			if p.partner>=0: family.append(p.partner)
+			for adult in family.duplicate():
+				for id in a.people[adult].children:
+					var child:=a.people[id]
+					if child.alive and child.age<18 and child.village==a.number and id not in family: family.append(id)
+			if group.size()+family.size()>link[0]/2: continue
+			var ready:=true
+			for id in family:
+				var person:=a.people[id]
+				if has_office(a.number,id) or id==a.promised or person.village!=a.number or person.service.alert or person.service.joined>=0 or person.due or person.booked or person.cargo or person.peer>=0 or a.tick-person.moved_at<2*YEAR:
+					ready=false
+					break
+			if not ready: continue
+			group.append_array(family)
+			if group.size()>=target: break
+		if group.is_empty(): continue
+		for id in group:
+			var p:=a.people[id]
+			Town.Army.interrupt(a,p)
+			a.tech.release(a,id)
+			p.service.unit=Town.Army.CIVIL
+			p.service.army=-1
+		changed(a.number)
+		_plan(MOVE,a.number,b.number,group)
+		b.family.house(b)
+		note("Mudanza imperial · %d vecinos hacia %s"%[group.size(),Realms.place_name(b.number)])
+		return true
+	return false
+
 func _migration() -> bool:
 	if _reinforce(): return true
+	# Reuse each crown's count across all routes in this decision only.
+	var rooms:={}
 	var best:=0.
 	var group:Array[int]=[]
 	var start:=-1
@@ -478,7 +675,7 @@ func _migration() -> bool:
 		for b in towns:
 			if b==a or b.completed<2 or road(a.number,b.number)<0: continue
 			if campaign.hostile(realms,a.number,b.number): continue
-			var room:=b.family.beds(b)-b.family.expected(b)
+			var room:=mini(b.family.beds(b)-b.family.expected(b),migration_room(a.number,b.number,rooms))
 			var food:=b.family._free_food(b)
 			if room<=0 or food<maxi(5,b.living.size()/2): continue
 			var pressure:=a.living.size()-b.living.size()
@@ -488,7 +685,7 @@ func _migration() -> bool:
 				if worker.age>=18: staffed[worker.trade]=true
 			for p in a.living:
 				var candidates:=_household(a,p)
-				if candidates.is_empty() or candidates.size()>room or pressure<candidates.size()*2: continue
+				if candidates.is_empty() or candidates.size()>6 or candidates.size()>room or pressure<candidates.size()*2: continue
 				var score:=pressure+room*.6+food*.08-p.age*.05
 				if p.trade>=0 and not staffed.has(p.trade): score+=6.
 				if p.partner<0 and b.family._partner(b,p)>=0: score+=8.
@@ -724,6 +921,9 @@ func _progress():
 			_finish()
 			return
 		if mode==FOUND and charter.cursor<Charter.SIDE*Charter.SIDE: charter.scan(towns)
+		if mode==FOUND and charter.cursor>=Charter.SIDE*Charter.SIDE and charter.shortlist.is_empty():
+			_finish()
+			return
 		if by_river() and not a.port.gathered(a): return
 		for id in party:
 			var p:=a.people[id]
@@ -732,6 +932,11 @@ func _progress():
 				a._plan(p,Town.MEET,a.site.store,0)
 				return
 		if mode==FOUND:
+			# The survey and gathering can outlive a king or a treaty.
+			# Recheck at embarkation, before spending the kit or reserving a site.
+			if not colony_authorized(a):
+				_finish()
+				return
 			var stock:=a.trades._free(a)
 			if stock.x<KIT[1].y or stock.y<KIT[2].y or a.grain-a.held_grain<KIT[0].y+2 or not strategy.siege(origin).is_empty(): return
 			if charter.attempt<charter.shortlist.size() and not charter.vacant(self,charter.shortlist[charter.attempt]):
@@ -754,8 +959,9 @@ func _progress():
 # Count each physical unit once, including unplanted bags, loads in transit
 # and the payment held at the far market before the outbound delivery.
 func balanced() -> bool:
+	if towns.is_empty(): return true
 	var eco:=towns[0].eco
-	var delta:=[0,-eco.foraged,-eco.logged,-eco.quarried,-Town.SEED_BAGS]
+	var delta:=[0,-eco.foraged,-eco.logged,-eco.quarried,0 if towns[0].pioneer else -Town.SEED_BAGS]
 	if mode==TRADE and leg==OUT: delta[take.x]+=take.y
 	for t in towns:
 		delta[Town.FRUIT]+=t.pantry+t.meals-t.grain_meals-t.port.eaten
@@ -773,15 +979,23 @@ func advance():
 	if mode==WAR and leg==OUT: Town.Evac.update(self)
 	if towns[0].nav.streets.is_empty() and towns[0].eco.map.version>1: protect_roads()
 	for t in towns:
+		var calendar:Town.Family.Calendar
 		if t.eco.map.version>1:
 			t.guard.prepare(t,self)
-			t.wards.prepare(t,self)
+			t.prepare_state()
+			if t.state:
+				calendar=Town.Family.Calendar.new([],t.family.clock+1)
+			elif t.living.size()>=1600 and OS.get_processor_count()>=4:
+				var bounds:=t.nav.area if Town.Motion.available and Town.Motion.has_population else Rect2i()
+				calendar=Town.Family.Calendar.new(t.living,t.family.clock+1,bounds)
+			t.wards.prepare(t,self,calendar)
 		if t.living.is_empty() and not t.people.is_empty() and t.eco.map.version>1: t.family.clock+=1
-		t.advance()
+		t.advance(calendar)
 	var t:=towns[0]
 	if t.eco.map.version==1 or t.people.is_empty(): return
 	for village in towns:
 		village.port.advance(village,self)
+		village.crossing.build_seaway(village,self)
 		village.wards.develop(village,self)
 		village.mill.develop(village)
 		village.works.develop(village,self)
@@ -791,14 +1005,18 @@ func advance():
 	else: realms.advance(towns,campaign.truce)
 	campaign.sync(realms)
 	campaign.active=true
+	sovereignty.reconcile(self)
 	if mode!=WAR: realms.court.advance(self)
 	campaign.yearly(self)
-	if mode!=WAR: strategy.advance(self)
+	if mode!=WAR:
+		strategy.review(self)
+		strategy.advance(self)
 	else:
 		for village in towns: village.damage.advance(village,village.number==dest)
 	while _flags.size()<realms.seats.size(): _flags.append(-1)
 	for village in towns:
 		if village.number>=realms.seats.size(): continue
+		village.guard.enforce(village,self)
 		var flag:int=realms.seats[village.number].capital
 		if _flags[village.number]==flag: continue
 		_flags[village.number]=flag
@@ -812,6 +1030,7 @@ func advance():
 			village.crossing.advance(village,self)
 			village.wards.protect(village)
 	territory.advance(self)
+	heraldry.sync(self)
 
 func _decide(t:Town):
 	if mode!=IDLE:
@@ -819,15 +1038,20 @@ func _decide(t:Town):
 		return
 	if t.tick<next_decision: return
 	next_decision=t.tick+60
+	if towns.size()>1 and _resettle(): return
 	if t.tick>=next_found and automatic_count()<LIMIT:
 		for offset in towns.size():
 			var a:=towns[(offset+t.tick/YEAR)%towns.size()]
 			if not _ready_to_found(a) or not strategy.siege(a.number).is_empty(): continue
 			var group:=_pioneers(a)
 			if group.is_empty(): continue
-			var water:=a.port.ready() and a.port.reach.y-a.port.reach.x>=FOUND_REACH
+			var sea:=a.eco.map.channels.is_empty()
+			var water:=a.port.ready() and (a.port.surveys>0 if sea else a.port.reach.y-a.port.reach.x>=FOUND_REACH)
 			if water: water=a.port.reserve(a,a.port.COLONY,group)
 			if not water:
+				# A marine expedition waiting for a pilot must not turn into a
+				# costly overland search on the same island.
+				if a.eco.map.edits.ocean and (a.port.built>0 or a.grain-a.held_grain<founding_grain(a)): continue
 				scouting=true
 				group.resize(1)
 			_plan(FOUND,a.number,-1,group)

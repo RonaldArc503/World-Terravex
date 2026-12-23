@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 421 | árboles 4383 | fauna 60 | generación ms 2852
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 421 | árboles 4301 | fauna 60 | generación ms 1742
+MAPA 421 · 4301 árboles · 60 animales · 0 personas · fruta (-13.0, 2.895, 48.0)
+PERF ribera 13 1797954992.668
+FIN ribera 113 1797954994.16
+PERF bosque 125 1797954994.366
+FIN bosque 225 1797954995.986
+PERF valle 238 1797954996.102
+FIN valle 338 1797954997.01
+PERF zar 350 1797954997.257
+FIN zar 450 1797954999.793
+ARTE perf-despues · errores 0

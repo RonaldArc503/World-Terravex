@@ -2,6 +2,7 @@ extends "res://tests/houses_scene.gd"
 
 func _run():
 	game=Scene.new()
+	game.founders=true
 	game.options.size=144
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/1651/multitud")
 	root.add_child(game)

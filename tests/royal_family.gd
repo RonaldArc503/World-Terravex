@@ -20,6 +20,7 @@ func retire(r,n,t:Town,p:Town.Person):
 	t.family.deaths+=1
 	t.family.house(t)
 	r.sync(n.towns)
+	await_crown(n,t.number)
 
 func _initialize():
 	var sim:=region()
@@ -87,7 +88,7 @@ func _initialize():
 	else: check(false,"Herencia pendiente")
 	h.legitimacy=78
 	c.houses[0].stability=75
-	r._change(k,a.family.clock,66-r.ties[k].score,"aceptación")
+	r._change(k,a.family.clock,66-r.ties[k].score,"aceptación",true)
 	c._heritage(n,j)
 	check(r.seats[0].capital==j,"Unión por herencia legítima y aceptada")
 	roundtrip(sim,"unión por herencia")

@@ -1,0 +1,23 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 4328 | fauna 60 | generación ms 2301
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 3980 | fauna 60 | generación ms 2037
+declaracion | tick 116052 | edificios 11 | parcelas 13
+elegir | tick 116052 | edificios 11 | parcelas 13
+aliados | tick 116052 | edificios 11 | parcelas 13
+enemigos | tick 116052 | edificios 11 | parcelas 13
+tropas | tick 116052 | edificios 11 | parcelas 13
+Marcadores 5 · visibles 3 · soldados 87
+marcha | tick 116280 | edificios 11 | parcelas 13
+choque | tick 116439 | edificios 11 | parcelas 13
+grupo | tick 116439 | edificios 11 | parcelas 13
+impacto | tick 116444 | edificios 11 | parcelas 13
+Contacto en 116444 · 307 golpea a 207 · salud 100 → 86 · destello true
+Movimiento 17.2291145324707 m · soldados 87 → 91 · eliminado true
+paz | tick 116497 | edificios 12 | parcelas 13
+anales | tick 116497 | edificios 12 | parcelas 13
+pagina | tick 116497 | edificios 12 | parcelas 13
+familias | tick 116497 | edificios 12 | parcelas 13
+MAPA | errores 0

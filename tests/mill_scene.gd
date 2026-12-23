@@ -18,7 +18,7 @@ func open_sample(label:String,source:="31415-192-26") -> bool:
 	game.saves.title="Molino"
 	game.visit_town(item[0])
 	game._process(0.)
-	menu(1,KEY_COMMA)
+	menu(game.toolbar.REALMS,KEY_COMMA)
 	check(game.guide.realm_panel.milling,"Panel desde el menú")
 	game.zoom=game.target_zoom
 	game._process(0.)
@@ -41,7 +41,7 @@ func _run():
 	var panel:=game.guide.realm_panel
 	var data:=var_to_bytes([States.capture(game.sim),States.capture_view(game)])
 	var slot:=game.saves.active_id
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardar molino")
 	if "--example" in OS.get_cmdline_user_args():
 		check(DirAccess.copy_absolute(game.save_folder+"/"+slot+"/manual.sav",ProjectSettings.globalize_path("res://examples/molinos.sav"))==OK,"Ejemplo")
@@ -77,12 +77,12 @@ func _run():
 	check(game.saves.load_slot(slot,"manual"),"Recuperar molino")
 	game._process(0.)
 	check(data==var_to_bytes([States.capture(game.sim),States.capture_view(game)]),"Molienda, cámara y trabajadores idénticos")
-	menu(5,KEY_PERIOD)
+	menu(game.toolbar.SETTINGS,KEY_PERIOD)
 	game._process(0.)
 	check(game.saves.active_id!=slot and panel.milling and game.paused,"Ejemplo independiente")
 	await process_frame
 	await process_frame
-	click(game.toolbar.headers[1].get_center())
+	open_tab(game.toolbar.REALMS,"Desarrollo")
 	await snap("menu")
 	check(game.toolbar.items.has(KEY_COMMA),"Acceso a molino tras volver al juego")
 	if game.toolbar.items.has(KEY_COMMA): click(game.toolbar.items[KEY_COMMA].get_center())

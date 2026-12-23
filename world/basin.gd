@@ -11,6 +11,10 @@ var settings:Dictionary
 var extent:=96
 var stride:=193
 var channels:Array[Course]=[]
+var ponds:Array[Vector4]=[]
+var craters:=preload("res://world/craters.gd").new()
+var edits:=preload("res://world/terraform.gd").new()
+const LAKE_LEVEL:=.32
 var shares:=PackedFloat32Array()
 var elevation:=PackedFloat32Array()
 var geography:=PackedByteArray()
@@ -38,9 +42,34 @@ func _init(value:int,options:Dictionary={},generator:=VERSION):
 	var lanes:=[0,1,-1]
 	for i in settings.rivers:
 		var count:int=(settings.lakes+settings.rivers-1-i)/settings.rivers
-		channels.append(Course.new(extent,lanes[i],settings.rivers,count,phase,noise,settings.mountains,settings.hills))
-	falls=channels[0].falls
+		channels.append(Course.new(extent,lanes[i],settings.rivers,count,phase,noise,settings.mountains,settings.hills,settings.has("layout")))
+	if channels.is_empty():
+		falls.clear()
+		_inland_lakes()
+	else: falls=channels[0].falls
 	_layers()
+
+# A stratified ring leaves space for independent lakes, even on the
+# smallest map. Their signed shore distance also drives navigation.
+func _inland_lakes():
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=world_seed+7031
+	for i in settings.lakes:
+		var angle:float=phase+TAU*i/settings.lakes+rng.randf_range(-.19,.19)
+		var pos:=Vector2.from_angle(angle)*extent*rng.randf_range(.39,.62)
+		var radius:=minf(25.,extent*.217)*rng.randf_range(.68,1.)
+		ponds.append(Vector4(pos.x,pos.y,radius,radius*rng.randf_range(.65,1.18)))
+
+func _lake_margin(x:float,z:float) -> float:
+	var nearest:=float(extent*2)
+	for p in ponds:
+		var dx:=(x-p.x)/p.z
+		var dz:=(z-p.y)/p.w
+		var d:=(sqrt(dx*dx+dz*dz)-1.)*minf(p.z,p.w)
+		if d<10.:
+			d+=minf(2.8,p.z*.18)*noise.get_noise_2d(x*.087,z*.087)*(1.-smoothstep(5.,10.,d))
+		nearest=minf(nearest,d)
+	return nearest
 
 func index(x:int,z:int) -> int:
 	return (clampi(z,-extent,extent)+extent)*stride+clampi(x,-extent,extent)+extent
@@ -52,20 +81,43 @@ func lane(x:float) -> int:
 	return 0
 
 func center(z:float) -> float:
+	if version>1 and channels.is_empty(): return 0.
 	return super(z) if version==1 else channels[0].section(z).x
 
 func water(z:float) -> float:
+	if version>1 and channels.is_empty(): return LAKE_LEVEL
 	return super(z) if version==1 else channels[0].section(z).w
 
+func make_ocean():
+	# Blank, seedable sea. Its single water plane is implicit in the save.
+	edits.ocean=true
+	margin.fill(-8.)
+	elevation.fill(LAKE_LEVEL-5.)
+	geography.fill(PLAIN)
+	forest.fill(0.)
+	fertility.fill(0.)
+	slope.fill(0.)
+	plateau.fill(0)
+	moisture_map.fill(1.)
+	habitat.fill(RIPARIAN)
+
+func original_water(x:float,z:float) -> float:
+	return water(z) if channels.is_empty() else channels[lane(x)].section(z).w
+
 func water_at(x:float,z:float) -> float:
-	return water(z) if version==1 else channels[lane(x)].section(z).w
+	if not edits.cells.is_empty():
+		var p:Vector4=edits.cells.get(Vector2i(roundi(x),roundi(z)),edits.EMPTY)
+		if p.y>edits.DRY: return p.y
+	return original_water(x,z)
 
 func radius(z:float,side:float) -> float:
 	if version==1: return super(z,side)
+	if channels.is_empty(): return 0.
 	var profile:=channels[0].section(z)
 	return profile.y if side<0. else profile.z
 
 func shoreline(x:float,z:float,inset:=0.) -> float:
+	if version>1 and channels.is_empty(): return x
 	if version==1:
 		var s:=signf(x-center(z))
 		return shore(z,s)-inset*s
@@ -74,6 +126,14 @@ func shoreline(x:float,z:float,inset:=0.) -> float:
 
 func distance_to_bank(x:float,z:float) -> float:
 	if version==1: return super(x,z)
+	if not edits.cells.is_empty() and edits.cells.has(Vector2i(roundi(x),roundi(z))):
+		return margin[index(roundi(x),roundi(z))]
+	if not craters.flood.is_empty() and craters.flood.has(Vector2i(roundi(x),roundi(z))): return -1.
+	return original_bank(x,z)
+
+func original_bank(x:float,z:float) -> float:
+	if edits.ocean: return -8.
+	if channels.is_empty(): return _lake_margin(x,z)
 	var p:=channels[lane(x)].section(z)
 	return p.x-p.y-x if x<p.x else x-p.x-p.z
 
@@ -81,20 +141,58 @@ func moisture(x:float,z:float) -> float:
 	if version==1: return super(x,z)
 	return moisture_map[index(roundi(x),roundi(z))]
 
+# Only the simulation samples this cache. Terrain generation and drawing
+# still see live edits while a brush stroke or crater is being applied.
+# Keep double precision at the four corners, including partially edited
+# shores where the other corners come from the original watercourse.
+var _walking_patches:Dictionary[Vector2i,PackedFloat64Array]={}
+var _walking_revision:=-1
+var _walking_impacts:=-1
+
+func walking_height(x:float,z:float) -> float:
+	if version==1 or edits.cells.is_empty(): return height(x,z)
+	var c:=Vector2i(floori(x),floori(z))
+	var h:=walking_patch(c)
+	if h.is_empty(): return height(x,z)
+	var dx:=x-c.x
+	return lerpf(lerpf(h[0],h[1],dx),lerpf(h[2],h[3],dx),z-c.y)
+
+func walking_patch(c:Vector2i) -> PackedFloat64Array:
+	if _walking_revision!=edits.revision or _walking_impacts!=craters.centers.size():
+		_walking_patches.clear()
+		_walking_revision=edits.revision
+		_walking_impacts=craters.centers.size()
+	if not _walking_patches.has(c):
+		if not (edits.cells.has(c) or edits.cells.has(c+Vector2i.RIGHT) or edits.cells.has(c+Vector2i.DOWN) or edits.cells.has(c+Vector2i.ONE)):
+			return PackedFloat64Array()
+		_walking_patches[c]=PackedFloat64Array([edits._top(self,c),edits._top(self,c+Vector2i.RIGHT),
+			edits._top(self,c+Vector2i.DOWN),edits._top(self,c+Vector2i.ONE)])
+	return _walking_patches[c]
+
 func height(x:float,z:float) -> float:
 	if version==1: return super(x,z)
+	if not edits.cells.is_empty():
+		var corner:=Vector2i(floori(x),floori(z))
+		if edits.cells.has(corner) or edits.cells.has(corner+Vector2i.RIGHT) or edits.cells.has(corner+Vector2i.DOWN) or edits.cells.has(corner+Vector2i.ONE):
+			return edits.surface(self,corner,x-corner.x,z-corner.y)
 	var d:=distance_to_bank(x,z)
 	if d<0.: return water_at(x,z)
 	return land(x,z,d,0.)
 
 func land(x:float,z:float,d:float,side:float) -> float:
-	if version==1: return super(x,z,d,side)
+	if not edits.cells.is_empty():
+		var cell:=Vector2i(roundi(x),roundi(z))
+		if edits.cells.has(cell): return edits.cells[cell].x-craters.sample(x,z)
+	return base_land(x,z,d,side)-craters.sample(x,z)
+
+func base_land(x:float,z:float,d:float,side:float) -> float:
+	if version==1: return super.land(x,z,d,side)
 	var u:=clampf(x+extent,0.,stride-1.001)
 	var v:=clampf(z+extent,0.,stride-1.001)
 	var i:=int(v)*stride+int(u)
 	var nx:=u-int(u)
 	var h:=lerpf(lerpf(elevation[i],elevation[i+1],nx),lerpf(elevation[i+stride],elevation[i+stride+1],nx),v-int(v))
-	if d>=2.8: return h
+	if d>=2.8 or channels.is_empty(): return h
 	var p:=channels[lane(x)].section(z)
 	var bluff:=smoothstep(.7,2.,h-p.w)
 	var edge:=p.w+.105+.09*noise.get_noise_2d(x*.55,z*.55)+bluff*minf(2.25,(h-p.w)*.68)
@@ -116,13 +214,14 @@ func _layers():
 	var i:=0
 	for z in range(-extent,extent+1):
 		for x in range(-extent,extent+1):
-			var river:=channels[lane(x)]
-			var p:=river.section(z)
-			var d:=p.x-p.y-x if x<p.x else x-p.x-p.z
+			var river:Course=null if channels.is_empty() else channels[lane(x)]
+			var p:=river.section(z) if river else Vector4(0,0,0,LAKE_LEVEL)
+			var d:=(p.x-p.y-x if x<p.x else x-p.x-p.z) if river else _lake_margin(x,z)
 			margin[i]=d
 			var gorge:=0.
-			for f in river.falls:
-				gorge=maxf(gorge,1.-smoothstep(1.,15.,absf(z-f)))
+			if river:
+				for f in river.falls:
+					gorge=maxf(gorge,1.-smoothstep(1.,15.,absf(z-f)))
 			# Smooth out the valley floor beyond each waterfall. The steps do
 			# not cross the whole map and lowland elevations are exactly level.
 			base[i]=lerpf(.94,maxf(.94,p.w+.74),1.-smoothstep(3.,23.,d))
@@ -158,8 +257,12 @@ func _layers():
 				h=lerpf(h,10.5,shelf)
 				if shelf==1.: plateau[i]=1
 			# Floodplains have gentle banks. Only high terrain exposes bedrock.
-			var channel:=channels[lane(x)].section(z)
-			elevation[i]=lerpf(minf(h,maxf(.94,channel.w+1.45)),h,smoothstep(1.,10.,margin[i]))
+			if channels.is_empty():
+				var d:=margin[i]
+				elevation[i]=lerpf(LAKE_LEVEL,h,smoothstep(0.,3.,d)) if d>=0. else LAKE_LEVEL-1.85*smoothstep(0.,4.,-d)
+			else:
+				var channel:=channels[lane(x)].section(z)
+				elevation[i]=lerpf(minf(h,maxf(.94,channel.w+1.45)),h,smoothstep(1.,10.,margin[i]))
 			i+=1
 	for z in range(-extent,extent+1):
 		for x in range(-extent,extent+1):

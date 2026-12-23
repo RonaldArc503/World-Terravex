@@ -1,15 +1,24 @@
 extends RefCounted
 
-const BOX:=Rect2(225,39,278,284)
-const CLOSE:=Rect2(474,46,22,21)
-const MUTE:=Rect2(236,278,123,28)
-const RESET:=Rect2(368,278,123,28)
+# Leave the configuration tabs accessible above the mixer.
+const BOX:=Rect2(225,129,278,284)
+const CLOSE:=Rect2(474,BOX.position.y+7,22,21)
+const MUTE:=Rect2(236,BOX.position.y+239,123,28)
+const RESET:=Rect2(368,BOX.position.y+239,123,28)
 const LABELS:=["General","Ambiente","Oficios","Fauna","Combate","Música","Interfaz"]
 var opened:=false
 var dragging:=-1
 
 func bar(i:int) -> Rect2:
-	return Rect2(326,84+i*28,119,6)
+	return Rect2(326,BOX.position.y+45+i*28,119,6)
+
+func close(menu):
+	if not opened: return
+	if dragging>=0: menu.get_parent().soundscape.save_settings()
+	dragging=-1
+	opened=false
+	menu.queue_redraw()
+	menu.tray.queue_redraw()
 
 func _slide(menu,mix,x:float):
 	var rect:=bar(dragging)
@@ -20,16 +29,13 @@ func _slide(menu,mix,x:float):
 func handle(menu,event:InputEvent) -> bool:
 	if not opened: return false
 	var mix=menu.get_parent().soundscape
-	if event is InputEventKey and event.pressed:
-		if event.keycode==KEY_ESCAPE:
-			mix.save_settings()
-			menu.close()
-		return true
+	if event is InputEventKey and event.pressed: return true
 	if event is InputEventMouseMotion:
 		if dragging>=0: _slide(menu,mix,event.position.x)
 		else: menu.queue_redraw()
-		return true
+		return dragging>=0
 	if not event is InputEventMouseButton: return false
+	if dragging<0 and not BOX.grow(2).has_point(event.position): return false
 	if event.button_index!=MOUSE_BUTTON_LEFT: return true
 	if not event.pressed:
 		if dragging>=0:
@@ -38,8 +44,8 @@ func handle(menu,event:InputEvent) -> bool:
 			mix.ui()
 		return true
 	var p:Vector2=event.position
-	if CLOSE.has_point(p) or not BOX.has_point(p):
-		menu.close()
+	if CLOSE.has_point(p):
+		close(menu)
 	elif MUTE.has_point(p) or RESET.has_point(p):
 		if MUTE.has_point(p): mix.muted=not mix.muted
 		else:
@@ -61,9 +67,9 @@ func draw(menu,mouse:Vector2):
 	var mix=menu.get_parent().soundscape
 	menu.draw_rect(BOX.grow(2),menu.INK)
 	menu.draw_rect(BOX,menu.BASE)
-	menu.draw_rect(Rect2(225,39,278,2),menu.GOLD)
-	menu._label(Vector2(237,61),"Sonido",menu.GOLD,14)
-	menu._label(Vector2(304,60),"Silenciado" if mix.muted else "Volumen del juego",menu.DIM)
+	menu.draw_rect(Rect2(BOX.position,Vector2(BOX.size.x,2)),menu.GOLD)
+	menu._label(BOX.position+Vector2(12,22),"Sonido",menu.GOLD,14)
+	menu._label(BOX.position+Vector2(79,21),"Silenciado" if mix.muted else "Volumen del juego",menu.DIM)
 	for i in LABELS.size():
 		var rect:=bar(i)
 		var y:=rect.position.y

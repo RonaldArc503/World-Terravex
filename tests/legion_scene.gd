@@ -65,7 +65,7 @@ func _run():
 	var state:=States.capture(sample)
 	var copy:=States.restore(state)
 	check(copy!=null and copy.routes.territory.control==sample.routes.territory.control and not sample.routes.strategy.districts.is_empty(),"Mismos distritos al reabrir")
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado con invasión activa")
 	print("ESCENA | errores ",errors)
 	quit(int(errors>0))

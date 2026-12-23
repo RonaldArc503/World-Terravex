@@ -50,7 +50,7 @@ func silhouette(h:Town.Hut,town:Town) -> ArrayMesh:
 	var wall:=(1.42 if h.kind==Town.SHELTER else 2.)*minf(1.,(h.stage+.5)/3.)
 	_box(Vector3(0.,wall*.5-.1,0.),Vector3(x*2.,wall+.2,z*2.),LINEN if h.kind in [Town.HOUSE,Town.LODGE] else WOOD[1])
 	if h.stage>=3:
-		var roof:Color=town.culture.livery.darkened(.32) if town.culture.style==2 else (STRAW[2] if h.kind in [Town.SHELTER,Town.LODGE] else CLAY[2])
+		var roof:Color=Color(town.culture.livery.darkened(.32),.5) if town.culture.style==2 else (STRAW[2] if h.kind in [Town.SHELTER,Town.LODGE] else CLAY[2])
 		for side in [-1.,1.]:
 			_tile(Vector3(side*(x+.18),wall,0),Vector3(0,wall+1.16,0),z*2.+.4,roof)
 			_tri(Vector3(-x,wall,z*side),Vector3(x,wall,z*side),Vector3(0,wall+1.16,z*side),Vector3.BACK*side,LINEN)

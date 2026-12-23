@@ -67,7 +67,7 @@ static func allied(net,a:int,b:int) -> bool:
 	if a==b: return true
 	if a<0 or b<0: return false
 	var k:Vector2i=net.realms.pair(a,b)
-	return not net.strategy.enemies.has(k) and net.realms.ties[k].score>=net.realms.ALLY
+	return not net.strategy.enemies.has(k) and (net.strategy.allied(net,a,b) or net.strategy.partners(net.realms,a,b))
 
 static func _count(p:Town.Person,flag:int,d:Dictionary,forces:Dictionary,posts:Array):
 	var s:=p.service
@@ -115,6 +115,24 @@ static func _raid(net,t:Town,host:Dictionary,d:Dictionary,posts:Array):
 		for k in range(-1,2): t.nav.barred.erase(gate.cell+t.works.side(gate)*k)
 	Town.Evac.rehouse(net,t)
 
+# A flag counts at its bearer's current position, never at the planned
+# destination or at the position of an unrelated scout. Include settlements
+# with no territorial survey yet and the plazas of a recently reduced town.
+static func _inside(net,t:Town,d:Dictionary,p:Town.Person) -> bool:
+	var c:=Combat.cell_at(p.service.position) if p.service.joined>=0 else p.cell
+	if net.territory.at(c)==t.number: return true
+	for post:Vector2i in d.posts:
+		if c.distance_squared_to(post)<=RADIUS*RADIUS: return true
+	return c.distance_squared_to(t.site.store)<=RADIUS*RADIUS
+
+static func _present(net,t:Town,d:Dictionary,f:Dictionary) -> bool:
+	var id:int=f.get("banner",-1)
+	if id<0 or id>=t.people.size() or id not in f.party: return false
+	var p:=t.people[id]
+	var s:=p.service
+	if not p.alive or not s.unit or s.army!=f.crown or s.health<=0 or s.alert!=Army.ENGAGE: return false
+	return s.joined>=0 and not p.walking() and _inside(net,t,d,p)
+
 static func evaluate(net,t:Town,d:Dictionary,fronts:Array,host:Dictionary) -> int:
 	var owner:int=net.realms.seats[t.number].capital
 	var forces:={}
@@ -125,27 +143,26 @@ static func evaluate(net,t:Town,d:Dictionary,fronts:Array,host:Dictionary) -> in
 	for f:Dictionary in fronts:
 		for id in f.party: _count(t.people[id],f.crown,d,forces,posts)
 	var guards:=0
-	var pending:=false
-	var civil:=[]
+	var civil:=false
 	for p in t.living:
 		var s:=p.service
-		if s.unit:
-			if s.joined<0:
-				if p.task==Town.MEET and p.booked and net.strategy.deployed.get(p.id,{}).get("dest",-1)==t.number: pending=true
-				continue
-			if p.task!=Town.MEET: continue
-			if s.health>0 and p.walking(): pending=true
-			if s.alert==Army.ENGAGE and s.health>0: guards+=1
-		elif s.alert==Army.RESIST: civil.append(p)
-		else: continue
+		if s.unit or s.alert!=Army.RESIST: continue
+		civil=true
 		_count(p,owner,d,forces,posts)
+	# Strategy consolidates the defending army and all reinforcements in
+	# the host front. A relief column crossing another island is not here.
 	for id in host.defenders:
 		var p:=t.people[id]
-		if p.village==t.number or p.service.health<=0: continue
-		if p.walking() or p.service.joined<0: pending=true
-		else:
-			guards+=1
-			_count(p,owner,d,forces,posts)
+		var s:=p.service
+		if not p.alive or not s.unit or s.health<=0 or s.alert in [Army.DOWN,Army.SURRENDER]: continue
+		if p.task!=Town.MEET and s.joined<0: continue
+		if p.village!=t.number and s.joined<0 and not _inside(net,t,d,p): continue
+		guards+=1
+		_count(p,owner,d,forces,posts)
+	var flags:={}
+	if guards==0:
+		for f:Dictionary in fronts:
+			if _present(net,t,d,f): flags[f.crown]=true
 	var total:=0
 	var hostile:=0
 	for flag in forces:
@@ -208,10 +225,9 @@ static func evaluate(net,t:Town,d:Dictionary,fronts:Array,host:Dictionary) -> in
 		if forces[flag]>0:
 			var influence:=float(side)/maxi(1,hostile+defending)
 			pct=clampi(roundi((61.*held+15.*solo)/maxi(1,total)+18.*influence+5.*forces[flag]/maxi(1,hostile+defending)),1,99)
-			var secured:=held*3>=total*2 and allied(net,flag,d.holders[0])
-			if secured and not closed and not pending and not guards and hostile==side:
-				if civil.is_empty() or side>defending*3:
-					pct=100
+		# Outposts still determine raids, tactical orders and partial progress.
+		# Only a present standard and the defeat of the defenders can finish it.
+		if flags.has(flag): pct=100
 		d.shares[flag]=pct
 		var tie:int=solo*100+forces[flag]
 		if pct>best or (pct==best and pct>0 and tie>strongest):
@@ -228,7 +244,7 @@ static func evaluate(net,t:Town,d:Dictionary,fronts:Array,host:Dictionary) -> in
 	d.orders[owner]=defend if defend.size() else [t.site.store]
 	for f in fronts: f.control=d.shares.get(f.crown,0)
 	if best==100:
-		d.yielded=not civil.is_empty()
+		d.yielded=civil or not host.defenders.is_empty()
 		return winner
 	return -1
 

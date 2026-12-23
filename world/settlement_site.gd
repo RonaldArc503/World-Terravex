@@ -113,7 +113,7 @@ func _score(c:Vector2i) -> float:
 	var supplies:=minf(timber/75.,1.)+minf(rock/20.,1.)+minf(food/16.,1.)
 	return -.036*space-6.*quality-4.*supplies+.013*c.length()
 
-func _survey(a:Vector2i,b:Vector2i,sources:Array,colony:=false) -> bool:
+func _survey(a:Vector2i,b:Vector2i,sources:Array,colony:=false,maritime:=false) -> bool:
 	var label:=nav.regions[nav.index(a)]
 	if label==0 or nav.regions[nav.index(b)]!=label or nav.sizes[label]<36: return false
 	var link:=nav.expedition(a,b)
@@ -153,7 +153,11 @@ func _survey(a:Vector2i,b:Vector2i,sources:Array,colony:=false) -> bool:
 				if Eco.FRUIT[tree.kind].is_empty(): timber+=tree.timber()
 				elif tree.stage==3: orchards+=1
 			visited[c]=true
-	if colony:
+	if maritime:
+		# A landing party carries seed and the first shelter's materials.
+		# Small islands still need accessible wood and stone to grow.
+		if timber<18 or stone<5 or pending.size()<80: return false
+	elif colony:
 		if stone<13 or timber<49 or orchards<2: return false
 	elif stone<9 or timber<38 or orchards<3: return false
 	water=Vector2i(river[-1])

@@ -1,6 +1,39 @@
+# Música del valle y caza de conejos
+
+[Escuchar una muestra de las tres canciones](pruebas/sonido/musica/temas.mp3) · [Escuchar el conejo](pruebas/sonido/musica/conejo.mp3) · [Reproducción en Windows](pruebas/sonido/musica/windows.json)
+
+En **Configuración → Audio → Sonido**, ajusta **Música** para las canciones y **Fauna** para el conejo. **Ambiente** sigue controlando el río, el viento y los demás sonidos del paisaje.
+
+La primera pieza entra con un fundido entre 5 y 12 segundos después de empezar a jugar. Cada aldea comparte la misma banda sonora del mundo. El juego elige las tres canciones en orden aleatorio y evita repetir la última al iniciar la tanda siguiente. Entre temas se oyen solo los sonidos del mundo durante 50 a 115 segundos. Los intervalos se miden en tiempo real incluso a ×5.
+
+La pausa, el Atlas, el menú de partidas y el silencio detienen la canción o la espera. Un frente cercano da prioridad a la música de batalla. Cuando termina el combate o alejas la cámara, la pieza ambiental se reanuda donde se quedó.
+
+| Archivo original | Recurso | Duración |
+|---|---|---:|
+| Musica Ambiente 01.mp3 | ambiente01.ogg | 3 min 30 s |
+| Musica Ambiente 02.mp3 | ambiente02.ogg | 3 min |
+| Musica Ambiente 03.mp3 | ambiente03.ogg | 3 min 30 s |
+| scared rabbit cazado.mp3 | conejo.wav | 0,72 s |
+
+El conejo suena cuando lo atrapa un aldeano, un zorro o un lobo a un máximo de 18 casillas de la cámara. El sonido se atenúa con la distancia y solo se reproduce la captura más cercana de cada fotograma, con un mínimo de 1,4 segundos entre avisos.
+
+La [prueba de reproducción](pruebas/sonido/musica/pistas.txt) adelantó las esperas y saltó al final de cada pista para comprobar la señal de fin de Godot. La muestra reúne tres fragmentos de siete segundos del canal Música con breves fundidos entre ellos y volumen de escucha ajustado. El [mezclador](pruebas/sonido/musica/sonido.txt) se probó por separado. Las [pruebas de caza](pruebas/sonido/musica/rabbit_hunt.txt), [bosque](pruebas/sonido/musica/wilderness.txt) y [fauna](pruebas/sonido/musica/wildlife.txt) comprueban la simulación y el descarte de eventos lejanos.
+
+Para regenerar estos cuatro recursos ejecuta `node tools/prepare_audio.cjs "ruta de los MP3" --musica` y después `godot --headless --path . --import`. El preparador identifica los originales por su contenido y aplica una ganancia fija por canción para conservar su dinámica. Los niveles finales se registran en [niveles.csv](pruebas/sonido/niveles.csv).
+
+# Prueba de combate · Sword fight v1
+
+[Escuchar la batalla grabada en Godot](pruebas/sonido/espadas/sword-fight-v1.mp4). Para repetirla en Windows, abre `build/CuencaDelAmbar_espadas_v1.exe`, elige **Configuración → Batallas → Arqueros** y pulsa **▶** a ×1 con la cámara cerca de los combatientes. Ajusta **Configuración → Audio → Sonido → Combate**. El primer choque se oye a los 3 s. La pelea de fondo entra hacia los 3,7 s.
+
+De la grabación `sword fight v1.mp3` se extrajeron el golpe aislado del final (`filo.wav`, 1,22 s) y un bucle estéreo de la pelea (`espadas.ogg`, 17,98 s). Los golpes y paradas con espada cercanos activan el efecto, con un mínimo de 0,62 s entre reproducciones. Las flechas y las esquivas quedan fuera. Dos contactos cercanos en menos de 1,45 s activan un único bucle compartido. El sonido se desvanece al cesar los golpes o al alejar la cámara.
+
+La [prueba de escena](pruebas/sonido/espadas/escena.txt) comprobó también la pausa, el Atlas, el volumen, mil contactos simultáneos y la conservación del estado de la partida. El [mezclador](pruebas/sonido/espadas/mezcla.txt) cargó los 53 recursos y la [exportación de Windows a ×5](pruebas/sonido/espadas/juego-x5.json) reprodujo ambos clips.
+
+Para regenerar los dos recursos, ejecuta `node tools/prepare_audio.cjs "ruta de los MP3" --espadas` y luego `godot --headless --path . --import`. Para repetir la captura, usa `godot --path . --write-movie res://build/lab/espada/toma.avi --fixed-fps 30 --script res://tests/sword_scene.gd` con la carpeta de destino ya creada.
+
 # Fase 16.5.3 · Lluvia y truenos
 
-**Vista → Sonido → Ambiente** regula las cinco tomas del clima. La lluvia suave da paso al aguacero con un fundido. Cada rayo tiene su propio trueno, con retraso y volumen según la distancia desde el centro de la vista. El mezclador comparte los cuatro canales de ambiente y los seis reproductores de efectos con los demás sonidos del valle.
+**Configuración → Audio → Sonido → Ambiente** regula las cinco tomas del clima. La lluvia suave da paso al aguacero con un fundido. Cada rayo tiene su propio trueno, con retraso y volumen según la distancia desde el centro de la vista. El mezclador comparte los cuatro canales de ambiente y los seis reproductores de efectos con los demás sonidos del valle.
 
 | Grabación original | Recurso | Uso | Duración |
 |---|---|---|---:|
@@ -10,11 +43,11 @@
 | THUN-powerful_divine_ligh-Elevenlabs | trueno1.wav | Descarga cercana | 3,08 s |
 | THUN-Sharp_lightning_stri-Elevenlabs | trueno2.wav | Segunda descarga cercana | 3,00 s |
 
-Los bucles estéreo usan un fundido de 1,5 s en la unión. Para regenerar solo estos cinco recursos desde las descargas originales, ejecuta `node tools/prepare_audio.cjs "ruta de los MP3" --clima` y después `godot --headless --path . --import`. El [registro de niveles](pruebas/sonido/niveles.csv) recoge los 51 recursos. Consulta la [prueba de la tormenta](CLIMA-16.5.3.md).
+Los bucles estéreo usan un fundido de 1,5 s en la unión. Para regenerar solo estos cinco recursos desde las descargas originales, ejecuta `node tools/prepare_audio.cjs "ruta de los MP3" --clima` y después `godot --headless --path . --import`. El [registro de niveles](pruebas/sonido/niveles.csv) incluye los 51 recursos de esta fase. Consulta la [prueba de la tormenta](CLIMA-16.5.3.md).
 
 # Fase 16.4.8 · Tala y labores del campo
 
-Los cuatro efectos se controlan desde **Vista → Sonido → Oficios**. Al acercarte a los trabajadores oirás el golpe de hacha y, cuando el árbol realmente cae, el crujido de las ramas. Al preparar la tierra se alternan dos azadas. Al terminar de segar el trigo se oye el corte de las espigas. La cebada, la siembra y el riego conservan su comportamiento anterior.
+Los cuatro efectos se controlan desde **Configuración → Audio → Sonido → Oficios**. Al acercarte a los trabajadores oirás el golpe de hacha y, cuando el árbol realmente cae, el crujido de las ramas. Al preparar la tierra se alternan dos azadas. Al terminar de segar el trigo se oye el corte de las espigas. La cebada, la siembra y el riego conservan su comportamiento anterior.
 
 | Toma | Archivo en el juego | Duración | Sonoridad | Pico verdadero | Ganancia de proximidad | Intervalo mínimo |
 |---|---|---:|---:|---:|---:|---:|
@@ -55,16 +88,16 @@ Para repetir las pruebas desde la raíz del proyecto, usa las órdenes de Godot 
 
 # Fase 16.4.6 · El sonido del valle
 
-**Vista → Sonido** abre el mezclador. Arrastra una barra o pulsa en un punto de la escala. **Silenciar** conserva los valores. **Restablecer** recupera los niveles iniciales. El juego escribe los ajustes en `user://sonido.cfg`, al margen de las partidas y del volumen de Windows.
+**Configuración → Audio → Sonido** abre el mezclador. Arrastra una barra o pulsa en un punto de la escala. **Silenciar** conserva los valores. **Restablecer** recupera los niveles iniciales. El juego escribe los ajustes en `user://sonido.cfg`, al margen de las partidas y del volumen de Windows.
 
 ![Mezclador dentro del valle](pruebas/sonido/mezclador.png)
 
 ## Recorrido
 
-1. En **Vista → Mundo completo** se oye el viento. Acércate a los árboles y sigue el río hacia un salto. Los pájaros de la ribera ceden espacio a la cascada.
-2. En **Mundo → Día o noche**, escucha el cambio a insectos y agua sin pájaros. Acerca la cámara a una fogata. La corriente baja para que se distingan las brasas.
+1. En **Configuración → Vista → Panorámica** se oye el viento. Acércate a los árboles y sigue el río hacia un salto. Los pájaros de la ribera ceden espacio a la cascada.
+2. En **Mundo → Entorno → Día / noche**, escucha el cambio a insectos y agua sin pájaros. Acerca la cámara a una fogata. La corriente baja para que se distingan las brasas.
 3. Sigue a un leñador, un cantero o un constructor. El sonido se origina cuando trabaja. Los pasos entre hojas corresponden a animales en movimiento. El sonido de la tala manual se dispara después de obtener madera.
-4. Abre **Partida → Dos guerras**, reanuda y visita un frente. La música entra al acercarte. Se desvanece al salir del combate y tiene un intervalo mínimo de dos minutos. Una única pieza cubre las guerras simultáneas.
+4. Abre **Configuración → Batallas → Dos guerras**, reanuda y visita un frente. La música entra al acercarte. Se desvanece al salir del combate y tiene un intervalo mínimo de dos minutos. Una única pieza cubre las guerras simultáneas.
 5. La pausa y el Atlas reducen el ambiente y detienen los efectos de trabajo. El cambio de partida limpia la cola y los reproductores. El audio conserva el tono y la duración de las acciones a ×5.
 
 ## Banco de sonidos
@@ -112,7 +145,7 @@ Se registró una ejecución por configuración de esta compilación con otros pr
 ## Comprobaciones
 
 - En la [escena con captura de audio](pruebas/sonido/escena.txt) se abrió el ejemplo de dos guerras y se muestreó el bus del juego después del limitador. Se escucharon viento, cascada, ribera de día y de noche, fogata, hacha, cantera, taller y frente de guerra. El pico de esa grabación fue 0,397 sobre 1. La captura recorre posiciones de prueba con cambios rápidos de cámara. El volumen de Windows queda intacto.
-- La misma escena comprueba la entrada de la música, el intervalo de repetición, la extinción del incendio, las voces agrupadas, la pausa, el modo de Atlas y los controles de **Vista → Sonido** por clic. También guarda y vuelve a leer el volumen en un perfil aislado.
+- La misma escena comprueba la entrada de la música, el intervalo de repetición, la extinción del incendio, las voces agrupadas, la pausa, el modo de Atlas y los controles de **Configuración → Audio → Sonido** por clic. También guarda y vuelve a leer el volumen en un perfil aislado.
 - En la [prueba de oficios](pruebas/sonido/oficios.txt) dos copias de la partida avanzaron 80 pasos, una con eventos sonoros y otra sin ellos. La simulación produjo estados idénticos byte por byte. La prueba distingue los materiales y verifica la preferencia del trabajador seguido entre 1.000 candidatos.
 - La [prueba de velocidades](pruebas/sonido/velocidad.txt) comparó 180 pasos a cada velocidad de ×1 a ×5, incluyendo equipo, heridas y reservas.
 

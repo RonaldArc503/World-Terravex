@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Sin fundación automática
+OK · Segundo reino independiente
+Aldeas [[12, 3], [7, 2]] · recursos true
+OK · Dos asentamientos manuales después de construir
+Antes Reino Ámbar · 12 / Reino Sauceda · 7
+Bomba Zar · 12 bajas · 4 edificios · 617 árboles
+Después  / Reino Sauceda · 7
+OK · Desaparece solo el reino despoblado
+OK · Guardar después de la extinción local
+OK · Carga de la versión con fundadores
+Habitantes anteriores 35
+OK · Se conserva su censo
+ASENTAMIENTOS · errores 0

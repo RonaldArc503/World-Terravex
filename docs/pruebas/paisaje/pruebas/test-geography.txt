@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semilla 31415 | lado 384 | % regiones [45.7, 27.0, 18.3, 9.0] | % plano 43.1 | solar 84x84 | meseta 349 | árboles 18887 antes 6254 reducción de densidad 30.9 % | ríos 1 lagos 1 saltos 1 | % orillas accesibles 21.0 | % proyección copas 48.0 | casas 2
+Semilla 31416 | lado 384 | % regiones [45.8, 22.4, 20.6, 11.2] | % plano 43.6 | solar 82x82 | meseta 1612 | árboles 19182 antes 6020 reducción de densidad 27.1 % | ríos 1 lagos 1 saltos 2 | % orillas accesibles 15.9 | % proyección copas 48.1 | casas 2
+Semilla 414 | lado 384 | % regiones [45.8, 27.0, 18.2, 9.0] | % plano 40.8 | solar 82x82 | meseta 1019 | árboles 19205 antes 6010 reducción de densidad 26.9 % | ríos 1 lagos 1 saltos 2 | % orillas accesibles 26.7 | % proyección copas 48.3 | casas 2
+Semilla 8765 | lado 384 | % regiones [47.0, 22.3, 19.6, 11.1] | % plano 43.7 | solar 81x81 | meseta 1299 | árboles 19462 antes 6178 reducción de densidad 27.9 % | ríos 1 lagos 1 saltos 2 | % orillas accesibles 20.1 | % proyección copas 48.2 | casas 2
+Semilla 42 | lado 384 | % regiones [45.8, 22.3, 20.7, 11.2] | % plano 39.8 | solar 87x87 | meseta 1061 | árboles 19148 antes 6199 reducción de densidad 29.3 % | ríos 1 lagos 1 saltos 1 | % orillas accesibles 38.9 | % proyección copas 47.8 | casas 2
+Semilla 1729 | lado 144 | % regiones [45.9, 26.5, 18.1, 9.5] | % plano 22.2 | solar 24x24 | meseta 28 | árboles 696 antes 0 reducción de densidad 0.0 % | ríos 3 lagos 3 saltos 3 | % orillas accesibles 55.4 | % proyección copas 24.3 | casas 2
+Semilla 73 | lado 240 | % regiones [35.2, 23.3, 18.2, 23.3] | % plano 28.5 | solar 45x45 | meseta 713 | árboles 8533 antes 0 reducción de densidad 0.0 % | ríos 2 lagos 2 saltos 3 | % orillas accesibles 21.2 | % proyección copas 51.4 | casas 2
+Semilla 912 | lado 144 | % regiones [100.0, 0.0, 0.0, 0.0] | % plano 84.0 | solar 39x39 | meseta 0 | árboles 2318 antes 0 reducción de densidad 0.0 % | ríos 1 lagos 0 saltos 0 | % orillas accesibles 69.2 | % proyección copas 42.9 | casas 2
+GEOGRAFÍA | errores 0

@@ -72,7 +72,7 @@ func _run():
 	game.hint=0.
 	game.paused=true
 	game._process(0.)
-	menu(5,KEY_F7)
+	menu(game.toolbar.SETTINGS,KEY_F7)
 	game._process(0.)
 	key(KEY_B)
 	game.zoom=game.target_zoom
@@ -96,7 +96,7 @@ func _run():
 	view.settlement=r.origin
 	game._generate(sim,view)
 	game.visit_town(r.origin)
-	menu(2,KEY_K)
+	menu(game.toolbar.REALMS,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("gobierno")
 	var panel:=game.guide.realm_panel
@@ -104,7 +104,7 @@ func _run():
 	await snap("campana")
 	check(panel.military,"Panel militar")
 	var data:=var_to_bytes([States.capture(sim),States.capture_view(game)])
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardar la marcha")
 	var id:=game.saves.active_id
 	click(panel.buttons.territory.get_center())
@@ -124,7 +124,7 @@ func _run():
 		if r.leg==r.BACK: break
 	check(r.campaign.conquests>0 and r.realms.seats[r.dest].capital==r.origin,"Cambio de control")
 	print(r.campaign.last_result," en ",sim.tick)
-	menu(2,KEY_K)
+	menu(game.toolbar.REALMS,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("conquista")
 	click(panel.buttons.territory.get_center())
@@ -136,7 +136,7 @@ func _run():
 	var a:=Image.load_from_file(folder+"campana.png")
 	var b:=Image.load_from_file(folder+"restaurado.png")
 	check(a.get_data()==b.get_data(),"Píxeles de la marcha")
-	menu(5,KEY_F6)
+	menu(game.toolbar.SETTINGS,KEY_F6)
 	check(game.saves.active_id!=id and game.sim.routes.mode==r.WAR and panel.military,"Ejemplo jugable")
 	check(game.saves.load_slot(old,"auto") and game.sim.animals.size()==70 and var_to_bytes(States.capture(game.sim))==creatures_saved,"Reabrir criaturas")
 	print("ESCENA DE GUERRAS | errores ",errors)

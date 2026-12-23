@@ -20,7 +20,7 @@ func load_ward(label:String) -> bool:
 	game.saves.title="Barrios"
 	game.visit_town(item[0])
 	game._process(0.)
-	menu(1,KEY_8)
+	menu(game.toolbar.REALMS,KEY_8)
 	check(game.guide.realm_panel.districts,"Barrios desde el menú superior")
 	game.zoom=game.target_zoom
 	game._process(0.)
@@ -61,7 +61,7 @@ func _run():
 	var panel:=game.guide.realm_panel
 	var data:=var_to_bytes([States.capture(game.sim),States.capture_view(game)])
 	var slot:=game.saves.active_id
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado manual en el patio")
 	if "--example" in OS.get_cmdline_user_args():
 		check(DirAccess.copy_absolute(game.save_folder+"/"+slot+"/manual.sav",ProjectSettings.globalize_path("res://examples/barrios.sav"))==OK,"Ejemplo de barrios")
@@ -71,10 +71,10 @@ func _run():
 	check(game.saves.load_slot(slot,"manual"),"Recuperar patio")
 	game._process(0.)
 	check(data==var_to_bytes([States.capture(game.sim),States.capture_view(game)]),"Misma ciudad, tropa y vista")
-	menu(5,KEY_7)
+	menu(game.toolbar.SETTINGS,KEY_7)
 	game._process(0.)
 	check(game.saves.active_id!=slot and panel.districts and game.paused,"Copia independiente desde Partida")
-	click(game.toolbar.headers[1].get_center())
+	open_tab(game.toolbar.REALMS,"Desarrollo")
 	await snap("menu")
 	click(game.toolbar.items[KEY_8].get_center())
 	if not load_ward("barrios"):

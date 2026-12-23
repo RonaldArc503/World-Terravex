@@ -5,11 +5,18 @@ global uniform float world_clock;
 // Vertex alpha marks hand-painted roof tiles and heraldry, never opacity.
 instance uniform vec4 banner : source_color = vec4(0.);
 instance uniform float decay = 0.;
+instance uniform float crumbling = 0.;
 varying float elevation;
 varying vec3 pos;
 uniform vec3 tracked=vec3(0.,-100.,0.);
 varying vec3 delta;
-void vertex(){elevation=VERTEX.y; pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; delta=(pos-tracked)*mat3(MAIN_CAM_INV_VIEW_MATRIX);}
+void vertex(){
+	elevation=VERTEX.y;
+	if(crumbling>0.){
+		float k=1.-crumbling;
+		VERTEX.x+=elevation*(sin(k*11.)*.037+.19*k);
+		VERTEX.y*=1.-.81*k*k;
+	} pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; delta=(pos-tracked)*mat3(MAIN_CAM_INV_VIEW_MATRIX);}
 void fragment(){
 	if(tracked.y>-90. && delta.z>0.){
 		float threshold=fract(dot(floor(FRAGCOORD.xy),vec2(.25,.5625)));
@@ -23,7 +30,7 @@ void fragment(){
 		ALBEDO=mix(ALBEDO,banner.rgb*(.24+value*.9)*(.83+.28*grain)*sky_shade(pos.xz,world_clock),.88);
 	}
 	if(decay>0.){
-		if(decay>=.99 && elevation>.24+grain*.48){discard;}
+		if(decay>=.99 && elevation>.24+grain*.48+crumbling*9.){discard;}
 		ALBEDO*=1.-decay*(.38+.5*grain);
 	}
 	EMISSION=ALBEDO*.105;

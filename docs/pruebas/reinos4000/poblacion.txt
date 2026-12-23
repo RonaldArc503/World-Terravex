@@ -1,0 +1,32 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Dos niveles de vasallaje
+OK · 3999 vivos comparten una plaza
+OK · Admitir al humano 4000 en un vasallo indirecto
+OK · Cerrar colocación en 0
+OK · Cerrar colocación en 1
+OK · Cerrar colocación en 2
+OK · 4000 vivos, sin añadir registros rechazados
+OK · Otra corona puede crecer
+OK · La fauna conserva su colocación
+OK · La guía indica el límite del reino
+OK · Rechazar inmigración externa y permitir mudanzas internas
+OK · No absorber otra corona por encima del límite
+OK · Guardar y cargar en el límite
+OK · Abrir guerra al alcanzar el límite
+OK · Victoria sin anexión ni guerra bloqueada
+OK · Recarga tras victoria sin anexión
+OK · Fundación independiente con su propio límite
+OK · Repartir los mismos habitantes al fundar una colonia
+OK · La colonia comparte el límite de su corona
+OK · Conservar los 4001 habitantes de una partida antigua
+OK · Pausar el crecimiento del reino sobrepoblado
+OK · Cancelar una mudanza antigua sin perder a quien viajaba
+OK · Una baja libera exactamente una plaza
+OK · Una mudanza externa reserva la última plaza
+OK · Cancelar el viaje libera la reserva
+OK · Sólo una gestación entre todas las aldeas
+OK · Última plaza ocupada durante el embarazo
+OK · Aplazar el nacimiento sin perder la gestación
+OK · Retomar el nacimiento tras una baja en otra aldea
+LÍMITE DE POBLACIÓN · errores 0

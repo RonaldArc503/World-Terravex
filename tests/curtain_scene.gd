@@ -40,7 +40,7 @@ func _run():
 	check(camp.walls[1].mesh==detail,"Se conserva la unión al volver del mapa")
 	# Let the camera finish easing to the ground before comparing two paused saves.
 	for j in 3: game._process(.75)
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Partida con dos frentes y la muralla conectada")
 	var front:Dictionary=n.strategy.fronts[0]
 	var p=sim.town.people[front.party[0]]

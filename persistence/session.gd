@@ -37,6 +37,7 @@ func _notice(msg:String):
 	else: game.guide.notify(msg)
 
 func _begin(kind:String,id:String,label:String,incremental:=false) -> bool:
+	game.finish_world_step()
 	var stamp:=Time.get_unix_time_from_system()
 	var people:int=game.sim.routes.total()
 	var completed:=0
@@ -70,7 +71,7 @@ func update(delta:float):
 	pump()
 	if menu.visible or game.paused: return
 	auto_elapsed+=delta
-	if auto_elapsed>=PERIOD and not store.pending:
+	if auto_elapsed>=PERIOD and not store.pending and not game.editor.busy() and not game.editor.drawing:
 		auto_elapsed=0.
 		_begin("auto",active_id,title,true)
 
@@ -109,13 +110,27 @@ func _command(action:String,a:String,b:String):
 		"load": load_slot(a,b)
 		"new": new_world(a,int(b),menu.generation)
 		"copy": fork(a)
+		"delete": delete_world(a)
 
-func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
+func delete_world(id:String) -> bool:
+	if id==active_id:
+		_notice("La partida activa está en uso. Abre otra para eliminarla.")
+		return false
+	if not flush(): return false
+	if not store.trash_world(id):
+		_notice(store.last_error)
+		return false
+	var index:=menu.chosen
+	open_menu()
+	menu._select(index)
+	menu.report("Partida enviada a la papelera.")
+	return true
+
+func new_world(label:String,seed_value:int,generation:Dictionary={},ocean:=false) -> bool:
 	if not checkpoint(): return false
-	if not generation.is_empty():
-		game.options=generation.duplicate()
-		game.population=game.options.fauna
-		game.founders=true
+	game.options=generation.duplicate() if not generation.is_empty() else menu.Options.landscape(seed_value)
+	game.population=game.options.fauna
+	game.founders=false
 	game.world_seed=seed_value
 	active_id=store.new_id()
 	title=label
@@ -130,7 +145,8 @@ func new_world(label:String,seed_value:int,generation:Dictionary={}) -> bool:
 	game.cycling=false
 	game.guide.opened=false
 	game.guide.speed=1
-	game._generate()
+	if ocean: game._generate(null,{},true)
+	else: game._generate()
 	game._sync_visuals(0.)
 	menu.hide()
 	skip_frame=true

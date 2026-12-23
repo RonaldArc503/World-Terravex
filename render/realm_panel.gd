@@ -37,7 +37,7 @@ var tower_index:=-1
 var buttons:Dictionary={}
 
 func select(g,i:int):
-	if i<0 or i>=g.sim.routes.realms.seats.size(): return
+	if i<0 or i>=g.sim.routes.realms.seats.size() or not g.sim.routes.inhabited(i): return
 	if population:
 		g.get_parent().inspect_house(i)
 		return
@@ -140,7 +140,10 @@ func click(g,pos:Vector2):
 				else: game._camp_focus()
 			"visit": game._camp_focus()
 			"relations":
-				relations_page=(relations_page+1)%ceili((r.seats.size()-1)/3.)
+				var peers:=0
+				for id in r.seats.size():
+					if id!=g.town.number and g.sim.routes.inhabited(id): peers+=1
+				relations_page=(relations_page+1)%maxi(1,ceili(peers/3.))
 				g.queue_redraw()
 			"older": scroll(g,1)
 			"newer": scroll(g,-1)
@@ -229,14 +232,17 @@ func draw(g):
 	_button(g,"technology",Rect2(o+Vector2(113,6),Vector2(60,22)),"Tecnología",technology)
 	_button(g,"culture",Rect2(o+Vector2(175,6),Vector2(44,22)),"Cultura",culture)
 	_button(g,"close",Rect2(o+Vector2(221,6),Vector2(16,22)),"×")
-	var count:=r.seats.size()
-	var start:=clampi(i-1,0,count-3) if count>4 else 0
+	var active:Array[int]=[]
+	for id in r.seats.size():
+		if g.sim.routes.inhabited(id): active.append(id)
+	var count:=active.size()
+	var start:=clampi(active.find(i)-1,0,count-3) if count>4 else 0
 	var spacing:=58 if count>4 else (56 if count==4 else 75)
 	var left:=35 if count>4 else 10
-	if start>0: _button(g,start-1,Rect2(o+Vector2(10,35),Vector2(23,22)),"‹")
-	if count>4 and start+3<count: _button(g,start+3,Rect2(o+Vector2(209,35),Vector2(23,22)),"›")
+	if start>0: _button(g,active[start-1],Rect2(o+Vector2(10,35),Vector2(23,22)),"‹")
+	if count>4 and start+3<count: _button(g,active[start+3],Rect2(o+Vector2(209,35),Vector2(23,22)),"›")
 	for j in range(start,start+3 if count>4 else count):
-		_button(g,j,Rect2(o+Vector2(left+(j-start)*spacing,35),Vector2(spacing-2,22)),Realms.place_name(j),i==j)
+		_button(g,active[j],Rect2(o+Vector2(left+(j-start)*spacing,35),Vector2(spacing-2,22)),Realms.place_name(active[j]),i==active[j])
 	if i>=r.seats.size():
 		g._text(o+Vector2(10,90),"Los colonos siguen en camino.")
 		return
@@ -297,8 +303,9 @@ func draw(g):
 	g._text(o+Vector2(10,190),"Diplomacia",g.GOLD,13)
 	g._text(o+Vector2(169,190),"Reputación",g.DIM,10)
 	var y:=204 if r.seats.size()>3 else 209
-	var other:=range(count)
+	var other:=active
 	other.erase(i)
+	if count<=4: relations_page=0
 	if count>4:
 		var total:=ceili(other.size()/3.)
 		relations_page=clampi(relations_page,0,total-1)
@@ -310,7 +317,7 @@ func draw(g):
 		royal.label(g,o+Vector2(78,y),status,g.TEXT,117)
 		g._text(o+Vector2(199,y),"%+d"%link.score,g.LEAF if link.score>=0 else Color("ff9278"),10)
 		y+=14 if r.seats.size()>3 else 17
-	if r.seats.size()==1:
+	if count==1:
 		g._text(o+Vector2(10,y),"Sin otras aldeas. Las familias",g.DIM,11)
 		g._text(o+Vector2(10,y+16),"pueden fundarlas al crecer.",g.DIM,11)
 	g.draw_line(o+Vector2(10,237),o+Vector2(232,237),g.LINE)
@@ -382,10 +389,10 @@ func _population(g,o:Vector2,i:int,cap:int):
 	var r:Realms=net.realms
 	var row:Dictionary=net.census(cap)
 	var local:Dictionary=net.census(i)
-	var ink:Color=net.territory.colors[cap]
+	var ink:Color=net.heraldry.visible(cap)
 	var rebel:bool=net.strategy.rebellions.has(cap)
 	_flag(g,o+Vector2(11,68),i)
-	var title:=("Rebelión de " if rebel else ("Imperio de " if r.court.active and r.court.houses[cap].empire else "Reino de "))+Realms.place_name(cap)
+	var title:String=("Rebelión de " if rebel else ("Imperio de " if r.court.active and r.court.houses[cap].empire else "Reino de "))+net.heraldry.kingdom_name(cap)
 	royal.label(g,o+Vector2(40,78),title,Color("ff997d") if rebel else ink,128,13)
 	if r.court.active: _button(g,"court",Rect2(o+Vector2(172,70),Vector2(60,24)),"Corte ›",true)
 	var leader:int=r.seats[i].leader
@@ -410,10 +417,10 @@ func _population(g,o:Vector2,i:int,cap:int):
 	var note:="Población local %d · %d soldados"%[local.own,local.own_army]
 	if i!=cap: note="%d hab. · %d tropas · Sirve a %s"%[local.own,local.own_army,Realms.place_name(r.lord(i))]
 	g._text(o+Vector2(11,280),note,g.DIM,10)
-	var houses:=r.branch(cap)
-	var pages:=ceili(houses.size()/2.)
+	var houses:=r.branch(cap).filter(func(id):return net.inhabited(id))
+	var pages:=maxi(1,ceili(houses.size()/2.))
 	house_page=posmod(house_page,pages)
-	g._text(o+Vector2(11,301),"Casas vasallas   ·   %d"%row.houses,g.GOLD,12)
+	g._text(o+Vector2(11,301),"Casas vasallas   ·   %d"%(houses.size()-int(cap in houses)),g.GOLD,12)
 	if pages>1:
 		_button(g,"houses_prev",Rect2(o+Vector2(179,286),Vector2(23,20)),"‹")
 		_button(g,"houses_next",Rect2(o+Vector2(207,286),Vector2(23,20)),"›")
@@ -424,7 +431,7 @@ func _population(g,o:Vector2,i:int,cap:int):
 		var label:="Corona" if id==cap else "%d %%"%net.campaign.loyalty(id)
 		var rect:=Rect2(o+Vector2(10,310+j*27),Vector2(222,24))
 		_button(g,"house"+str(id),rect,Realms.place_name(id),i==id)
-		g.draw_rect(Rect2(rect.position,Vector2(3,24)),net.territory.colors[id])
+		g.draw_rect(Rect2(rect.position,Vector2(3,24)),net.heraldry.visible(id))
 		g._text(rect.position+Vector2(84,16),"%s hab."%g.tags.amount(net.census(id).own),g.TEXT,10)
 		g._text(rect.position+Vector2(165,16),label,g.DIM,10)
 	_button(g,"holdings",Rect2(o+Vector2(10,370),Vector2(111,26)),"Ver territorio")
@@ -436,11 +443,11 @@ func _land(g,o:Vector2):
 	var t:Town=g.town
 	var id:=t.number
 	var cap:=grid.crowns[id]
-	var color:=grid.colors[cap]
+	var color:Color=net.heraldry.visible(cap)
 	var area:=0
 	var links:Array[int]=[]
 	for i in grid.sizes.size():
-		if grid.crowns[i]==cap:
+		if grid.crowns[i]==cap and net.inhabited(i):
 			area+=grid.sizes[i]
 			if i!=id: links.append(i)
 	var current:=grid.at(parcel)==id
@@ -644,10 +651,17 @@ func _culture(g,o:Vector2):
 	g._text(o+Vector2(10,250),hint,g.DIM,10)
 	g.draw_line(o+Vector2(10,262),o+Vector2(232,262),g.LINE)
 	g._text(o+Vector2(10,283),"Lugares de la aldea",g.GOLD,13)
-	var available:=[c.fire!=c.NONE,c.statue!=c.NONE,c.dock!=c.NONE,t.crossing.span!=Vector2i.ZERO]
+	var owner:Town=t.crossing.landmark(t,g.sim.routes)
+	var available:=[c.fire!=c.NONE,c.statue!=c.NONE,c.dock!=c.NONE,owner.crossing.exists()]
 	for j in 4:
 		var rect:=Rect2(o+Vector2(10+j%2*113,294+j/2*33),Vector2(109,29))
 		var title:String=["Fogata","Estatua","Muelle","Puente"][j]
+		if j==3 and not owner.crossing.gaps.is_empty():
+			title="Puente en llamas" if owner.crossing.burning() else "Puente cortado"
+		elif j==3 and owner.crossing.seaway:
+			var work:=owner.crossing.seaway
+			if work.broken: title="Puente roto"
+			elif not work.complete(): title="Puente %d %%" % (100*(work.laid.x+work.laid.y)/owner.crossing.length())
 		if available[j]:
 			_button(g,["fire","statue","dock","bridge"][j],rect,title,true)
 			g._text(rect.position+Vector2(92,18),"›",g.GOLD,14)

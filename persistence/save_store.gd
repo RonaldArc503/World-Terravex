@@ -36,7 +36,7 @@ static func _digest(header:PackedByteArray,body:PackedByteArray) -> PackedByteAr
 	ctx.update(body)
 	return ctx.finish()
 
-static func _read(path:String,full:bool) -> Dictionary:
+static func _read(path:String,full:bool,expected:=PackedByteArray()) -> Dictionary:
 	var file:=FileAccess.open(path,FileAccess.READ)
 	if not file: return {}
 	var total:=file.get_length()
@@ -58,6 +58,11 @@ static func _read(path:String,full:bool) -> Dictionary:
 	if not full: return {"meta":meta}
 	var raw:=body.decompress(expanded,FileAccess.COMPRESSION_ZSTD)
 	if raw.size()!=expanded: return {}
+	# The writer still owns the exact serialized snapshot. Verify all bytes
+	# after rereading and inflating the temporary file, without allocating
+	# a second object graph for thousands of people on the writer thread.
+	if not expected.is_empty():
+		return {"verified":true} if raw==expected else {}
 	var snapshot=bytes_to_var(raw)
 	if not snapshot is Dictionary or not snapshot.has_all(["world","view"]): return {}
 	if not snapshot.world is Dictionary or not snapshot.view is Dictionary: return {}
@@ -65,6 +70,8 @@ static func _read(path:String,full:bool) -> Dictionary:
 
 # The worker only receives value types detached at a simulation boundary.
 static func _write(base:String,metadata:Dictionary,snapshot:Dictionary) -> String:
+	if not snapshot.get("world") is Dictionary or not snapshot.get("view") is Dictionary:
+		return "No se pudo preparar la partida."
 	if DirAccess.make_dir_recursive_absolute(base.get_base_dir())!=OK: return "No se pudo crear la carpeta de partidas."
 	var current:=base+".sav"
 	var previous:=base+".bak"
@@ -88,7 +95,7 @@ static func _write(base:String,metadata:Dictionary,snapshot:Dictionary) -> Strin
 	file.flush()
 	var err:=file.get_error()
 	file.close()
-	if err!=OK or not _read(temp,true).has("snapshot"):
+	if err!=OK or not _read(temp,true,raw).has("verified"):
 		return "No se verificó la escritura. Revisa el espacio disponible."
 	if existing.has("meta"):
 		if DirAccess.rename_absolute(current,previous)!=OK:
@@ -177,3 +184,27 @@ func list_worlds() -> Array:
 		if not world.manual.is_empty() or not world.auto.is_empty(): worlds.append(world)
 	worlds.sort_custom(func(a,b):return a.time>b.time)
 	return worlds
+
+# A single move keeps both slots and their rotated backups together.
+# Never remove an arbitrary directory or fall back to permanent deletion.
+func trash_world(id:String) -> bool:
+	last_error="No se pudo identificar la partida."
+	if pending or not id.is_valid_int() or str(int(id))!=id or int(id)<=0: return false
+	var parent:=DirAccess.open(root)
+	if not parent or parent.is_link(id) or not parent.dir_exists(id): return false
+	var path:=root.path_join(id)
+	var dir:=DirAccess.open(path)
+	if not dir: return false
+	dir.include_hidden=true
+	last_error="La carpeta contiene otros archivos. Se ha conservado intacta."
+	if not dir.get_directories().is_empty(): return false
+	var found:=false
+	for file in dir.get_files():
+		if dir.is_link(file) or file.get_basename() not in KINDS or file.get_extension() not in ["sav","bak","tmp"]: return false
+		if file.get_extension()!="tmp": found=true
+	if not found: return false
+	dir=null
+	last_error="No se pudo enviar la partida a la papelera."
+	if OS.move_to_trash(ProjectSettings.globalize_path(path))!=OK: return false
+	last_error=""
+	return true

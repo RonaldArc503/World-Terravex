@@ -48,6 +48,7 @@ static func pave(nav,path:PackedVector2Array,key:Vector2i):
 
 func assign(t,p) -> bool:
 	if job==IDLE or worker>=0 or done or p.energy<.42 or p.appetite>.43 or p.thirst>.45: return false
+	if index>=0 and t.damage.leveled(t.Damage.GATE,index): return false
 	if not t._plan(p,t.ENGINEER,site,LABOR[job]): return false
 	worker=p.id
 	p.booked=true
@@ -264,7 +265,7 @@ func develop(t,net):
 			if _new_gate(t,net,edges): return
 		if t.tech.known(t.tech.DRILL) and free.x>=COST[STONE].x and free.y>=COST[STONE].y:
 			for i in gates.size():
-				if gates[i].level==1 and not gates[i].damaged:
+				if gates[i].level==1 and not gates[i].damaged and not t.damage.leveled(t.Damage.GATE,i):
 					_order(t,STONE,gates[i].cell,i)
 					return
 	_road(t,net,edges)
@@ -281,11 +282,11 @@ func shut(nav):
 	var g:=gates[alarm]
 	for j in range(-1,2): nav.barred[g.cell+side(g)*j]=true
 
-func close_road(path:PackedVector2Array,tick:int):
+func close_road(path:PackedVector2Array,tick:int,damage=null):
 	alarm=passage(path)
 	if alarm<0: return
 	var g:=gates[alarm]
-	if g.level==0 or g.damaged:
+	if g.level==0 or g.damaged or (damage and damage.leveled(damage.GATE,alarm)):
 		alarm=-1
 		return
 	closed_at=tick
@@ -340,9 +341,11 @@ func valid(t,net,used:Dictionary) -> bool:
 		var axis:=side(g)
 		for j in range(-g.left,g.right+1):
 			var c:Vector2i=g.cell+axis*j
-			if used.has(c) or not t.nav.area.has_point(c) or t.nav.bank[t.nav.index(c)]==0: return false
+			if used.has(c) or not t.nav.area.has_point(c): return false
+			if t.nav.bank[t.nav.index(c)]==0 and not t.nav.altered.has(c): return false
 			if absi(j)<=1:
-				if not t.nav.walkable(c) or not t.nav.clearings.has(c) or t.nav.regions[t.nav.index(c)]!=t.nav.regions[t.nav.index(t.site.store)]: return false
+				if not t.nav.historic(c) or not t.nav.clearings.has(c): return false
+				if t.nav.altered.is_empty() and t.nav.regions[t.nav.index(c)]!=t.nav.regions[t.nav.index(t.site.store)]: return false
 			elif not t.nav.obstacles.has(c) or t.eco.trees.has(c) or t.eco.stones.has(c): return false
 			used[c]=true
 	var middle:=hub()

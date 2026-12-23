@@ -1,5 +1,7 @@
 # Fase 13 · Navegación, pesca y colonias fluviales
 
+Para mundos de **Océano nuevo**, consulta [Muelles marítimos, colonias y puentes entre islas](ARCHIPIELAGO.md).
+
 ![La Alondra lleva grano a Sauceda](pruebas/fluvial/comercio.png)
 
 ## Acompañar un viaje

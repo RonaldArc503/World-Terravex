@@ -13,7 +13,7 @@ func _example():
 	game.follow_party()
 	game.zoom=game.target_zoom
 	game._process(0.)
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardar batalla")
 	var slot:=game.saves.active_id
 	check(DirAccess.copy_absolute(game.save_folder+"/"+slot+"/manual.sav",ProjectSettings.globalize_path(game.saves.BATTLE))==OK,"Ejemplo de arqueros")
@@ -31,7 +31,7 @@ func _run():
 	game._process(0.)
 	if "--example" in OS.get_cmdline_user_args(): _example()
 	var previous:=game.saves.active_id
-	menu(5,KEY_MINUS)
+	menu(game.toolbar.SETTINGS,KEY_MINUS)
 	game._process(0.)
 	var net:=game.sim.routes
 	if net.campaign.battle_at<0:
@@ -92,7 +92,7 @@ func _run():
 				var angle:=game.yaw
 				var distance:=game.zoom
 				click(game.guide.route_panel.close.get_center())
-				menu(1,KEY_F4)
+				menu(game.toolbar.REALMS,KEY_F4)
 				check(not game.guide.routes_open and not game.guide.camp_open,"Cerrar rutas desde el menú")
 				# Compare both overlays from the same framing.
 				game.focus=center

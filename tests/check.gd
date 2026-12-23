@@ -61,8 +61,9 @@ func _run():
 	check(cos(game.hour)<0,"Anochecer")
 	key(game,KEY_H)
 	check(game.follow==-1 and game.target_zoom==23.,"Inicio")
+	var previous:=game.map.world_seed
 	key(game,KEY_R)
-	check(game.map.world_seed==31416 and game.sim.tick==0,"Regenerar")
+	check(game.map.world_seed!=previous and game.sim.tick==0 and game.map.settings.hills==0 and game.map.settings.mountains==0,"Regenerar")
 	key(game,KEY_F1)
 	key(game,KEY_F3)
 	game._process(.016)

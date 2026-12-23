@@ -45,7 +45,10 @@ func rebuild(towns:Array,skip_walls:=-1):
 		if t.site.store==t.Site.NONE: continue
 		add(t.site.store,Vector2i.ONE,SHORE)
 		add(t.site.water,Vector2i.ONE,SHORE)
+		if t.culture.dock!=t.Site.NONE and t.culture.dock!=t.site.water:
+			add(t.culture.dock,Vector2i.ONE,SHORE)
 		if t.crossing.span!=Vector2i.ZERO: bridge(t.crossing.span,t.crossing.row,true)
+		if t.crossing.seaway: t.crossing.seaway.protect(self)
 		if t.number!=skip_walls:
 			for g in t.works.gates: t.works.protect(self,g)
 		for h in t.huts: add(h.origin,t.Plan.SIZES[h.kind])

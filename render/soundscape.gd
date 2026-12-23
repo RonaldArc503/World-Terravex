@@ -2,6 +2,7 @@ extends Node
 
 const Sim=preload("res://simulation/walkers.gd")
 const Events=preload("res://simulation/sound_events.gd")
+const AmbientMusic=preload("res://render/ambient_music.gd")
 const BUSES:=["Valle","Ambiente","Oficios","Fauna","Combate","Música","Interfaz"]
 const DEFAULTS:=[85,85,82,72,85,60,55]
 const SETTINGS:="user://sonido.cfg"
@@ -17,6 +18,8 @@ const WORK_GAP:=[.32,.32,.32,1.45,.66,.32,2.,.52,.72]
 const FAUNA_GAIN:=[.22,.17,.20,.11,.16,.10,.29]
 const THUNDER:=["trueno1","trueno2"]
 const RUMBLE:=["retumbo"]
+const BLADE:=["filo"]
+const RABBIT:=["conejo"]
 const TRACKS:=4
 const EFFECTS:=6
 
@@ -24,6 +27,12 @@ var bank:Dictionary={}
 var layers:Array[AudioStreamPlayer]=[]
 var voices:Array[AudioStreamPlayer2D]=[]
 var music:AudioStreamPlayer
+var ambient:AmbientMusic
+var power_voices:Array[AudioStreamPlayer2D]=[]
+var sources:={}
+var swords:AudioStreamPlayer
+var sword_until:=-1.
+var sword_origin:=Vector2.ZERO
 var click:AudioStreamPlayer
 var levels:=DEFAULTS.duplicate()
 var muted:=false
@@ -60,12 +69,12 @@ func setup(disabled:bool):
 	if disabled or DisplayServer.get_name()=="headless": return
 	rng.randomize()
 	# Resolve every stream before the first frame, never in a combat callback.
-	for key in BEDS+["guerra"]:
+	for key in BEDS+["guerra","espadas"]+AmbientMusic.SONGS:
 		var stream:=load("res://audio/"+key+".ogg") as AudioStreamOggVorbis
 		if not stream: return
-		stream.loop=key!="guerra"
+		stream.loop=key in BEDS or key=="espadas"
 		bank[key]=stream
-	for group in HITS+WILDLIFE+[THUNDER,RUMBLE]:
+	for group in HITS+WILDLIFE+[THUNDER,RUMBLE,BLADE,RABBIT,["descenso","detonacion"]]:
 		for key in group:
 			var clip:=load("res://audio/"+key+".wav") as AudioStreamWAV
 			if not clip: return
@@ -90,10 +99,23 @@ func setup(disabled:bool):
 		fx.max_distance=100000.
 		add_child(fx)
 		voices.append(fx)
+	for i in 12:
+		var power:=AudioStreamPlayer2D.new()
+		power.max_distance=100000.
+		power.bus=bus_names[4]
+		add_child(power)
+		power_voices.append(power)
 	music=AudioStreamPlayer.new()
 	music.stream=bank.guerra
 	music.bus=bus_names[5]
 	add_child(music)
+	ambient=AmbientMusic.new()
+	ambient.bus=bus_names[5]
+	add_child(ambient)
+	swords=AudioStreamPlayer.new()
+	swords.stream=bank.espadas
+	swords.bus=bus_names[4]
+	add_child(swords)
 	click=AudioStreamPlayer.new()
 	click.stream=bank.tabla1
 	click.bus=bus_names[6]
@@ -140,10 +162,16 @@ func ui():
 
 func reset():
 	if not available: return
-	for player in layers: player.stop()
-	for player in voices: player.stop()
+	for player in layers:
+		player.stop()
+		player.stream=null
+	for player in voices+power_voices: player.stop()
+	sources.clear()
 	click.stop()
 	music.stop()
+	ambient.restart()
+	swords.stop()
+	sword_until=-1.
 	fight=false
 	next_score=0.
 	last_strike=0
@@ -191,6 +219,36 @@ func _cue(group:Array,at:Vector2,gain:float,channel:int,delay:float,radius:float
 		emitted+=1
 		return true
 	return false
+
+# Independent channels keep the tail of the preceding explosion alive.
+# Phase comes from the same clock as the flight, including a loaded drop.
+func power_cue(kind:int,cell:Vector2i,flight:=false,offset:=0.):
+	if not available: return
+	if kind==4:
+		_cue(RUMBLE,Vector2(cell),.85,4,.42,114.)
+		return
+	if kind==7:
+		_cue(HITS[0].slice(8),center,.92,4,.12,70.)
+		_cue(HITS[5],center,.38,4,.3,70.)
+		return
+	var key:="descenso" if flight else "detonacion"
+	var gain:=.87 if flight else (.76 if kind==5 else .53)
+	for fx in power_voices:
+		if fx.playing: continue
+		fx.stream=bank[key]
+		fx.pitch_scale=1. if flight else (1. if kind==5 else 1.28)
+		sources[fx]=[Vector2(cell),gain,150. if kind==5 else 98.]
+		_power_pan(fx,sources[fx],1.)
+		fx.play(offset*fx.pitch_scale)
+		played[key]=played.get(key,0)+1
+		emitted+=1
+		return
+
+func _power_pan(fx:AudioStreamPlayer2D,source:Array,attenuation:float):
+	var diff:Vector2=source[0]-center
+	var pan:=clampf(diff.dot(right)/maxf(15.,reach),-.92,.92)
+	fx.position=get_viewport().get_visible_rect().size*Vector2(.5+.48*pan,.5)
+	fx.volume_linear=source[1]*attenuation*(1.-smoothstep(8.,source[2],diff.length()))
 
 func manual(cell:Vector2i,wood:bool):
 	if not available or quiet: return
@@ -317,7 +375,7 @@ func _survey(sim:Sim,zoom:float,day:float):
 	var close:=1.-smoothstep(11.,29.,zoom)
 	_desire("cascada",.50*falls*local*(1.-.4*foreground))
 	_desire("ribera",.41*river*chirps)
-	_desire("corriente",.36*river*(1.-chirps))
+	_desire("corriente",.36*river*(1.-chirps) if map.version==1 or not map.channels.is_empty() else 0.)
 	_desire("amanecer",(.14+.31*woods)*(1.-night)*(1.-water*chirps*.9)*local*(1.-.55*falls))
 	_desire("noche",(.24+.14*woods)*night*local*(1.-.42*foreground))
 	_desire("fogata",maxf(.80*fire,.52*blaze)*detail*(1.-intense*.84))
@@ -379,6 +437,38 @@ func _thunder(sim:Sim):
 	if _cue(THUNDER if near else RUMBLE,thunder_source,.76 if near else .50,1,1.55 if near else 6.,112.) or clock>thunder_at+.22:
 		thunder_at=-1.
 
+# One isolated strike for a sword hit. Only a sustained exchange brings
+# in the stereo fight, shared by all fronts and timed in real seconds.
+func _swords(events:Events,dt:float):
+	var radius:=maxf(16.,reach)
+	var audible:bool=not quiet and levels[4]>0 and detail>.04
+	events.sword_radius_sq=radius*radius if audible else 0.
+	if audible and events.sword_hits and center.distance_squared_to(events.sword_at)<radius*radius:
+		var sustained:=events.sword_hits>1 or (clock<sword_until and sword_origin.distance_to(events.sword_at)<radius)
+		sword_origin=events.sword_at
+		sword_until=clock+1.45
+		_cue(BLADE,sword_origin,.54*detail,4,.62,radius)
+		if sustained and not swords.playing:
+			swords.volume_db=-60.
+			swords.play(fmod(clock,bank.espadas.get_length()))
+			played.espadas=played.get("espadas",0)+1
+			emitted+=1
+	events.sword_hits=0
+	events.sword_distance_sq=INF
+	if not audible:
+		sword_until=-1.
+		if swords.playing: swords.stop()
+		for fx in voices:
+			if fx.playing and fx.stream==bank.filo: fx.stop()
+		return
+	if not swords.playing: return
+	var goal:=0.
+	if clock<sword_until:
+		goal=.62*detail*(1.-smoothstep(radius*.25,radius,center.distance_to(sword_origin)))
+	var volume:=lerpf(swords.volume_linear,goal,1.-exp(-dt*(9. if goal>0. else 12.)))
+	if goal==0. and volume<.001: swords.stop()
+	else: swords.volume_linear=volume
+
 func update(game,dt:float,overlay:=false):
 	if not available: return
 	var started:=Time.get_ticks_usec()
@@ -399,9 +489,20 @@ func update(game,dt:float,overlay:=false):
 	right=Vector2(basis.x,basis.z).normalized()
 	var zoom:float=game.zoom
 	reach=clampf(zoom*.86,10.,34.)
+	if not sources.is_empty():
+		var attenuation:=1./sqrt(float(sources.size()))
+		for fx in sources.keys():
+			if fx.playing: _power_pan(fx,sources[fx],attenuation)
+			else: sources.erase(fx)
 	detail=1.-smoothstep(15.,54.,zoom)
+	_swords(queue,dt)
 	_thunder(sim)
 	queue.center=center
+	var rabbit_radius:=minf(reach,18.)
+	queue.rabbit_radius_sq=rabbit_radius*rabbit_radius if not quiet and detail>.08 and levels[3]>0 else 0.
+	if queue.rabbit_at!=Vector2.INF:
+		if queue.rabbit_radius_sq>0.: _cue(RABBIT,queue.rabbit_at,detail*.28,3,1.4,rabbit_radius)
+		queue.rabbit_at=Vector2.INF
 	queue.tracked=game.follow-game.population
 	queue.radius_sq=reach*reach if not quiet and detail>.04 and levels[2]>0 else 0.
 	if quiet or queue.radius_sq==0.: queue.pending.clear()
@@ -415,6 +516,10 @@ func update(game,dt:float,overlay:=false):
 		_survey(sim,zoom,.5+.5*cos(game.hour))
 		_schedule_layers()
 		fading=fading or previous!=wanted or in_battle!=fight
+	var song:=ambient.advance(dt,bank,quiet or levels[5]==0 or fight or music.playing)
+	if not song.is_empty():
+		played[song]=played.get(song,0)+1
+		emitted+=1
 	# Skip audio-server reads and writes once the gains have settled.
 	# Keep event dispatch above this gate so a hit never waits for a fade.
 	fade_time+=dt
@@ -426,7 +531,7 @@ func update(game,dt:float,overlay:=false):
 func _fade(dt:float) -> bool:
 	var moving:=false
 	var fade:=1.-exp(-dt*3.8)
-	var active:=0
+	var active:=int(swords.playing)+int(ambient.playing and not ambient.stream_paused)
 	for layer in layers:
 		if not layer.playing: continue
 		active+=1

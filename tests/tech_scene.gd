@@ -10,7 +10,7 @@ func load_state(label:String):
 	game.hint=0.
 	game.visit_town(sim.routes.origin if sim.routes.mode==sim.routes.WAR else 0)
 	game._process(0.)
-	menu(1,KEY_I)
+	menu(game.toolbar.REALMS,KEY_I)
 	game.zoom=game.target_zoom
 	game._process(0.)
 
@@ -47,7 +47,7 @@ func _run():
 	click(panel.buttons[net.origin].get_center())
 	await process_frame
 	var saved:=var_to_bytes([States.capture(sim),States.capture_view(game)])
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardar tecnología")
 	var slot:=game.saves.active_id
 	if "--example" in OS.get_cmdline_user_args():
@@ -76,7 +76,7 @@ func _run():
 	for t in [a,b]:
 		for id in t.tech.fallen:
 			check(not game.camp.figures.has(id),"Retirada del caído")
-	menu(2,KEY_K)
+	menu(game.toolbar.REALMS,KEY_K)
 	game.zoom=game.target_zoom
 	await snap("cronica")
 	click(panel.buttons.military.get_center())
@@ -84,7 +84,7 @@ func _run():
 	check(game.saves.load_slot(slot,"manual"),"Reanudar")
 	await snap("restaurado")
 	check(saved==var_to_bytes([States.capture(game.sim),States.capture_view(game)]),"Estado y pestaña restaurados")
-	menu(5,KEY_F10)
+	menu(game.toolbar.SETTINGS,KEY_F10)
 	check(game.saves.active_id!=slot and game.guide.realm_panel.technology and game.paused and game.sim.routes.mode==net.WAR,"Ejemplo desde menú")
 	print("ESCENA DE TECNOLOGÍA | errores ",errors)
 	quit(1 if errors else 0)

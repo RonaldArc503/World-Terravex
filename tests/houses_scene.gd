@@ -46,7 +46,7 @@ func _run():
 	_tags("Mundo")
 	check(g.tags.tier==g.tags.WORLD and g.tags.labels.size()==3 and not g.tags.labels.has(3),"Solo soberanos")
 	check(str(n.census(1).total) in g.tags.captions.get(1,""),"Población de la corona")
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado de guerra civil")
 	if "--example" in OS.get_cmdline_user_args():
 		var path:=game.save_folder+"/"+game.saves.active_id+"/manual.sav"
@@ -74,12 +74,12 @@ func _run():
 	_zoom(site,10.)
 	await snap("local")
 	check(g.tags.tier==g.tags.LOCAL and g.tags.labels[3].size.y<=18,"Rótulo compacto")
-	click(game.toolbar.headers[2].get_center())
+	click(game.toolbar.headers[game.toolbar.REALMS].get_center())
 	click(game.toolbar.items.houses.get_center())
 	await snap("resumen")
 	check(g.realm_panel.population,"Acceso desde Reinos")
 	click(g.realm_panel.buttons.close.get_center())
-	menu(2,KEY_F14)
+	menu(game.toolbar.SETTINGS,KEY_F14)
 	await snap("ejemplo")
 	check(game.sim.routes.strategy.rebellions.size()==2 and game.paused,"Partida de ejemplo")
 	for j in 950:

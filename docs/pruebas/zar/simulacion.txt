@@ -1,0 +1,36 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · La Zar aún está cayendo a los 2,09 s
+OK · La onda y el daño avanzan juntos · 33 de 38 a los 1,72 s
+OK · Guardar durante la expansión lenta
+OK · A los 2,23 s aún no ha alcanzado el borde
+OK · A los 2,24 s alcanza las 38 casillas
+OK · Fin de la nube a los 8 s
+OK · A los 2,23 s aún no ha alcanzado el borde
+OK · A los 2,24 s alcanza las 38 casillas
+OK · Fin de la nube a los 8 s
+OK · Misma destrucción al continuar la partida
+OK · La nuclear conserva su onda de 0,91 s
+OK · Centro válido en el mapa
+Bomba nuclear · 18 bajas · 12 edificios · 0 árboles
+OK · La última casilla nuclear derriba la vivienda completa
+OK · Nuclear localizada · 12 arrasados y 23 fuera
+OK · Ninguna vivienda completamente exterior recibe daño
+OK · Guardar el impacto parcial en la ciudad
+Reino 2 · 4 ciudades · 40 estructuras
+Bomba Zar · 51 bajas · 49 edificios · 267 árboles
+OK · Reino en asedio · 96 intactas fuera y 0 en pie dentro
+OK · La reja destruida no bloquea el paso
+OK · Recarga del asedio con puerta arrasada
+OK · Continuidad del reino tras 50 pasos
+OK · Obras reales en curso · 1
+OK · Las ruinas ordinarias conservan su aspecto
+Bomba Zar · 100 bajas · 36 edificios · 325 árboles
+OK · Limpia una ruina anterior sin contarla de nuevo
+OK · Las obras también desaparecen
+OK · Sin doble conteo al repetir
+OK · Importar una ruina antigua bajo ceniza de la Zar
+OK · Recarga de obras arrasadas
+OK · La regeneración del suelo no reconstruye casas
+OK · Reconstrucción con aporte real de materiales y mano de obra
+DESTRUCCIÓN · errores 0

@@ -71,7 +71,7 @@ func _run():
 	var costumes:={}
 	for era in 4: costumes[game.camp.art.sprite(p,t.tick,false,0,era).get_rid()]=true
 	check(costumes.size()==4,"Vestimenta por época")
-	menu(1,KEY_COMMA)
+	menu(game.toolbar.REALMS,KEY_COMMA)
 	for i in [3,4]:
 		var landmark:String=t.mill.LANDMARKS[i]
 		for j in 5: game._process(.25)
@@ -83,23 +83,23 @@ func _run():
 		await snap(landmark)
 	g.clear()
 	_zoom(origin,12.)
-	menu(0,KEY_N)
+	menu(game.toolbar.WORLD,KEY_N)
 	await snap("noche")
 	check(game.firelight.torches.visible and game.firelight.lights.size()>0 and game.firelight.lights.size()<=6,"Antorchas y luces compartidas")
-	menu(0,KEY_N)
+	menu(game.toolbar.WORLD,KEY_N)
 	var cell:=Wild.forest(sim)
 	var tree:=sim.eco.trees[cell]
 	_zoom(tree.point,12.)
-	menu(0,KEY_F15)
+	menu(game.toolbar.ARMS,KEY_F15)
 	click(game.camera.unproject_position(tree.point+Vector3.UP*.6))
-	check(sim.wild.fires.size()==1,"Encender desde Mundo")
+	check(sim.wild.fires.size()==1,"Encender desde Armas")
 	for j in 70: sim.advance()
 	await snap("incendio")
 	var count:=sim.wild.fires.size()
 	check(game.firelight.blaze.multimesh.instance_count>=count and count>=2,"Fuego en cadena visible")
-	menu(0,KEY_F16)
+	menu(game.toolbar.ARMS,KEY_F16)
 	click(game.camera.unproject_position(tree.point+Vector3.UP*.6))
-	check(sim.wild.fires.size()<count,"Apagar desde Mundo")
+	check(sim.wild.fires.size()<count,"Apagar desde Armas")
 	key(KEY_ESCAPE)
 	check(g.fire_tool==0,"Cancelar la herramienta")
 	print("VALLE | errores ",errors)

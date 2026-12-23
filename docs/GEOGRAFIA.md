@@ -2,27 +2,27 @@
 
 Esta fase se sitúa entre el primer asentamiento con persistencia y las fases de construcción avanzada, agricultura, familias y reinos. El objetivo es que la expansión disponga de suelo continuo, agua y recursos accesibles.
 
-![Valle de la semilla 31415](pruebas/geografia/31415-valle.png)
+![Pradera con tres lagos aislados](pruebas/semillas/semillas-lagos.png)
 
 ## Para explorar
 
 1. Pulsa **F9 → Nueva partida** y elige un nombre y una semilla. Los mundos anteriores se cargan con su generador original para mantener las casas, los árboles, las rutas y las reservas en su sitio.
-2. Prueba **31415** para ver la gran pradera occidental o **31416** para ver los dos saltos de agua. En **414**, configura el tamaño 240, dos ríos y dos lagos para ver varios valles.
+2. Pulsa **Al azar** o escribe una semilla. Los parámetros modificados a mano se conservan al cambiar de semilla. **Restablecer valores** recupera la propuesta de esa semilla. Para obtener una llanura completamente plana, baja a cero las ondulaciones, colinas y montañas. Con **Ríos = 0**, puedes elegir entre tierra firme y lagos aislados.
 3. Abre el **atlas con M**. La rueda, los botones y las teclas **1–8** cambian de capa. La casa marca el asentamiento y el círculo blanco la cámara. Pasa el cursor por el mapa para consultar bioma, coordenadas, altura, fertilidad y pendiente. Un clic en el terreno lleva la cámara al lugar. El atlas pausa la simulación.
 4. Usa **F2** para ver la población viva y el número de capturas. Selecciona un animal o pulsa **Tab** para seguirlo. Al observar un cazador en plena persecución podrás ver la ruta y la presa marcada.
 
-[Crear partida](pruebas/geografia/nueva.png) · [Pradera](pruebas/geografia/31415-pradera.png) · [Campamento](pruebas/geografia/31415-campamento.png) · [Sierra](pruebas/geografia/31415-sierra.png) · [Cascada](pruebas/geografia/31416-cascada.png) · [Dos ríos](pruebas/geografia/414-valle.png) · [Ciervo](pruebas/geografia/ciervo.png)
+[Crear partida](pruebas/semillas/semillas-formulario.png) · [Pradera](pruebas/geografia/31415-pradera.png) · [Campamento](pruebas/geografia/31415-campamento.png) · [Sierra](pruebas/geografia/31415-sierra.png) · [Cascada](pruebas/geografia/31416-cascada.png) · [Dos ríos](pruebas/geografia/414-valle.png) · [Ciervo](pruebas/geografia/ciervo.png)
 
 ## Parámetros de las partidas nuevas
 
 | Ajuste | Intervalo en F9 | Inicial | Parámetro de arranque |
 |---|---|---|---|
-| Semilla | Entero de 32 bits con signo | 31415 al primer inicio | `--seed` |
-| Lado del mundo | 144, 192 o 240 | 192 | `--size` |
-| Ríos / lagos | 1–3 / 0–3 | 1 / 1 | `--rivers`, `--lakes` |
+| Semilla | Entero de 32 bits con signo | Aleatoria | `--seed` |
+| Lado del mundo | 144–384 en pasos de 48 | 384 | `--size` |
+| Ríos / lagos | 0–3 / 0–3 | 0–3 / 0–2 según semilla | `--rivers`, `--lakes` |
 | Animales | 12–120 | 60 | `--fauna` |
-| Llanuras / ondulaciones | 10–100 / 0–80 | 45 / 25 | `--plains`, `--rolling` |
-| Colinas / montañas | 0–80 / 0–60 | 20 / 10 | `--hills`, `--mountains` |
+| Llanuras / ondulaciones | 10–100 / 0–80 | 85–100 / 0–15 | `--plains`, `--rolling` |
+| Colinas / montañas | 0–80 / 0–60 | 0 / 0 | `--hills`, `--mountains` |
 | Bosque | 30–150 % | 100 % | `--trees` |
 | Afloramientos de piedra | 50–180 % | 100 % | `--resources` |
 | Fertilidad | 50–150 % | 100 % | `--fertility` |
@@ -33,12 +33,24 @@ Los cuatro valores de relieve son pesos relativos. El generador los modula con l
 .\build\CuencaDelAmbar.exe -- --seed=414 --size=240 --rivers=2 --lakes=2 --mountains=15 --trees=90 --fauna=48
 ```
 
+## Llanuras y lagos independientes
+
+[Formulario](pruebas/semillas/semillas-formulario.png) · [Mapa seco](pruebas/semillas/semillas-seco.png) · [Orilla de un lago](pruebas/semillas/semillas-orilla.png)
+
+El perfil de cada semilla propone cero ríos el 35 % de las veces, uno el 45 %, dos el 15 % y tres el 5 %. El relieve empieza sin colinas ni montañas. Se puede ajustar a mano. Con los mismos parámetros y la misma semilla, el terreno es reproducible. La marca opcional `layout` distingue los cauces nuevos de los guardados anteriores.
+
+Sin cauces, la malla de tierra es continua y los lagos se excavan en el terreno. La distancia a sus orillas controla la navegación terrestre, los hábitats y la humedad. Los poblados de interior se abastecen de manantiales. Los puertos, los puentes fluviales y las rutas de barcos requieren un río.
+
+La [prueba geográfica](pruebas/semillas/semillas1.txt) evaluó 1.024 propuestas y generó seis mapas completos. En los seis se comprobó que la elevación, la distancia al agua y la geografía coincidían al recargar. También se cargó un mundo anterior.
+
+Dos arranques de prueba del ejecutable de Windows sin semilla explícita produjeron [130390365](pruebas/semillas/arranque-semillas1.png) y [90249973](pruebas/semillas/arranque-semillas2.png). La [medición de diez segundos](pruebas/semillas/prueba-semillas.json) con un lago y cero ríos, en 384 × 384 con 60 animales y sin humanos, registró 390,11 FPS de media a 768 × 432 internos en una RTX 2050. Esta prueba mide una escena sin ciudades. El [muestreo de recursos](pruebas/semillas/mon-semillas.csv) registró 62,56 s acumulados de CPU incluyendo la generación, hasta 1.189 MiB de RAM del proceso, 84 % de uso de GPU, 1.064 MiB de VRAM total y 62 °C.
+
 ## Generación y simulación
 
 ![Atlas de la semilla 414 con dos ríos](pruebas/geografia/atlas-2.png)
 
 - **Relieve.** Una máscara de regiones de baja frecuencia, modificada por la distancia al cauce, el valle abierto y los pasos rocosos, se divide por percentiles de la tierra emergida. El detalle de altura se activa por tipo de terreno. Los fondos planos y las coronas de meseta pueden tener una altura constante. Las texturas de césped y las sombras siguen dando variación visual.
-- **Agua.** Cada cauce usa perfiles de centro, márgenes, altura y profundidad. Las zonas altas pueden generar pasos estrechos y saltos. Los tramos bajos pueden ensancharse en lagos fluviales con una zona central a nivel y corriente más lenta. Los ríos atraviesan franjas independientes. Quedan pendientes las confluencias, los lagos aislados y la erosión hidráulica.
+- **Agua.** Cada cauce usa perfiles de centro, márgenes, altura y profundidad. Las zonas altas pueden generar pasos estrechos y saltos. Los tramos bajos pueden ensancharse en lagos fluviales con una zona central a nivel y corriente más lenta. Los ríos atraviesan franjas independientes. Quedan pendientes las confluencias y la erosión hidráulica.
 - **Clima y vegetación.** La humedad, la temperatura, la fertilidad, la pendiente y la geografía modifican los hábitats. El mapa forestal asigna distintas probabilidades de germinación y limita la expansión espontánea en los claros. El observador puede seguir plantando manualmente. La capa de bosque muestra la densidad potencial. La de recursos consulta los depósitos, la madera y la fruta disponible de la simulación.
 - **Asentamiento.** Los fundadores puntúan superficie llana y libre, suelo fértil, proximidad del agua y provisiones. Se comprueban el acceso por caminos reales, los recursos alcanzables, las dos puertas y la conexión entre parcelas después de bloquear las huellas de ambas casas.
 - **Fauna.** Cada especie utiliza hábitats de aparición preferentes. Los zorros cazan conejos. Los lobos también pueden perseguir ciervos, cabras y jabalíes. Las presas intentan escapar. La captura exige contacto, libera la fruta y el tramo ocupado y retira al animal. Tras 47–92 segundos de simulación puede inmigrar otro de la misma especie en una celda adecuada de la misma ribera. Es una reposición limitada, sin genealogía ni reproducción animal.

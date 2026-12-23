@@ -1,0 +1,6 @@
+Vídeo · 3220 pasos · audio { "cascada": 1, "ribera": 1, "amanecer": 1, "claro": 2, "hojas1": 4, "hojas3": 4, "hojas2": 3, "hojas4": 4, "alas2": 1, "descenso": 1, "detonacion": 1, "fogata": 2, "viento": 1, "incendio": 1 }
+ARTE video · errores 0
+1381 frames at 30 FPS (movie length: 00:00:46:01), recorded in 00:00:36 (127% of real-time speed).
+CPU render time: 1.69 seconds (average: 1.22 ms/frame)
+GPU render time: 3.46 seconds (average: 2.50 ms/frame)
+Encoding time: 7.29 seconds (average: 5.28 ms/frame)

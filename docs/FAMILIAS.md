@@ -1,5 +1,15 @@
 # Familias y crecimiento de la aldea
 
+## Población actual
+
+Cada reino dispone de **4.000 plazas para personas vivas**. La capital, las aldeas subordinadas y las colonias comparten el cupo. Cada corona independiente tiene el suyo. Los fallecidos permanecen en el registro familiar y liberan su plaza.
+
+Al llegar al máximo se detienen los nuevos embarazos, la colocación manual y la inmigración de otros reinos. Los viajeros que ya van en camino reservan su plaza. Si un nacimiento pendiente se queda sin sitio, espera hasta que vuelva a haber cupo. Las mudanzas internas siguen disponibles. Una conquista que excedería el máximo termina en victoria sin anexión.
+
+Al cargar partidas antiguas se conservan todos los habitantes. Si el reino ya supera el límite, podrá crecer de nuevo cuando baje de 4.000. [Ver el aviso al intentar añadir otra persona](pruebas/reinos4000/limite.png).
+
+## Historial de la primera versión
+
 ![Vega adulta, su pareja, sus padres y sus hijos en la ficha de la aldea](pruebas/familias/familia.png)
 
 En la semilla 31415, Alba y Elio tuvieron a Vega. Años después, Vega e Iván formaron un hogar y tuvieron a Teo y Mía. El registro permite recorrer las tres generaciones y localizar su casa.
@@ -30,8 +40,9 @@ Con los ajustes predeterminados y la semilla 31415, el primer nacimiento ocurre 
 
 - Un año equivale a 360 pasos de 0,1 segundos. El calendario familiar se detiene al pausar. El ciclo de luz y sombra permanece independiente.
 - Los adultos eligen pareja según la edad y la cercanía. Se excluyen los ascendientes y descendientes directos, hermanos, tíos, sobrinos y primos hermanos. Cada persona tiene una sola pareja a la vez.
-- Una pareja puede esperar un bebé cuando hay casa comunal, plaza disponible y suficientes raciones sin reservar. Se tienen en cuenta las gestaciones en curso. La gestación dura 27 segundos simulados y se esperan dos años tras el nacimiento antes de otra. Como reglas de juego, la madre tiene de 18 a 47 años al iniciar la espera y hasta tres hijos. El otro progenitor debe ser adulto y menor de 60.
-- Los bebés permanecen en una cuna junto al hogar hasta los tres años. El hogar descuenta sus comidas de las reservas compartidas. A partir de los tres pueden recorrer el entorno, jugar, beber, comer y descansar. A los 13 pasan a la adolescencia. Desde los 18 trabajan y pueden formar pareja.
+- Con dos refugios terminados, todas las parejas elegibles pueden iniciar la gestación en paralelo. La madre tiene entre 18 y 47 años y el otro progenitor entre 18 y 59. Ambos deben estar en la aldea y disponibles. El embarazo dura nueve meses. El intervalo mínimo entre nacimientos es de 18 meses en aldeas pequeñas, de dos años desde 24 habitantes previstos y de tres años si además se duplica con creces la capacidad permanente. Los turnos de concepción distribuyen los nacimientos durante el año. Las familias comparten viviendas mientras se construyen otras. Los bebés consumen las reservas existentes. La escasez se indica en el panel familiar.
+- En el [ensayo de crecimiento con hacinamiento](pruebas/poderes/natalidad-final.txt), 250 parejas tuvieron 52 hijos el primer año y sumaban 249 al terminar el segundo. El recuento de una partida depende de las edades, la composición de los hogares, los desplazamientos y la guerra.
+- Los bebés permanecen en una cuna junto al hogar hasta los tres años, salvo cuando viajan con su familia. El hogar descuenta sus comidas de las reservas compartidas. A partir de los tres pueden recorrer el entorno, jugar, beber, comer y descansar. A los 13 pasan a la adolescencia. Desde los 18 trabajan y pueden formar pareja.
 - Desde los 60 se distinguen por el pelo canoso y la marcha más lenta. La longevidad asignada varía de 70 a 84 años. Al llegar a ella, la persona termina su encargo y descarga antes de morir. Su plaza y su celda quedan libres. El registro de parentesco conserva su identidad.
 - Un descendiente de 23 a 39 años sin pareja compatible local puede favorecer la llegada de un adulto de otro valle. Se requiere espacio y comida, con un mínimo de cuatro años entre llegadas. Son incorporaciones simuladas desde fuera del mapa. El registro las cuenta por separado de los nacimientos.
 

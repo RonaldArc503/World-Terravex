@@ -24,15 +24,18 @@ func click(p:Vector2):
 	event.pressed=true
 	event.position=p
 	game._unhandled_input(event)
+	event.pressed=false
+	game._unhandled_input(event)
 
 func snap(label:String):
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var file:="res://docs/pruebas/eco/"+label+".png"
+	var file:="res://build/lab/arte/eco/"+label+".png"
 	verify(root.get_texture().get_image().save_png(ProjectSettings.globalize_path(file))==OK,file)
 
 func _run():
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build/lab/arte/eco"))
 	game=Scene.new()
 	root.add_child(game)
 	game.hint=0.
@@ -88,9 +91,9 @@ func _run():
 	var before:=game.sim.tick
 	game._process(.2)
 	verify(game.sim.tick==before and sprout.age==0,"Pausa de la vegetación")
-	key(KEY_G)
-	key(KEY_G)
-	verify(ui.speed==4,"Tiempo acelerado")
+	for rate in [2,3,4]:
+		key(KEY_G)
+		verify(ui.speed==rate,"Tiempo acelerado ×%d"%rate)
 	game.guide.timeout=0.
 	for t in 320: game.sim.advance()
 	await snap("joven")

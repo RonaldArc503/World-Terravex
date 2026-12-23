@@ -1,0 +1,36 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Guardar lanzamiento
+OK · Impacto 4
+OK · Guardar ruinas 4
+OK · Recarga posterior 4
+Agujero negro · 0 bajas · 0 edificios · 70 árboles
+OK · Pérdida de bosque y guardado
+OK · Regeneración 4
+OK · Guardar lanzamiento
+OK · Impacto 5
+OK · Guardar ruinas 5
+OK · Recarga posterior 5
+Bomba Zar · 0 bajas · 0 edificios · 346 árboles
+OK · Pérdida de bosque y guardado
+OK · Regeneración 5
+OK · Guardar lanzamiento
+OK · Impacto 6
+OK · Guardar ruinas 6
+OK · Recarga posterior 6
+Bomba nuclear · 0 bajas · 0 edificios · 92 árboles
+OK · Pérdida de bosque y guardado
+OK · Regeneración 6
+Rutas 0 · 160 → 39 casas 11 · 12
+OK · Caravana imperial
+Migrantes 22
+OK · Guardar reunión
+OK · Guardar marcha
+Llegada 197 → 72 · 0 · 0
+OK · Familias llegan
+OK · Recarga imperial
+OK · Guerra con tropas desplegadas
+Bomba Zar · 61 bajas · 54 edificios · 380 árboles
+OK · Impacto en un asedio
+OK · Continuar tras impacto en asedio
+IMPERIO Y PODERES · errores 0

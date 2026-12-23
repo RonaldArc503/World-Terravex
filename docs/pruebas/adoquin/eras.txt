@@ -1,0 +1,25 @@
+Fundación · avance 0 · piedra 0
+Sílex · avance 100 · piedra 9
+Sílex · avance 150 · piedra 52
+Artesanía · avance 200 · piedra 83
+Artesanía · avance 250 · piedra 141
+Fortificación · avance 300 · piedra 202
+SUELO DE ALDEAS · errores 0
+ZAR · blanco (2, 74) · radio 77 · cráter 22 · afectadas 18605 · inundadas 423 · errores 0
+aldeas.sav · 60 pasos idénticos true · balance true
+asedio.sav · 60 pasos idénticos true · balance true
+barrios.sav · 60 pasos idénticos true · balance true
+batalla.sav · 60 pasos idénticos true · balance true
+casas.sav · 60 pasos idénticos true · balance true
+culturas.sav · 60 pasos idénticos true · balance true
+estrategia.sav · 60 pasos idénticos true · balance true
+guerra.sav · 60 pasos idénticos true · balance true
+molinos.sav · 60 pasos idénticos true · balance true
+navegacion.sav · 60 pasos idénticos true · balance true
+reinos.sav · 60 pasos idénticos true · balance true
+tecnologia.sav · 60 pasos idénticos true · balance true
+territorios.sav · 60 pasos idénticos true · balance true
+Radio 14 · celdas 613 · intensidad incorrecta 0
+Radio 77 · celdas 18605 · intensidad incorrecta 0
+Radio 12 · celdas 441 · intensidad incorrecta 0
+COMPATIBILIDAD · 13 ejemplos · errores 0

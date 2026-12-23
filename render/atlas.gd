@@ -25,6 +25,8 @@ const WATER:=Color("315e88")
 const Territory=preload("res://world/territory.gd")
 const FRAME_US:=4000
 var source:=0
+var crater_count:=0
+var geography_revision:=-1
 var palette:=preload("res://render/alliance_palette.gd").new()
 var images:Dictionary[int,Image]={}
 var blocks:Array[Rect2i]=[]
@@ -36,6 +38,8 @@ var origin:=Vector2.ZERO
 var selected:=1
 var pointer:=Vector2(-1,-1)
 var eye:=Vector2i.ZERO
+var inhabited_crowns:=PackedByteArray()
+var inhabited_villages:=PackedByteArray()
 
 func _ready():
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -43,11 +47,20 @@ func _ready():
 	hide()
 
 func open(sim:Sim,focus:Vector3,allies:=false,seat:=-1,foes:=false):
-	if source!=sim.get_instance_id():
+	if source!=sim.get_instance_id() or crater_count!=sim.map.craters.centers.size() or geography_revision!=sim.map.edits.revision:
 		reset()
 		source=sim.get_instance_id()
+		crater_count=sim.map.craters.centers.size()
+		geography_revision=sim.map.edits.revision
 	model=sim
-	if palette.sync(sim.routes,allies,seat,foes):
+	var crowns:=PackedByteArray()
+	var villages:=PackedByteArray()
+	for id in sim.routes.realms.seats.size():
+		crowns.append(int(sim.routes.inhabited(id,true)))
+		villages.append(int(sim.routes.inhabited(id)))
+	if palette.sync(sim.routes,allies,seat,foes) or crowns!=inhabited_crowns or villages!=inhabited_villages:
+		inhabited_crowns=crowns
+		inhabited_villages=villages
 		layers.erase(8)
 		images.erase(8)
 	eye=Vector2i(roundi(focus.x),roundi(focus.z))
@@ -123,8 +136,11 @@ func _paint(rect:Rect2i):
 		for x in range(rect.position.x,rect.end.x):
 			var c:=area.position+Vector2i(x,y)
 			var i:=m.index(c.x,c.y)
-			if m.margin[i]<0.:
-				image.set_pixel(x,y,WATER)
+			if m.margin[i]<0. or m.craters.flood.has(c):
+				var color:=WATER
+				if m.edits.ocean or m.edits.cells.has(c):
+					color=Color("669ea9").lerp(Color("1c3b60"),smoothstep(.1,5.4,m.edits.depth_at(m,c)))
+				image.set_pixel(x,y,color)
 				continue
 			var value:=0.
 			match selected:
@@ -140,7 +156,7 @@ func _paint(rect:Rect2i):
 								break
 					image.set_pixel(x,y,shade.darkened(clampf(m.slope[i]*.26+m.forest[i]*.28,0.,.4)))
 					continue
-				0: value=m.elevation[i]/20.
+				0: value=m.edits.bed_at(m,c)/20.
 				1:
 					image.set_pixel(x,y,colors[m.geography[i]])
 					continue
@@ -165,7 +181,9 @@ func _paint(rect:Rect2i):
 
 func _realm(cell:Vector2i) -> int:
 	var id:=model.routes.territory.at(cell)
-	return model.routes.territory.flag(model.nav.index(cell)) if id>=0 else -1
+	if id<0 or id>=inhabited_villages.size() or not inhabited_villages[id]: return -1
+	var cap:=model.routes.territory.flag(model.nav.index(cell))
+	return cap if cap>=0 and cap<inhabited_crowns.size() and inhabited_crowns[cap] else -1
 
 func _cell(pos:Vector2) -> Vector2i:
 	var area:=model.nav.area
@@ -206,11 +224,14 @@ func _lot(anchor:Vector2i,kind:int,color:Color):
 func _village(town:Town,c:Vector2i) -> String:
 	var label:=""
 	for i in town.huts.size():
+		if town.damage.leveled(Town.Damage.HOUSE,i): continue
 		var hut:=town.huts[i]
 		_lot(hut.origin,hut.kind,Color("d57847") if hut.stage==4 else DIM)
 		if Rect2i(hut.origin,Town.Plan.SIZES[hut.kind]).has_point(c):
 			label=hut.title(i)+"   ·   "+Town.STAGES[hut.stage]
-	for f in town.fields:
+	for i in town.fields.size():
+		if town.damage.leveled(Town.Damage.CROP,i): continue
+		var f:=town.fields[i]
 		_lot(f.origin,Town.Plan.FIELD,GOLD if f.stage==Town.Field.RIPE else Color("c9e970"))
 		if Rect2i(f.origin,Town.Plan.SIZES[Town.Plan.FIELD]).has_point(c):
 			label="%s %d   ·   %s"%[f.title(),f.crop+1,Town.Field.STAGES[f.stage]]
@@ -237,7 +258,7 @@ func _draw():
 		draw_circle(_pin(eye),8.,Color("243134"),false,3.)
 		draw_circle(_pin(eye),8.,Color.WHITE,false,1.)
 	for camp in model.routes.towns:
-		if camp.people.is_empty(): continue
+		if not model.routes.inhabited(camp.number): continue
 		var detail:=_village(camp,c)
 		var title:String=Sim.Routes.Realms.place_name(camp.number)
 		if not detail.is_empty(): lot=title+" · "+detail
@@ -274,17 +295,24 @@ func _draw():
 		for j in count:
 			draw_rect(Rect2(628-(count-j)*10,y+9,9,8),PALETTES[i][j])
 	if selected==8:
-		var x:=389
+		var labels:={}
+		var flags:=model.routes.heraldry
 		for i in model.routes.realms.seats.size():
-			if model.routes.realms.seats[i].capital!=i: continue
-			if x>=569 and model.routes.realms.seats.size()>4:
-				_text(x,285,"…",DIM,11)
-				break
-			var tint:Color=palette.colors[i]
-			draw_rect(Rect2(x,276,9,9),tint)
-			_text(x+13,285,Sim.Routes.Realms.place_name(i),tint,11)
-			x+=60 if model.routes.realms.seats.size()>3 else 76
-		_text(389,301,"Rojo · enemigos activos" if palette.hostile and palette.focus>=0 else ("Mismo color · aliados o un mismo reino" if palette.enabled else LEGENDS[selected]),DIM,10)
+			if model.routes.realms.seats[i].capital!=i or not model.routes.inhabited(i,true): continue
+			var group:=flags.alliance_name(i) if not flags.show_original and palette.focus<0 else ""
+			var name_tag:=flags.kingdom_name(i) if group.is_empty() else group
+			if labels.has(name_tag): continue
+			labels[name_tag]=palette.colors[i]
+		var stride:=124 if labels.size()>1 else 246
+		for i in mini(4,labels.size()):
+			var label:String=labels.keys()[i]
+			var x:=389+stride*(i%2)
+			var y:=277+13*(i/2)
+			var tint:Color=labels[label]
+			draw_rect(Rect2(x,y-8,9,9),tint)
+			if i==3 and labels.size()>4: label+="  +%d"%(labels.size()-4)
+			draw_string(ThemeDB.fallback_font,Vector2(x+13,y),label,HORIZONTAL_ALIGNMENT_LEFT,stride-14,10,tint)
+		_text(389,305,"Rojo · enemigos activos" if palette.hostile and palette.focus>=0 else ("Colores de alianzas y reinos" if palette.enabled else "Colores originales de los reinos"),DIM,10)
 	else: _text(389,286,LEGENDS[selected],GOLD,12)
 	if not model.nav.area.has_point(c):
 		_text(389,321,"Cámara fuera del área jugable",GOLD,12)
@@ -293,15 +321,19 @@ func _draw():
 		return
 	var m:=model.map
 	var id:=m.index(c.x,c.y)
-	var biome:String="Agua" if m.margin[id]<0. else Basin.BIOMES[m.habitat[id]]
+	var wet:bool=m.margin[id]<0. or m.craters.flood.has(c)
+	var biome:String="Agua" if wet else Basin.BIOMES[m.habitat[id]]
 	_text(389,316,"%s   ·   %d, %d   ·   %.1f m"%[biome,c.x,c.y,m.height(c.x,c.y)],TEXT)
-	if m.margin[id]>=0.:
+	if not wet:
 		_text(389,331,"Fertilidad %d %%   ·   Pendiente %.0f°"%[roundi(m.fertility[id]*100.),rad_to_deg(atan(m.slope[id]))],DIM)
-	if selected==8 and m.margin[id]>=0.:
+	elif m.edits.ocean or m.edits.cells.has(c):
+		_text(389,331,"Profundidad %.2f m"%m.edits.depth_at(m,c),DIM)
+	if selected==8 and not wet:
 		var cap:=_realm(c)
 		lot="Sin reclamar"
 		if cap>=0:
 			var local:=model.routes.territory.at(c)
-			lot="%s · %d   /   %s · %d"%[model.routes.realms.title(cap),model.routes.census(cap).total,Sim.Routes.Realms.place_name(local),model.routes.census(local).own]
+			lot="%s · %d"%[model.routes.realms.title(cap),model.routes.census(cap).total]
+			if model.routes.inhabited(local): lot+="   /   %s · %d"%[Sim.Routes.Realms.place_name(local),model.routes.census(local).own]
 	if not lot.is_empty(): _text(389,348,lot,GOLD,11)
 	_text(389,365,"Clic para ir   ·   Rueda para cambiar capa",DIM,11)

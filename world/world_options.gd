@@ -2,7 +2,7 @@ extends RefCounted
 # Integer ranges are shared by the menu, command line, generator and saved maps.
 const FIELDS:={
 	"size":["Lado (m)",144,384,48,384],
-	"rivers":["Ríos",1,3,1,1],
+	"rivers":["Ríos",0,3,1,1],
 	"lakes":["Lagos",0,3,1,1],
 	"fauna":["Animales",12,120,12,60],
 	"plains":["Llanuras",10,100,5,45],
@@ -21,7 +21,26 @@ static func normalize(options:Dictionary) -> Dictionary:
 		var v:=clampi(int(options.get(key,spec[4])),spec[1],spec[2])
 		if key=="size": v=roundi(v/48.)*48
 		result[key]=v
+	# Older saves omit this marker and keep their original river profiles.
+	if options.get("layout",0)==1: result.layout=1
 	return result
+
+static func fresh_seed(previous:int) -> int:
+	var rng:=RandomNumberGenerator.new()
+	rng.randomize()
+	var value:=rng.randi_range(100000,999999999)
+	while value==previous: value=rng.randi_range(100000,999999999)
+	return value
+
+static func landscape(value:int) -> Dictionary:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=value
+	var roll:=rng.randi_range(0,99)
+	var rivers:=0 if roll<35 else (1 if roll<80 else (2 if roll<95 else 3))
+	var lakes:=rng.randi_range(0,2)
+	if rivers==0 and rng.randf()<.35: lakes=0
+	var rolling:=rng.randi_range(0,3)*5
+	return normalize({"layout":1,"rivers":rivers,"lakes":lakes,"plains":100-rolling,"rolling":rolling,"hills":0,"mountains":0})
 
 # A golden-angle offset separates neighbours while retaining a slow drift
 # over the longer seed cycle. The preview and generator must use the same phase.

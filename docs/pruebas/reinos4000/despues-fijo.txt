@@ -1,0 +1,60 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 1343
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 858
+ZAR · velocidad 5 · zoom 51.0 · tiempo real false · lanzamiento µs 1750
+125 · vivos 4000 · µs cuadro 61969 principal 12495 simulación 48722
+126 · vivos 3984 · µs cuadro 94188 principal 35758 simulación 34519
+127 · vivos 3973 · µs cuadro 86909 principal 44804 simulación 36219
+128 · vivos 3973 · µs cuadro 74750 principal 33042 simulación 40464
+129 · vivos 3964 · µs cuadro 81487 principal 31920 simulación 44470
+130 · vivos 3964 · µs cuadro 59697 principal 28780 simulación 211
+131 · vivos 3945 · µs cuadro 53876 principal 15951 simulación 34469
+132 · vivos 3945 · µs cuadro 78314 principal 28555 simulación 45777
+133 · vivos 3930 · µs cuadro 92408 principal 32189 simulación 40317
+134 · vivos 3930 · µs cuadro 70559 principal 29388 simulación 35747
+135 · vivos 3896 · µs cuadro 91366 principal 34446 simulación 36424
+137 · vivos 3854 · µs cuadro 66258 principal 17195 simulación 46782
+138 · vivos 3854 · µs cuadro 75954 principal 29150 simulación 45766
+139 · vivos 3797 · µs cuadro 71322 principal 32895 simulación 32908
+140 · vivos 3797 · µs cuadro 77650 principal 28806 simulación 47754
+141 · vivos 3733 · µs cuadro 79846 principal 32513 simulación 41392
+142 · vivos 3733 · µs cuadro 61268 principal 28028 simulación 239
+143 · vivos 3669 · µs cuadro 64822 principal 18264 simulación 42604
+144 · vivos 3653 · µs cuadro 67711 principal 28758 simulación 34851
+145 · vivos 3589 · µs cuadro 83704 principal 35346 simulación 29144
+146 · vivos 3569 · µs cuadro 67342 principal 28738 simulación 33661
+147 · vivos 3505 · µs cuadro 80758 principal 30127 simulación 33642
+150 · vivos 3380 · µs cuadro 73574 principal 28060 simulación 30268
+151 · vivos 3316 · µs cuadro 64091 principal 28186 simulación 30671
+152 · vivos 3259 · µs cuadro 82729 principal 29999 simulación 37101
+153 · vivos 3195 · µs cuadro 83328 principal 31268 simulación 46447
+154 · vivos 3131 · µs cuadro 58965 principal 29067 simulación 362
+155 · vivos 3067 · µs cuadro 62529 principal 22739 simulación 36412
+156 · vivos 3003 · µs cuadro 75704 principal 26802 simulación 44575
+157 · vivos 2939 · µs cuadro 69831 principal 29428 simulación 25886
+158 · vivos 2875 · µs cuadro 58646 principal 26246 simulación 26283
+159 · vivos 2853 · µs cuadro 71037 principal 25699 simulación 32052
+162 · vivos 2661 · µs cuadro 66497 principal 26659 simulación 26338
+163 · vivos 2597 · µs cuadro 54893 principal 24298 simulación 26105
+164 · vivos 2533 · µs cuadro 68096 principal 32627 simulación 24389
+165 · vivos 2469 · µs cuadro 63423 principal 22808 simulación 36494
+169 · vivos 2213 · µs cuadro 51864 principal 20595 simulación 22240
+170 · vivos 2149 · µs cuadro 78807 principal 29579 simulación 44703
+171 · vivos 2085 · µs cuadro 91596 principal 20170 simulación 62730
+176 · vivos 1765 · µs cuadro 50141 principal 17155 simulación 26002
+177 · vivos 1701 · µs cuadro 65349 principal 17055 simulación 45177
+179 · vivos 1573 · µs cuadro 50318 principal 11908 simulación 35929
+180 · vivos 1509 · µs cuadro 58656 principal 19307 simulación 34280
+181 · vivos 1445 · µs cuadro 53105 principal 15948 simulación 30253
+187 · vivos 1061 · µs cuadro 67754 principal 12180 simulación 53167
+Tiempo hasta el último daño desde lanzamiento · 14.26237 s de pared · reloj del efecto 3.99999999999999
+ZAR · fin daño 365 · bajas/edificios/árboles (4000, 36, 2755) · vivos 0 · cola máxima 0.0
+Previo · µs {"frames":110,"mean":64932,"over_16ms":110,"p95":89340,"p99":117865,"peak":196798}
+Onda · µs {"frames":242,"mean":23502,"over_16ms":99,"p95":78314,"p99":91596,"peak":94188}
+Principal · µs {"frames":242,"mean":10919,"over_16ms":67,"p95":30127,"p99":35346,"peak":44804}
+Trabajador · µs {"frames":242,"mean":8313,"over_16ms":59,"p95":42604,"p99":48722,"peak":62730}
+Disipación · µs {"frames":268,"mean":3199,"over_16ms":1,"p95":4758,"p99":5506,"peak":20775}
+ZAR VISTA | errores 0

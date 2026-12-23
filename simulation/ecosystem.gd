@@ -45,6 +45,15 @@ var sounds:=SoundEvents.new()
 var map:Basin
 var trails:Trails
 var rng:=RandomNumberGenerator.new()
+# Visual events are copied at the moment of contact, before freeing
+# navigation and combat slots. A renderless simulation allocates none.
+var witnesses:=Rect2()
+var reactions:=[]
+func reaction(pos:Vector3,cause:int,id:int,source:=Vector2i.ZERO,height:=1.,subject:=0,slot:=Vector3i.ZERO):
+	if witnesses.has_area() and witnesses.has_point(Vector2(pos.x,pos.z)):
+		reactions.append([pos,cause,id,source,height,subject,slot])
+
+var ash:Dictionary[Vector2i,Vector3i]={}
 var trees:Dictionary[Vector2i,Plant]={}
 var stones:Dictionary[Vector2i,float]={}
 var changes:Dictionary[Vector2i,bool]={}
@@ -97,6 +106,7 @@ func _init(model:Basin):
 	trails=Trails.new(map)
 	rng.seed=map.world_seed+789
 	for n in 10: schedule.append([])
+	if map.edits.ocean: return
 	if map.version>1:
 		_populate()
 		trails.build()
@@ -141,7 +151,7 @@ func _populate():
 			if not trails.bank[i]: continue
 			var j:=map.index(x,z)
 			var rock:float=(.005+.185*map.minerals[j])*map.settings.resources*.01
-			if map.geography[j]==Basin.PLAIN and map.margin[j]>9.: rock*=.14
+			if map.geography[j]==Basin.PLAIN and map.margin[j]>9.: rock*=.48 if map.channels.is_empty() else .14
 			if rng.randf()<rock*(1.-map.meadow[j]):
 				stones[c]=rng.randf_range(.19,.69)
 				available_stone+=stone_yield(c)
@@ -158,13 +168,35 @@ func _populate():
 		var rain:=map.moisture_map[j]
 		var roll:=rng.randf()
 		var kind:int
-		if temp<.4 or map.geography[j]==Basin.MOUNTAIN:
+		if map.settings.has("layout"):
+			kind=_grove(c,j,roll)
+		elif temp<.4 or map.geography[j]==Basin.MOUNTAIN:
 			kind=1 if roll<.56 else (0 if roll<.91 else 6)
 		elif rain>.55 and map.fertility[j]>.48:
 			kind=2 if roll<.24 else (3 if roll<.43 else (5 if roll<.55 else (4 if roll<.78 else 6)))
 		else:
 			kind=0 if roll<.32 else (1 if roll<.47 else (4 if roll<.67 else (6 if roll<.82 else 5)))
 		_add(c,kind,true)
+
+# Keep the legacy seed sequence for pre-layout worlds. The canopy density
+# already includes clearings and the meadow. Two continuous fields select
+# neighbouring stands within it, with some overlap along the ecotones.
+func _grove(c:Vector2i,j:int,roll:float) -> int:
+	var cold:=map.temperature[j]<.4 or map.geography[j]==Basin.MOUNTAIN
+	var bank:=1.-smoothstep(3.,12.,map.margin[j])
+	var mix_field:=map.noise.get_noise_2d(c.x*.039+73.,c.y*.044-18.)
+	var local:=map.noise.get_noise_2d(c.x*.082-54.,c.y*.078+22.)
+	var grove:=.48+mix_field*.98+.27*local+.68*(map.moisture_map[j]-.5)+bank*.16
+	var broad:=clampf(grove,.08,.94) if not cold else .095
+	if roll>broad:
+		return 1 if (roll-broad)/(1.-broad)<clampf(.48+local*.83,.1,.88) else 0
+	var species:=map.noise.get_noise_2d(c.x*.052+12.,c.y*.048+51.)
+	var leaf:=species*.81+.46*(roll/broad-.5)+.19*local
+	if cold or leaf<-.24: return 6
+	if leaf>.345: return 4
+	if leaf>.172: return 3
+	if leaf>-.043: return 2
+	return 5
 
 func _add(c:Vector2i,kind:int,initial:=false) -> Plant:
 	var t:=Plant.new()
@@ -199,10 +231,11 @@ func _add(c:Vector2i,kind:int,initial:=false) -> Plant:
 	return t
 
 func suitable(c:Vector2i) -> bool:
-	return trails.site(c) and trails.costs[trails.index(c)]<2.85 and map.moisture(c.x,c.y)>.075
+	return not ash.has(c) and trails.site(c) and trails.costs[trails.index(c)]<2.85 and map.moisture(c.x,c.y)>.075
 
 func suitable_wild(c:Vector2i) -> bool:
-	if not trails.area.has_point(c) or trails.obstacles.has(c) or trails.clearings.has(c): return false
+	if map.craters.flood.has(c) or trails.wading.has(c): return false
+	if ash.has(c) or not trails.area.has_point(c) or trails.obstacles.has(c) or trails.clearings.has(c): return false
 	if map.version>1 and map.forest[map.index(c.x,c.y)]<.016: return false
 	var i:=trails.index(c)
 	if trails.occupied[i]>0 or trails.grade_at[i]>1.56: return false

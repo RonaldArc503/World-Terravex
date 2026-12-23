@@ -74,13 +74,21 @@ func idol(t:Town) -> ArrayMesh:
 
 func pier(t:Town) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c:=t.site.water
+	var c:=t.culture.dock
 	var from:=t.point(c)
 	var map:=t.eco.map
 	var delta:=map.shoreline(c.x,c.y)-from.x
 	var direction:=signf(delta)
 	var deck:=map.water_at(c.x,c.y)-from.y+.44
 	var reach:=absf(delta)+2.15
+	if t.port.Coast.is_sea(map):
+		# The sea pier is modelled along +X then rotated toward its berth.
+		var water:=t.port.berth(t)
+		var distance:=minf(3.,Vector2(c).distance_to(water))
+		reach=distance-.91
+		delta=.78
+		direction=1.
+		deck=map.water_at(water.x,water.y)-from.y+.44
 	var count:=ceili(reach/.24)
 	var step:=reach/count
 	var pivot:=absf(delta)+.16

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuenca del Ámbar · Suelo y alcance de la Zar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1120px;padding:24px clamp(12px,4vw,48px) 50px;background:#101e20;color:#eeeada;font:16px/1.5 system-ui,sans-serif}
+h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.2;margin:10px 0}
+h1{font-size:clamp(30px,5vw,48px)}
+h2{margin-top:38px;font-size:29px}
+p{margin:8px 0 16px;color:#c4d6ca}
+small{color:#f6cb75;letter-spacing:2px;font-weight:bold}
+a{color:#f6cb75;text-underline-offset:4px}
+section{display:flex;gap:6px;flex-wrap:wrap}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{background:#203637;padding:8px 14px;border:1px solid #46615b;cursor:pointer;font-size:15px}
+input:focus-visible+label{outline:2px solid white;outline-offset:2px}
+input:checked+label{background:#f4cb7d;color:#192620;border-color:#ffe7b5}
+figure{display:none;width:100%;margin:4px 0 0}
+input:checked+label+figure{display:block;order:1}
+img{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #51695b}
+figcaption{color:#b2cbbf;margin-top:5px;font-size:14px}
+</style>
+<small>CUENCA DEL ÁMBAR</small>
+<h1>Del sendero a la plaza</h1>
+<p>Alterna las capturas del juego para comparar el mismo lugar y el mismo encuadre.</p>
+<section aria-label="Suelo en Casas">
+<input type="radio" name="suelo" id="anterior"><label for="anterior">Antes</label>
+<figure><img src="antes.png" alt="Casas sobre suelo de tierra con calzadas beige"></figure>
+<input type="radio" name="suelo" id="actual" checked><label for="actual">Ahora</label>
+<figure><img src="casas.png" alt="Hierba entre las parcelas y calles de adoquines grises"></figure>
+</section>
+<h2>Cómo crece el empedrado</h2>
+<p>Para aislar el cambio, se varió la investigación en una copia de Molinos. Los edificios, los cultivos y el tránsito son los mismos en las cuatro vistas.</p>
+<section aria-label="Eras en Molinos">
+<input type="radio" name="era" id="e0" checked><label for="e0">Fundación</label>
+<figure><img src="era-0.png" alt="Senderos de tierra y patios verdes"></figure>
+<input type="radio" name="era" id="e1"><label for="e1">Sílex</label>
+<figure><img src="era-1.png" alt="Primeras losas junto a las provisiones"></figure>
+<input type="radio" name="era" id="e2"><label for="e2">Artesanía</label>
+<figure><img src="era-2.png" alt="Calles empedradas hacia los talleres y los pozos"></figure>
+<input type="radio" name="era" id="e3"><label for="e3">Fortificación</label>
+<figure><img src="era-3.png" alt="La piedra alcanza los accesos a las casas"></figure>
+</section>
+<p><a href="detalle.png">Ver las losas de cerca</a> · <a href="barrios-barrio.png">Ver los barrios</a></p>
+<h2>La Zar en la ribera</h2>
+<p>La guía roja marca las 77 casillas de la onda y la dorada delimita el cráter de 22. Al abrirse la orilla, el río entra en la depresión.</p>
+<section aria-label="Lanzamiento de la Zar">
+<input type="radio" name="zar" id="mira" checked><label for="mira">Apuntado</label>
+<figure><img src="alcance.png" alt="Anillos de la Zar sobre la orilla del río"></figure>
+<input type="radio" name="zar" id="onda"><label for="onda">Expansión</label>
+<figure><img src="onda.png" alt="Frente de la onda cerca del límite de alcance"></figure>
+<input type="radio" name="zar" id="final"><label for="final">Después</label>
+<figure><img src="huella.png" alt="Cráter inundado y bosque conservado fuera del círculo"></figure>
+</section>
+<p><a href="eras.txt">Resultados de las pruebas</a> · <a href="destruccion.txt">Pruebas de alcance</a></p>
+</html>

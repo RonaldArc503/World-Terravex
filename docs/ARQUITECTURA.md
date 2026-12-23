@@ -171,7 +171,14 @@ Cada `Settlement` conserva los daños por tipo e índice y los insumos gastados.
 | 6h · Ejército y defensa civil | [Fase 16.2](EJERCITO.md) con guarniciones, moral, refugios, proyectiles e impactos simulados, sonido y seguimiento individual. |
 | 6i · Rendimiento | [Fase 16.3](RENDIMIENTO-16.3.md) con descarte visual, búsquedas compartidas, recuperación de pasos, Atlas por sectores y guardado incremental. |
 | 6j · Estrategia | [Fase 16.4](ESTRATEGIA.md) con diplomacia bilateral, campañas simultáneas, control territorial, reconstrucción, animación de combate y pruebas de continuidad. |
-| 7 · Escala | Ejecutar una hora con miles de agentes completos, cambios de cámara y autoguardado. Comprobar p99, memoria estable, temperaturas y ausencia de colas crecientes. |
+| 7 · Escala | [Fase 16.6](ESCALA-16.6.md). Una hora activa con 2.200 habitantes iniciales, cámara móvil, Atlas y autoguardado. Se completaron 36.000 pasos a ×1 sin cola registrada. Queda pendiente estabilizar la memoria y reducir el p99 de 37,59 ms. |
+| 7a · Seguimiento | Separar el crecimiento del mundo del coste de las texturas y mallas retenidas. Repetir la prueba con una aldea desarrollada y la guerra masiva a ×5. |
+| 7b · Campañas y población | [Conquista simultánea](MENU.md#ataques-simultáneos) y [nacimientos en paralelo](FAMILIAS.md). Pruebas en Godot con `tests/campaign_speed.gd`, `tests/incitement.gd` y `tests/growth_campaign.gd`. Queda por medir el crecimiento sostenido durante una hora con esta natalidad. |
+| 7c · Expansión imperial y poderes | [Migraciones, vivienda, catástrofes y recuperación](PODERES.md). Validación de caravanas con bebés, cinco semillas, daños durante un asedio y guardados en recuperación. |
+| 7d · Impactos y Eclipse mundial | [Bombas en pixel art 2.5D, onda expansiva, desintegración y sonidos](IMPACTOS.md). Pruebas de guardado durante el impacto, regeneración, cuatro reinos y uso simultáneo. |
+| 7e · Fundación manual | [Mundos sin humanos](PARTIDAS.md#mundos-sin-humanos). Primer asentamiento por clic, desaparición de los títulos al quedar despoblados y carga de partidas anteriores. |
+| 7f · Semillas y partidas | [Llanuras y lagos independientes](GEOGRAFIA.md#llanuras-y-lagos-independientes), selección aleatoria y [eliminación de partidas anteriores](PARTIDAS.md#eliminar-una-partida-anterior). |
+| 8 · Clima estacional (propuesta) | Estaciones, temperatura, nieve y sequías. Validar sus efectos en el ecosistema y la agricultura antes de ampliar la economía. |
 
 Riesgos dominantes al ampliar el mapa son el sobredibujo de copas, los tirones al generar sectores, las búsquedas simultáneas y el crecimiento del historial. Evaluar LOD por tamaño proyectado en cámara ortográfica, precarga y reutilización de lotes, presupuestos de consultas y compactación del registro. Eliminar detalle visual lejano sin eliminar individuos. Medir por separado render, simulación y serialización. Una prueba de caminantes mide solo una parte del coste futuro.
 

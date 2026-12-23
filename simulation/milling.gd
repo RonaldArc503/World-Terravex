@@ -45,10 +45,10 @@ func active(t,index:int) -> bool:
 func develop(t):
 	if completed>=NAMES.size() or completed!=sites.size() or t.lodge<0 or t.fields.size()<4: return
 	if not t.tech.known(t.tech.LAMELLAR) or t.living.size()<8: return
-	if t.family.expected(t)>t.family.beds(t) or t.completed<t.huts.size(): return
+	if t.completed<t.huts.size() or (survey.project<0 and t.tick%120!=0): return
 	if completed==2 and t.fields.size()<6: return
 	if completed==MANOR and t.tech.era()<3: return
-	if survey.project<0 and t.tick%120!=0: return
+	if t.family.expected(t)>t.family.beds(t): return
 	var free:Vector2i=t.trades._free(t)
 	var cost:Vector2i=COST[completed]
 	if free.x<cost.x+4 or free.y<cost.y+1: return
@@ -115,7 +115,8 @@ func valid(t,used:Dictionary) -> bool:
 	if survey.radius<1 or survey.radius>t.nav.area.size.x or survey.cursor<0 or (survey.project!=-1 and survey.cursor>=(2*survey.radius+1)**2): return false
 	for i in sites.size():
 		var size:Vector2i=Plan.SIZES[Plan.MILL+i]
-		if not t.nav.walkable(door(i)) or t.nav.regions[t.nav.index(door(i))]!=t.nav.regions[t.nav.index(t.site.store)]: return false
+		if not t.nav.historic(door(i)): return false
+		if t.nav.altered.is_empty() and t.nav.regions[t.nav.index(door(i))]!=t.nav.regions[t.nav.index(t.site.store)]: return false
 		for y in size.y:
 			for x in size.x:
 				var c:=sites[i]+Vector2i(x,y)

@@ -14,6 +14,7 @@ static func temper(t,p) -> int:
 
 # Share one local threat map between families, doors and escape routes.
 class Danger:
+	var civil_defence:=false
 	var bins:Dictionary[Vector2i,Array]={}
 	var cache:Dictionary[Vector2i,Vector2i]={}
 	var front:=NONE
@@ -52,7 +53,9 @@ static func capacity(t,h) -> int:
 	if h.stage!=4 or (not t.damage.sites.is_empty() and not t.damage.available(t.Damage.HOUSE,t.huts.find(h))): return 0
 	if h.kind==t.LODGE:
 		var places:=5
-		for gate in t.works.gates:
+		for i in t.works.gates.size():
+			if t.damage.leveled(t.Damage.GATE,i): continue
+			var gate:Dictionary=t.works.gates[i]
 			if gate.level>0 and not gate.damaged and t.works.alarm<0: places+=2*gate.level
 		return places
 	return 3 if h.kind==t.HOUSE else int(h.kind==t.SHELTER)*2
@@ -158,6 +161,16 @@ static func _exposed(t,p) -> bool:
 	if p.service.alert in [Army.RESIST,Army.DOWN,Army.RALLY,Army.SURRENDER]: return false
 	return not p.booked or p.task in [t.ENGINEER,t.GRIND,t.BAKE,t.RAISE,t.FETCH,t.DOUSE]
 
+# Decide once per theatre. A mixed coalition can include several species.
+static func civil_defence(net,t:Town) -> bool:
+	if net.realms.civil_combat: return true
+	var residents:String=net.realms.species(t.number)
+	if net.realms.species(net.origin)!=residents: return true
+	if net.campaign is Dictionary and net.coalition:
+		for f in net.network.strategy.fronts:
+			if f.dest==t.number and f.battle_at>=0 and net.realms.species(f.origin)!=residents: return true
+	return false
+
 static func _alarm(net,t:Town,p:Town.Person,risk:Danger,used:Dictionary):
 	var s:=p.service
 	s.until=0
@@ -165,7 +178,7 @@ static func _alarm(net,t:Town,p:Town.Person,risk:Danger,used:Dictionary):
 	var c:=risk.closest(p.cell)
 	var d:=p.cell.distance_squared_to(c)
 	var nature:=temper(t,p)
-	var fit:=p.age>=18 and p.age<65 and p.energy>.2 and not p.due and s.health>55 and s.morale>=34
+	var fit:=risk.civil_defence and p.age>=Town.Family.ADULT and p.age<65 and p.energy>.2 and not p.due and s.health>55 and s.morale>=34
 	var brave:=fit and nature==BRAVE
 	var pressed:=fit and nature==NORMAL and (d<=16 or (t.tick-s.hit<20 and d<=64))
 	var battle:bool=net.campaign.battle_at>=0
@@ -205,9 +218,10 @@ static func reservations(net) -> Dictionary:
 
 static func rehouse(net,host):
 	var used:=reservations(net)
+	if used.is_empty(): return
 	for t in net.towns:
-		for p in t.living:
-			var s=p.service
+		for p:Town.Person in t.living:
+			var s:=p.service
 			var slot:Vector2i=s.refuge
 			if slot.x!=host.number: continue
 			var h=host.huts[slot.y]
@@ -225,6 +239,7 @@ static func update(net):
 	var t:Town=net.towns[net.dest]
 	if t.tick%3!=0 and war.battle_at!=t.tick: return
 	var risk:=Danger.new()
+	risk.civil_defence=civil_defence(net,t)
 	var occupied:Dictionary[Vector2i,bool]={}
 	for id in net.party:
 		var enemy:=t.people[id]

@@ -7,6 +7,7 @@ var risk:=preload("res://simulation/fire_risk.gd").new()
 const LIFE:=260
 const REACH:=3
 var fires:Dictionary[Vector2i,int]={}
+var ground:Dictionary[Vector2i,int]={}
 var wet:Dictionary[Vector2i,int]={}
 var burned:=0
 var extinguished:=0
@@ -23,12 +24,23 @@ func light(sim:Sim,c:Vector2i) -> bool:
 	revision+=1
 	return true
 
+func light_ground(sim:Sim,c:Vector2i) -> bool:
+	if sim.map.craters.flood.has(c): return false
+	if fires.has(c): return true
+	var fuel:=1.-sim.map.moisture(c.x,c.y)
+	var duration:=24 if sim.nav.paved.has(c) else 65+roundi(55*fuel)
+	ground[c]=sim.tick+clampi(duration-sim.weather.damp/2,15,120)
+	now=sim.tick
+	fires[c]=now
+	revision+=1
+	return true
+
 func douse(c:Vector2i,radius:=5) -> int:
 	var count:=0
 	for cell in fires.keys():
 		if c.distance_squared_to(cell)<=radius*radius:
 			fires.erase(cell)
-			wet[cell]=now+180
+			if not ground.erase(cell): wet[cell]=now+180
 			count+=1
 	if count: revision+=1
 	return count
@@ -65,6 +77,13 @@ func advance(sim:Sim):
 	if not fires.is_empty():
 		for c in fires.keys():
 			var age:=sim.tick-fires[c]
+			if ground.has(c):
+				if now>=ground[c]:
+					ground.erase(c)
+					fires.erase(c)
+					revision+=1
+				elif age==32: _embers(sim,c,age)
+				continue
 			var tree:Sim.Ecosystem.Plant=sim.eco.trees.get(c)
 			if not tree or age>=LIFE:
 				fires.erase(c)
@@ -129,7 +148,7 @@ func encounter(sim:Sim):
 					a.path=route
 					a.waypoint=1
 		elif contact or (nearest<=9 and t.tech.known(t.tech.LAMELLAR) and _clear(sim,target.cell,a.cell)):
-			sim.take_prey(i)
+			sim.take_prey(i,true)
 			hunted+=1
 			target.appetite=maxf(0.,target.appetite-.58)
 			target.energy=maxf(0.,target.energy-.06)
@@ -172,21 +191,29 @@ func _bite(sim:Sim,t:Town,p:Town.Person,index:int):
 func capture(sim:Sim) -> Dictionary:
 	var live:=fires.duplicate()
 	for c in live.keys():
-		if not sim.eco.trees.has(c): live.erase(c)
+		if not sim.eco.trees.has(c) and not ground.has(c): live.erase(c)
 	var damp:=wet.duplicate()
 	for c in damp.keys():
 		if not sim.eco.trees.has(c): damp.erase(c)
-	return {"fires":live,"wet":damp,"burned":burned,"attacks":attacks,"hunted":hunted,
+	var result:={"fires":live,"wet":damp,"burned":burned,"attacks":attacks,"hunted":hunted,
 		"extinguished":extinguished,"buckets":Brigade.capture(sim),"risk":risk.capture()}
+	if not ground.is_empty(): result.ground=ground.duplicate()
+	return result
 
 func restore(sim:Sim,data) -> bool:
 	if not data is Dictionary or not data.get("fires") is Dictionary: return false
 	for key in ["burned","attacks","hunted","extinguished"]:
 		if not data.get(key) is int or data[key]<0: return false
 	if data.burned>sim.eco.deaths or data.hunted>sim.kills: return false
+	var patches=data.get("ground",{})
+	if not patches is Dictionary: return false
+	for c in patches:
+		if not c is Vector2i or not sim.nav.area.has_point(c) or not data.fires.has(c): return false
+		if not patches[c] is int or patches[c]<=sim.tick or patches[c]>sim.tick+120: return false
+		ground[c]=patches[c]
 	for c in data.fires:
 		var start=data.fires[c]
-		if not c is Vector2i or not sim.eco.trees.has(c) or not start is int: return false
+		if not c is Vector2i or (not sim.eco.trees.has(c) and not ground.has(c)) or not start is int: return false
 		if start<0 or start>sim.tick or sim.tick-start>=LIFE: return false
 		fires[c]=start
 	if not data.get("wet") is Dictionary: return false

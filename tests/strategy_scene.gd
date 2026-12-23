@@ -1,9 +1,7 @@
 extends "res://tests/realm_scene.gd"
 
 func option(label:String):
-	click(game.toolbar.headers[2].get_center())
-	check(game.toolbar.items.has(label),"Menú "+label)
-	click(game.toolbar.items[label].get_center())
+	menu(game.toolbar.REALMS,label)
 
 func _run():
 	folder="res://docs/pruebas/estrategia/"
@@ -22,6 +20,13 @@ func _run():
 		return
 	var n:=sim.routes
 	var s=n.strategy
+	# The coordinated assault fixture now starts with both houses sworn to Olmeda.
+	# Release their columns before testing a separate war between them.
+	for house in [0,3]:
+		if n.realms.seats[house].capital!=house:
+			s._release_oaths(n,[house])
+			n.campaign._breakaway(n.realms,house,sim.town.family.clock)
+			s._realign(n,[house])
 	var id:int=s.declare(n,0,3,"Disputa por los pasos")
 	check(id>0 and s.mobilize(n,0,3,3),"Dos guerras")
 	var t:=n.towns[1]
@@ -41,7 +46,7 @@ func _run():
 	game.paused=true
 	var tick:=sim.tick
 	await snap("asedio")
-	click(game.toolbar.headers[2].get_center())
+	click(game.toolbar.headers[game.toolbar.REALMS].get_center())
 	await snap("reinos")
 	click(game.toolbar.items.wars.get_center())
 	await snap("guerras")
@@ -66,11 +71,15 @@ func _run():
 	for key in ["enemies","disputed","columns","wars_map","allies"]: option(key)
 	option("wars")
 	await snap("lista")
-	click(panel.origin+Vector2(90,192))
+	for rect:Rect2 in panel.buttons:
+		var action:Array=panel.buttons[rect]
+		if not action.is_empty() and action[0]=="unit":
+			click(rect.get_center())
+			break
 	check(game.follow>=game.population,"Localizar una columna")
 	game.zoom=game.target_zoom
 	await snap("columna")
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado con dos guerras")
 	if "--example" in OS.get_cmdline_user_args():
 		var manual:=game.save_folder+"/"+game.saves.active_id+"/manual.sav"
@@ -98,8 +107,8 @@ func _run():
 	await snap("cronica")
 	check(panel.history and panel.count==1,"Archivo independiente")
 	if "--example" not in OS.get_cmdline_user_args():
-		menu(5,KEY_F13)
-		check(game.sim.routes.strategy.wars.size()==2 and game.paused,"Ejemplo accesible desde Partida")
+		menu(game.toolbar.SETTINGS,KEY_F13)
+		check(game.sim.routes.strategy.wars.size()==2 and game.paused,"Ejemplo accesible desde Configuración")
 		await snap("dos-guerras")
 	print("ESCENA ESTRATÉGICA | errores ",errors)
 	quit(int(errors>0))

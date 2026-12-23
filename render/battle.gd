@@ -118,7 +118,8 @@ func _pose(camp,p:Town.Person,right:Vector3,now:float,remaining:float,audible:bo
 		figure.position=pos
 	if not audible: return
 	if last<s.hit:
-		if s.reaction==Combat.PARRY: sound.cue(Sound.CLANG,p.id)
+		if s.reaction==Combat.PARRY:
+			if not (p.gear&8): sound.cue(Sound.CLANG,p.id)
 		elif s.reaction==Combat.BLOCK: sound.cue(Sound.WOOD,p.id)
 		elif s.reaction!=Combat.DODGE:
 			sound.cue(Sound.THUD,p.id)
@@ -255,11 +256,12 @@ var particles:=0
 
 func _ruins(g):
 	particles=0
-	if g.camp.far: return
+	if g.camp.far or not g.sim.town: return
 	var tick:int=g.sim.town.tick
 	for t in g.sim.routes.towns:
 		for k:Vector2i in t.damage.sites:
 			var d:Dictionary=t.damage.sites[k]
+			if d.get("leveled",false) and not d.repair: continue
 			var pos:Vector3=t.damage.point(t,k)
 			if not g.camera.is_position_in_frustum(pos): continue
 			var base:Vector2=g.camera.unproject_position(pos).round()
@@ -267,7 +269,7 @@ func _ruins(g):
 			var seed_id:=k.x*13+k.y
 			for i in 8:
 				var rubble:=Vector2((i*17+seed_id)%31-15,(i*7)%11-4)
-				if d.hp<55: g.draw_rect(Rect2((base+rubble*scale).round(),Vector2(4,3)*scale),Color("56433b") if i%2 else Color("8e7556"))
+				if d.hp<55 and not d.get("leveled",false): g.draw_rect(Rect2((base+rubble*scale).round(),Vector2(4,3)*scale),Color("56433b") if i%2 else Color("8e7556"))
 			if d.fire>0:
 				if fire_tick!=tick and tick%8==0 and g.speed>0 and not g.get_parent().paused: sound.cue(Sound.FIRE,seed_id)
 				if k.x==t.Damage.HOUSE: continue # Roof flames use the forest shader.

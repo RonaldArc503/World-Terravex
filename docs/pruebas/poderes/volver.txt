@@ -1,0 +1,11 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Lanzamiento guardado con 500 vecinos
+Bomba Zar · 498 bajas · 30 ruinas · 17 árboles
+OK · Impacto masivo
+OK · Recarga inmediata
+Ceniza restante 598 de 1793
+OK · Regeneración parcial
+OK · Recarga a mitad de recuperación
+OK · Suelo recuperado
+RECUPERACIÓN · errores 0

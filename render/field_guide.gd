@@ -4,11 +4,13 @@ const Eco=preload("res://simulation/ecosystem.gd")
 const Walkers=preload("res://simulation/walkers.gd")
 const Forest=preload("res://render/forest.gd")
 const Valley=preload("res://render/valley.gd")
+const Bridge=preload("res://render/bridge.gd")
 const Camp=preload("res://render/camp.gd")
 const Town=preload("res://simulation/settlement.gd")
 var camp:Camp
 var town:Town
 const Network=Walkers.Routes
+const LIMIT_NOTICE:="Límite de %d humanos por reino"%Network.HUMAN_LIMIT
 const RoutePanel=preload("res://render/route_panel.gd")
 var route_panel:=RoutePanel.new()
 var tags:=preload("res://render/town_tags.gd").new()
@@ -44,12 +46,15 @@ var terrain:Valley
 var opened:=false
 var planting:=false
 var fire_tool:=0
+const Nature=preload("res://simulation/nature.gd")
+var notice:=Rect2()
 var creature:=-1
 var placed:=0
 var cancel_placement:=Rect2()
 var selected:Eco.Plant
 var stone:=NONE
 var preview:=NONE
+var pointer:=Vector2.INF
 var followed:=-1
 var speed:=1
 var show_land:=false
@@ -79,7 +84,7 @@ func bind(model:Walkers,cam:Camera3D,woods:Forest,ground:Valley,village:Camp):
 	trades_open=false
 	page=0
 	family_open=false
-	camp_open=town!=null and not town.people.is_empty() and not opened
+	camp_open=town!=null and not town.living.is_empty() and not opened
 	residents.clear()
 	relatives.clear()
 	eco=model.eco
@@ -103,9 +108,40 @@ func select_town(number:int):
 	plots.clear()
 	buildings.clear()
 
+# Clear only the lost settlement's selections. The player may still be
+# using a brush, following an animal or placing a new population.
+func release_village() -> bool:
+	var close:=camp_open or routes_open or realms_open or port_open
+	if close:
+		camp_open=false
+		_close_village_panels()
+		residents.clear()
+		relatives.clear()
+		plots.clear()
+		buildings.clear()
+	hut_id=-1
+	field_id=-1
+	page=0
+	for other in sim.routes.towns:
+		if not other.living.is_empty():
+			town=other
+			break
+	return close
+
 func clear():
 	strategy_panel.tab=""
+	strategy_panel.cancel_choice()
 	creature=-1
+	_close_village_panels()
+	selected=null
+	stone=NONE
+	hut_id=-1
+	field_id=-1
+	followed=-1
+	planting=false
+	fire_tool=0
+
+func _close_village_panels():
 	port_open=false
 	harbor.tracking=false
 	realms_open=false
@@ -130,17 +166,70 @@ func clear():
 	realm_panel.well_index=-1
 	realm_panel.tower_index=-1
 	routes_open=false
-	selected=null
-	stone=NONE
-	hut_id=-1
-	field_id=-1
-	followed=-1
-	planting=false
-	fire_tool=0
+
+func power_for(code:int) -> int:
+	return Nature.KEYS.find(code)
+
+func set_speed(rate:int):
+	speed=clampi(rate,1,5)
+	notify("Velocidad   ×%d"%speed)
+
+# Intersect the raised, sloped planks before the terrain below them. A
+# diagonal span is drawn on softened corners but damage belongs to a cell.
+func _deck_target(screen:Vector2,ground:Vector3,douse:bool) -> Vector3:
+	var origin:=camera.project_ray_origin(screen)
+	var ray:=camera.project_ray_normal(screen)
+	var depth:=INF if ground==Vector3.INF else (ground-origin).dot(ray)+.05
+	var target:=Vector3.INF
+	for t in sim.routes.towns:
+		var bridge:=t.crossing
+		if not bridge.exists() or t.damage.leveled(Town.Damage.BRIDGE) or (bridge.seaway and bridge.seaway.broken): continue
+		var b:=Bridge.surface_point(t,0)
+		for i in bridge.length():
+			var a:=b
+			b=Bridge.surface_point(t,i+1)
+			var left:=bridge.solid(i) or (douse and bridge.gaps.has(i))
+			var right:=bridge.solid(i+1) or (douse and bridge.gaps.has(i+1))
+			if not left and not right: continue
+			var edge:=b-a
+			var across:=edge.cross(Vector3.UP).normalized()
+			var hit=Plane(a,b,a+across).intersects_ray(origin,ray)
+			if hit==null: continue
+			var offset:Vector3=hit-a
+			var along:=offset.dot(edge)/edge.length_squared()
+			if absf(offset.dot(across))>1.08: continue
+			# Cover the small notch between adjacent planks at a bend.
+			if along<0. and offset.length_squared()>.14: continue
+			if along>1. and (offset-edge).length_squared()>.14: continue
+			# Only the broken tips remain near a gap or a construction front.
+			if (not left and along<.88) or (not right and along>.12): continue
+			var distance:float=(hit-origin).dot(ray)
+			if distance>=depth: continue
+			depth=distance
+			target=bridge.deck_point(t,i if along<.5 else i+1)
+	return target
 
 func fire_at(screen:Vector2):
-	var at:=ground_cell(screen)
-	if at==NONE: return
+	var point:=ground_point(screen)
+	var deck:=Vector3.INF
+	if fire_tool in [Nature.LIGHTNING,Nature.IGNITE,Nature.DOUSE]:
+		deck=_deck_target(screen,point,fire_tool==Nature.DOUSE)
+		if deck!=Vector3.INF: point=deck
+	if point==Vector3.INF: return
+	var at:=Vector2i(roundi(point.x),roundi(point.z))
+	if fire_tool>=sim.powers.VOID:
+		sim.powers.cast(sim,fire_tool,at)
+		return
+	if fire_tool==Nature.LIGHTNING:
+		Nature.cast(sim,point,true)
+		if deck!=Vector3.INF: notify("Rayo · puente en llamas" if sim.weather.lit else "Rayo · impacto en el puente")
+		else: notify("Rayo · "+("Incendio" if sim.weather.lit else "Impacto"))
+		return
+	if deck!=Vector3.INF:
+		if fire_tool==Nature.DOUSE: _douse(at,true)
+		elif Nature.cast(sim,deck,false): notify("Incendio en el puente")
+		else: notify("No se pudo incendiar el puente")
+		return
 	var px:=size.y/camera.size
 	var dist:=INF
 	var aim:=at
@@ -148,7 +237,7 @@ func fire_at(screen:Vector2):
 	for z in range(at.y-8,at.y+9):
 		for x in range(at.x-8,at.x+9):
 			var c:=Vector2i(x,z)
-			if not eco.trees.has(c) or (fire_tool==2 and not sim.wild.fires.has(c)): continue
+			if not eco.trees.has(c) or (fire_tool==Nature.DOUSE and not sim.wild.fires.has(c)): continue
 			var tree:=eco.trees[c]
 			var bottom:=camera.unproject_position(tree.point)
 			var top:=camera.unproject_position(tree.point+Vector3.UP*tree.height())
@@ -156,16 +245,21 @@ func fire_at(screen:Vector2):
 			if d<dist and d<maxf(5.,px*.72):
 				aim=c
 				dist=d
-	if fire_tool==2:
-		var count:=sim.wild.douse(aim)
-		for local in sim.routes.towns: count+=sim.wild.Brigade.cool(local,aim,5)
-		notify("Focos apagados · %d"%count)
-	elif sim.wild.light(sim,aim): notify("Árbol encendido")
-	else: notify("Elige un árbol sin fuego")
+	if fire_tool==Nature.DOUSE: _douse(aim,false)
+	elif Nature.cast(sim,_cell_point(aim),false): notify("Incendio iniciado")
+	else: notify("El fuego se apaga en el agua")
+
+func _douse(aim:Vector2i,bridge:bool):
+	var count:=sim.wild.douse(aim)
+	for local in sim.routes.towns: count+=sim.wild.Brigade.cool(local,aim,5)
+	notify(("Puente · " if bridge else "")+"Focos apagados · %d"%count)
 
 func notify(text:String):
 	message=text
 	timeout=2.35
+
+func _input(event:InputEvent):
+	if event is InputEventMouse: pointer=event.position
 
 func update_view(dt:float,follow:int,f:float):
 	fraction=f
@@ -178,11 +272,16 @@ func update_view(dt:float,follow:int,f:float):
 		stone=NONE
 		notify("La roca ya fue extraída")
 	if planting or creature>=0 or fire_tool:
-		preview=ground_cell(get_local_mouse_position())
+		var mouse:=get_local_mouse_position() if pointer==Vector2.INF else pointer
+		preview=NONE if get_parent().toolbar.covers(mouse) else ground_cell(mouse)
 	if timeout>0.: timeout-=dt
 	queue_redraw()
 
 func ground_cell(screen:Vector2) -> Vector2i:
+	var point:=ground_point(screen)
+	return NONE if point==Vector3.INF else Vector2i(roundi(point.x),roundi(point.z))
+
+func ground_point(screen:Vector2) -> Vector3:
 	var origin:=camera.project_ray_origin(screen)
 	var ray:=camera.project_ray_normal(screen)
 	var length:=(32.-origin.y)/ray.y
@@ -195,9 +294,9 @@ func ground_cell(screen:Vector2) -> Vector2i:
 				length+=step if p.y>sim.map.height(p.x,p.z) else -step
 				p=origin+ray*length
 			var cell:=Vector2i(roundi(p.x),roundi(p.z))
-			return cell if sim.nav.area.has_point(cell) else NONE
+			return p if sim.nav.area.has_point(cell) else Vector3.INF
 		length+=.4
-	return NONE
+	return Vector3.INF
 
 func _cell_point(c:Vector2i) -> Vector3:
 	return Vector3(c.x,sim.map.height(c.x,c.y),c.y)
@@ -242,7 +341,7 @@ func action(code:int):
 			if camp_open and town:
 				page=posmod(page+(1 if code==KEY_PAGEDOWN else -1),_pages())
 		KEY_F4:
-			if town and not town.people.is_empty():
+			if town and not town.living.is_empty():
 				camp_open=not camp_open
 				opened=false
 				planting=false
@@ -259,8 +358,7 @@ func action(code:int):
 				camp_open=false
 				planting=true
 		KEY_G:
-			speed=speed%5+1
-			notify("Velocidad   ×%d"%speed)
+			set_speed(speed%5+1)
 		KEY_F:
 			if not selected: return
 			var fruit:=eco.harvest(selected)
@@ -285,7 +383,34 @@ func action(code:int):
 				stone=NONE
 
 # Returns a follow index, -1 for a terrain selection, or -2 for a HUD click.
-func click(screen:Vector2) -> int:
+func pick_human(screen:Vector2) -> int:
+	if not town or planting or port_open or realms_open or routes_open or strategy_panel.choosing: return -1
+	for rect in panels:
+		if rect.has_point(screen): return -1
+	var px:=size.y/camera.size
+	var radius:=Vector2(maxf(4.,px*.42),maxf(5.,px*.77))
+	var best:=1.
+	var who:=-1
+	for local in sim.routes.towns:
+		for p in local.living:
+			if p.sheltered: continue
+			var pos:Vector3
+			if camp.crowd.centers.has(p.id): pos=camp.crowd.center(p)
+			elif camp.battle.formation.positions.has(p.id):
+				pos=camp.battle.formation.positions[p.id]+Vector3.UP*Camp.height_of(p)*.52
+			elif camp.figures.has(p.id) and camp.figures[p.id].visible:
+				pos=camp.figures[p.id].position+Vector3.UP*camp.figures[p.id].scale.y*.52
+			else: pos=p.current+Vector3.UP*Camp.height_of(p)*.52
+			var dist:=((camera.unproject_position(pos)-screen)/radius).length_squared()
+			if dist<best:
+				best=dist
+				who=p.id
+	if who<0: return -1
+	clear()
+	select_town(town.people[who].village)
+	return sim.animals.size()+who
+
+func click(screen:Vector2,check_people:=true) -> int:
 	for code in actions:
 		if actions[code].has_point(screen):
 			action(code)
@@ -300,6 +425,9 @@ func click(screen:Vector2) -> int:
 		if residents[id].has_point(screen) and town.people[id].alive:
 			clear()
 			return sim.animals.size()+id
+	if check_people:
+		var human:=pick_human(screen)
+		if human>=0: return human
 	for i in plots:
 		if plots[i].has_point(screen):
 			clear()
@@ -321,18 +449,9 @@ func click(screen:Vector2) -> int:
 	var id:=-1
 	if town:
 		for local in sim.routes.towns:
-			for p in local.living:
-				if camp.far or p.sheltered: continue
-				var pos:Vector3
-				if camp.crowd.centers.has(p.id): pos=camp.crowd.centers[p.id]
-				elif camp.figures.has(p.id) and (camp.figures[p.id].visible or camp.battle.formation.positions.has(p.id)):
-					pos=camp.battle.point(camp,p.id)+Vector3.UP*camp.figures[p.id].scale.y*.52
-				else: continue
-				var diff:=camera.unproject_position(pos)-screen
-				if absf(diff.x)<maxf(5.,px*.46) and absf(diff.y)<maxf(6.,px*.9):
-					select_town(local.number)
-					return sim.animals.size()+p.id
+			if local.settled() and local.living.is_empty(): continue
 			for i in local.works.gates.size():
+				if local.damage.leveled(Town.Damage.GATE,i): continue
 				var base:=local.point(local.works.gates[i].cell)
 				var top:=camera.unproject_position(base+Vector3.UP*3.1)
 				if Geometry2D.get_closest_point_to_segment(screen,camera.unproject_position(base),top).distance_to(screen)<px*1.84:
@@ -340,6 +459,7 @@ func click(screen:Vector2) -> int:
 					get_parent().open_forts(i)
 					return -2
 			for i in local.mill.sites.size():
+				if local.damage.leveled(Town.Damage.MILL,i): continue
 				var base:=local.mill.base(local,i)
 				var height:float=[5.2,2.7,3.1,3.3,4.9][i] if i<local.mill.completed else 1.4
 				var top:=camera.unproject_position(base+Vector3.UP*height)
@@ -348,6 +468,7 @@ func click(screen:Vector2) -> int:
 					get_parent().open_mills(i)
 					return -2
 			for i in local.huts.size():
+				if local.damage.leveled(Town.Damage.HOUSE,i): continue
 				var h:=local.huts[i]
 				var top:=h.base+Vector3.UP*(.16+h.progress()*1.18)
 				var distance:=camera.unproject_position(top).distance_to(screen)
@@ -358,6 +479,7 @@ func click(screen:Vector2) -> int:
 			if not local.fields.is_empty():
 				var cell:=ground_cell(screen)
 				for i in local.fields.size():
+					if local.damage.leveled(Town.Damage.CROP,i): continue
 					if Rect2i(local.fields[i].origin,Town.Plan.SIZES[Town.Plan.FIELD]).has_point(cell):
 						select_town(local.number)
 						field_id=i
@@ -665,8 +787,11 @@ func _draw_family(o:Vector2):
 	else:
 		_text(o+Vector2(10,233),"Vida en la aldea",TEXT,13)
 		_text(o+Vector2(10,252),"Bebés en camino   %d"%family_counts.w,LEAF,11)
-		_text(o+Vector2(10,269),"Llegadas de otros valles   %d"%family.arrivals,DIM,11)
-		var limit:=family.growth_limit(town,family_size+family_counts.w+town.arrivals_due,family.beds(town))
+		_text(o+Vector2(10,269),"Inmigrantes %d · Salidas %d"%[town.immigrants,town.emigrants] if town.immigrants+town.emigrants>0 else "Llegadas de otros valles   %d"%family.arrivals,DIM,11)
+		var expected:=family_size+family_counts.w+town.arrivals_due
+		var places:=family.beds(town,false)
+		var limit:=family.growth_limit(town,expected,places)
+		if town.completed>=2 and expected>places: limit="Faltan %d plazas permanentes"%(expected-places)
 		_text(o+Vector2(10,289),"Recursos y vivienda disponibles" if limit.is_empty() else limit,LEAF if limit.is_empty() else GOLD,10)
 		_text(o+Vector2(10,302),"Elige un nombre para ver su familia.",TEXT,10)
 	draw_line(o+Vector2(10,310),o+Vector2(179,310),LINE)
@@ -691,7 +816,8 @@ func _draw_production(o:Vector2,compact:bool):
 		buildings[i]=rect
 		if i==hut_id or rect.has_point(get_local_mouse_position()): draw_rect(rect,Color("37534a"))
 		_text(o+Vector2(10,y),h.title(i),TEXT,11)
-		if h.stage==4: _text(o+Vector2(116,y),"En uso",LEAF,11)
+		if not town.damage.available(Town.Damage.HOUSE,i): _text(o+Vector2(116,y),"Dañado",GOLD,11)
+		elif h.stage==4: _text(o+Vector2(116,y),"En uso",LEAF,11)
 		else: _bar(o+Vector2(105,y-7),71,h.progress(),GOLD)
 	if compact:
 		y+=18
@@ -920,10 +1046,11 @@ func _draw_placement():
 	var hint:="Un clic por criatura"
 	if timeout>0.: hint=message
 	elif creature==Walkers.HUMAN:
-		if preview==NONE or not sim.can_place(creature,preview): hint="Busca terreno libre"
+		if preview!=NONE and sim.nav.walkable(preview) and sim.human_limit_reached(preview): hint=LIMIT_NOTICE
+		elif preview==NONE or not sim.can_place(creature,preview): hint="Busca terreno libre"
 		else:
 			var host:=sim.host(preview)
-			hint="Se unirá a "+Network.Realms.place_name(host.number) if host else "Fundará una aldea independiente"
+			hint="Se unirá a "+Network.Realms.place_name(host.number) if host and not host.living.is_empty() else ("Repoblará el asentamiento" if host else "Fundará una aldea independiente")
 	_text(pt+Vector2(118,20),hint,TEXT,10)
 	cancel_placement=Rect2(pt+Vector2(337,4),Vector2(80,22))
 	draw_rect(cancel_placement,Color("466450"))
@@ -948,6 +1075,8 @@ func _count_shelter():
 			if town==local and person.task==Town.REST: sleepers[person.hut]=sleepers.get(person.hut,0)+1
 
 func _draw():
+	get_parent().finish_world_step()
+	notice=Rect2()
 	actions.clear()
 	panels.clear()
 	plots.clear()
@@ -959,6 +1088,7 @@ func _draw():
 	strategy_panel.map(self)
 	if creature>=0:
 		tags.draw(self)
+		strategy_panel.war_paths(self)
 		_draw_placement()
 		return
 	if camp.far: pass
@@ -980,8 +1110,8 @@ func _draw():
 				var sleep_at:=camera.unproject_position(town.huts[i].base+Vector3.UP*3.05).round()
 				draw_rect(Rect2(sleep_at-Vector2(18,13),Vector2(36,17)),BASE)
 				_text(sleep_at-Vector2(14,1),"Zz  %d"%asleep,LEAF,11)
-	if field_id>=0: _marker(town.fields[field_id].base+Vector3.UP*1.35,GOLD)
-	if hut_id>=0:
+	if field_id>=0 and not town.damage.leveled(Town.Damage.CROP,field_id): _marker(town.fields[field_id].base+Vector3.UP*1.35,GOLD)
+	if hut_id>=0 and not town.damage.leveled(Town.Damage.HOUSE,hut_id):
 		var hut:=town.huts[hut_id]
 		_marker(hut.base+Vector3.UP*(.5+hut.progress()*2.4),GOLD)
 	if selected:
@@ -989,16 +1119,32 @@ func _draw():
 		_marker(selected.point+up*selected.height(),GOLD)
 	if stone!=NONE: _marker(_cell_point(stone)+Vector3.UP*eco.stones[stone],GOLD)
 	if fire_tool and preview!=NONE:
-		var tint:=Color("ff973e") if fire_tool==1 else Color("7fe2ff")
-		draw_arc(get_local_mouse_position(),8.,0.,TAU,24,INK,4.)
-		draw_arc(get_local_mouse_position(),8.,0.,TAU,24,tint,2.)
+		var tint:Color=[INK,Color("ff973e"),Color("7fe2ff"),GOLD,Color("ae90ff"),Color("ff715b"),GOLD,Color("65f8f8")][fire_tool]
+		if fire_tool>=sim.powers.VOID and fire_tool!=sim.powers.ECLIPSE:
+			var center:=_cell_point(preview)
+			var radii:=[sim.powers.RADIUS[fire_tool]]
+			if fire_tool==sim.powers.TSAR: radii.append(sim.map.craters.RADIUS)
+			for i in radii.size():
+				var ring:=PackedVector2Array()
+				for k in 81:
+					var offset:=Vector2.from_angle(TAU*k/80.)*float(radii[i])
+					var edge:=preview+Vector2i(offset.round())
+					var h:=sim.map.height(edge.x,edge.y) if sim.nav.area.has_point(edge) else center.y
+					ring.append(camera.unproject_position(Vector3(center.x+offset.x,h+.1,center.z+offset.y)))
+				draw_polyline(ring,INK,3.)
+				draw_polyline(ring,tint if i==0 else GOLD,1.6,true)
+		var aim:=camera.unproject_position(_cell_point(preview)) if fire_tool>=sim.powers.VOID else get_local_mouse_position()
+		draw_arc(aim,8.,0.,TAU,24,INK,4.)
+		draw_arc(aim,8.,0.,TAU,24,tint,2.)
 	if planting and preview!=NONE:
 		var p:=camera.unproject_position(_cell_point(preview))
 		var shade:=LEAF if eco.suitable(preview) else Color("ff805f")
 		draw_arc(p,10.,0.,TAU,16,INK,4.)
 		draw_arc(p,10.,0.,TAU,16,shade,2.)
 	tags.draw(self)
+	strategy_panel.war_paths(self)
 	strategy_panel.overlay(self)
+	if strategy_panel.choosing: return
 	if strategy_panel.tab!="":
 		strategy_panel.draw(self)
 		return
@@ -1013,9 +1159,13 @@ func _draw():
 	if active: _draw_selection()
 	var info:=message if timeout>0. else ("Elige tierra libre   ·   Esc para cancelar" if planting else "")
 	if fire_tool and timeout<=0.:
-		info=("Prender fuego · elige un árbol" if fire_tool==1 else "Apagar · radio de 5 casillas")+"   ·   Esc"
+		if fire_tool>=sim.powers.VOID:
+			info="%s · radio de %d casillas   ·   Esc"%[sim.powers.TITLES[fire_tool],sim.powers.RADIUS[fire_tool]]
+			if fire_tool==sim.powers.TSAR: info="Zar · onda %d · cráter %d casillas   ·   Esc"%[sim.powers.RADIUS[fire_tool],sim.map.craters.RADIUS]
+			if fire_tool==sim.powers.ECLIPSE: info="Eclipse mundial · desaparece el 50 % de los habitantes   ·   Esc"
+		else: info=["","Incendiar · elige el punto de inicio","Apagar · radio de 5 casillas","Rayo · elige el punto de impacto"][fire_tool]+"   ·   Esc"
 	if routes_open and timeout<=0.: return
-	if town and not routes_open and info.is_empty() and town.tick-sim.routes.news_at<50 and not sim.routes.notices.is_empty():
+	if town and not routes_open and info.is_empty() and town.tick-sim.routes.news_at<50 and not sim.routes.notices.is_empty() and sim.routes.total()>0:
 		info=sim.routes.notices[-1]
 	if camp_open and trades_open and info.is_empty() and town.tick-town.trades.last_tick<26:
 		info=town.trades.last_event
@@ -1023,5 +1173,6 @@ func _draw():
 	if not info.is_empty():
 		var width:=font.get_string_size(info,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
 		var p:=Vector2(roundf((size.x-width)*.5),size.y-(110 if active else 24))
-		draw_rect(Rect2(p-Vector2(10,16),Vector2(width+20,23)),BASE)
+		notice=Rect2(p-Vector2(10,16),Vector2(width+20,23))
+		draw_rect(notice,BASE)
 		_text(p,info,GOLD)

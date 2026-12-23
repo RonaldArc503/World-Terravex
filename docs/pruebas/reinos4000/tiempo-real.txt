@@ -1,0 +1,28 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 1378
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 904
+ZAR · velocidad 5 · zoom 51.0 · tiempo real true · lanzamiento µs 1730
+77 · vivos 4000 · µs cuadro 45271 principal 23476 simulación 0
+79 · vivos 3988 · µs cuadro 67467 principal 30721 simulación 36329
+83 · vivos 3925 · µs cuadro 70220 principal 19472 simulación 50360
+88 · vivos 3771 · µs cuadro 57261 principal 21047 simulación 28564
+94 · vivos 3615 · µs cuadro 98782 principal 16260 simulación 82170
+102 · vivos 3096 · µs cuadro 122953 principal 19914 simulación 102380
+108 · vivos 2648 · µs cuadro 139477 principal 15981 simulación 123068
+109 · vivos 2552 · µs cuadro 78486 principal 47230 simulación 0
+114 · vivos 2191 · µs cuadro 99288 principal 13963 simulación 83796
+120 · vivos 1743 · µs cuadro 55261 principal 10979 simulación 41607
+130 · vivos 822 · µs cuadro 66154 principal 8108 simulación 56395
+131 · vivos 726 · µs cuadro 70518 principal 12616 simulación 54535
+132 · vivos 630 · µs cuadro 61897 principal 13462 simulación 45091
+133 · vivos 534 · µs cuadro 55664 principal 11615 simulación 41043
+Tiempo hasta el último daño desde lanzamiento · 6.85805 s de pared · reloj del efecto 4.00682733333333
+ZAR · fin daño 254 · bajas/edificios/árboles (4000, 35, 2756) · vivos 0 · cola máxima 0.2
+Previo · µs {"frames":62,"mean":24993,"over_16ms":36,"p95":60504,"p99":86660,"peak":86660}
+Onda · µs {"frames":177,"mean":22508,"over_16ms":94,"p95":66154,"p99":122953,"peak":139477}
+Principal · µs {"frames":177,"mean":7363,"over_16ms":22,"p95":25210,"p99":32447,"peak":47230}
+Trabajador · µs {"frames":177,"mean":5076,"over_16ms":17,"p95":41607,"p99":102380,"peak":123068}
+Disipación · µs {"frames":241,"mean":16649,"over_16ms":129,"p95":18192,"p99":23230,"peak":34220}
+ZAR VISTA | errores 0

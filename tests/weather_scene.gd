@@ -5,7 +5,7 @@ const Weather=preload("res://simulation/weather.gd")
 
 func _menu():
 	click(game.toolbar.headers[0].get_center())
-	click(game.toolbar.items.weather.get_center())
+	click(game.toolbar.tabs.Clima.get_center())
 	check(game.toolbar.items.has("weather_storm"),"Submenú de clima")
 
 func _shot(name:String):

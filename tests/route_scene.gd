@@ -35,6 +35,8 @@ func click(at:Vector2):
 func snap(label:String):
 	game.guide.timeout=0.
 	game._process(.75)
+	if game.toolbar.tween and game.toolbar.tween.is_running():
+		await game.toolbar.tween.finished
 	if game.atlas.visible:
 		for n in 1000:
 			if game.atlas.layers.has(game.atlas.selected): break
@@ -45,7 +47,7 @@ func snap(label:String):
 	var img:=root.get_texture().get_image()
 	check(img.save_png(ProjectSettings.globalize_path(folder+label+".png"))==OK,label)
 	done[label]=true
-	print(label," | tick ",game.sim.tick," | edificios ",game.guide.town.completed," | parcelas ",game.guide.town.fields.size())
+	print(label," | tick ",game.sim.tick," | edificios ",game.guide.town.completed if game.guide.town else 0," | parcelas ",game.guide.town.fields.size() if game.guide.town else 0)
 
 func milestone(label:String):
 	game._process(.0)
@@ -62,6 +64,7 @@ func milestone(label:String):
 
 func _run():
 	game=Scene.new()
+	game.founders=true
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/aldeas-")+str(int(Time.get_unix_time_from_system()*1e6))
 	root.add_child(game)
 	game.set_process(false)

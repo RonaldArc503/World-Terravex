@@ -82,7 +82,10 @@ static func _service_row(s:Town.Army.Service) -> Array:
 
 static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
 	var huts:=[]
-	for h in s.huts: huts.append(_row(h,HUT))
+	for h in s.huts:
+		var row:=_row(h,HUT)
+		if h.shared_beds: row.append(h.shared_beds)
+		huts.append(row)
 	var village={"town":_row(s,SETTLEMENT if main else LOCAL_STATE),"site":_row(s.site,SITE),"people":people,"huts":huts,"rng":s.rng.state}
 	if s.eco.map.version>1:
 		var records:=[]
@@ -92,6 +95,7 @@ static func _capture_town(s:Town,people:Array,main:bool) -> Dictionary:
 				if p.birthday>=0: entry.append(p.birthday)
 				records.append(entry)
 		village.family={"version":1,"members":records,"history":_row(s.family,FAMILY),"rng":s.family.rng.state,"extra_seed":s.extra_seed}
+		if not s.family.widows.is_empty(): village.family.widows=s.family.widows.duplicate()
 		var training:=[]
 		if main:
 			for p in s.people: training.append(_training(p))
@@ -197,6 +201,7 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 		if sim.town and not sim.town.people.is_empty():
 			var r:=sim.routes
 			var area:={"version":1,"state":_row(r,REGION),"charter":_row(r.charter,CHARTER),"villages":[],"local":[],"residents":[]}
+			if not r.detours.is_empty(): area.detours=r.detours.duplicate()
 			if r.scouting: area.scout=r.surveyed
 			for t in r.towns:
 				var local:=_row(t,LOCAL)
@@ -205,12 +210,20 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 				if t!=sim.town: area.villages.append(_capture_town(t,[],false))
 			for p in sim.town.people: area.residents.append([p.village,p.moved_at])
 			area.realms=r.realms.capture()
+			area.heraldry=r.heraldry.capture(r)
 			area.campaign={"version":1,"state":_row(r.campaign,CAMPAIGN)}
 			area.technology={"version":1,"villages":[]}
 			for t in r.towns: area.technology.villages.append(_row(t.tech,t.tech.FIELDS))
 			area.culture={"version":1,"villages":[]}
 			for t in r.towns:
 				area.culture.villages.append([_row(t.culture,t.culture.FIELDS),_row(t.crossing,t.crossing.FIELDS)])
+			if r.towns.any(func(v): return v.crossing.seaway!=null):
+				area.seaways=[]
+				for t in r.towns: area.seaways.append(t.crossing.capture_seaway())
+			for t in r.towns:
+				if t.crossing.gaps.is_empty(): continue
+				if not area.has("deck_gaps"): area.deck_gaps={}
+				area.deck_gaps[t.number]=t.crossing.gaps.duplicate()
 			area.river={"version":1,"ports":[],"fishery":_row(r.fishery,r.fishery.FIELDS)}
 			for t in r.towns: area.river.ports.append(_row(t.port,t.port.FIELDS))
 			area.districts={"version":1,"villages":[]}
@@ -223,21 +236,34 @@ static func capture(sim:Sim,batch:ForestCapture=null) -> Dictionary:
 					for local in r.towns: area.walls.villages.append(_row(local.works,local.works.FIELDS))
 					break
 			if r.strategy.serial>0: area.strategy=r.strategy.capture(r)
-			elif r.towns.any(func(t): return not t.damage.sites.is_empty() or t.damage.repaired>0):
+			elif r.towns.any(func(t): return not t.damage.sites.is_empty() or t.damage.repaired>0 or t.damage.spent!=Vector2i.ZERO):
 				# Fire can damage homes before the first war or during a legacy campaign.
 				area.incidents=[]
 				for t in r.towns: area.incidents.append([t.damage.sites.duplicate(true),t.damage.spent,t.damage.repaired])
-			if r.campaign.active:
+			# Founding a village while paused can start a border conflict
+			# before the first regional tick activates the military ledger.
+			if r.campaign.active or r.strategy.serial>0:
 				area.army={"version":1,"people":[],"towns":[],"shots":r.campaign.shots.duplicate(true)}
 				for p in sim.town.people: area.army.people.append(_service_row(p.service))
-				for t in r.towns: area.army.towns.append(_row(t.guard,Town.Army.LEDGER))
-			if r.territory.active: area.territory=r.territory.capture(r)
+				area.army.captains=PackedInt32Array()
+				for t in r.towns:
+					area.army.towns.append(_row(t.guard,Town.Army.LEDGER))
+					area.army.captains.append(t.guard.captain)
+			if not r.strategy.pending_annexations.is_empty(): area.blockades=r.strategy.pending_annexations.duplicate()
+			if r.territory.active or not r.territory.sources.is_empty(): area.territory=r.territory.capture(r)
 			data.region=area
 		data.settings=sim.map.settings.duplicate()
 		var wildlife:=[]
 		for a in sim.animals: wildlife.append([a.kind,a.home,a.prey,a.danger])
 		data.wildlife=wildlife
 		if sim.weather.until or sim.weather.mode!=sim.weather.AUTO: data.weather=sim.weather.capture()
+		if not sim.eco.ash.is_empty() or not sim.powers.events.is_empty():
+			data.powers={"ash":sim.eco.ash.duplicate(),"events":sim.powers.events.duplicate(true)}
+		if sim.map.edits.ocean or not sim.map.edits.cells.is_empty():
+			data.terraform=sim.map.edits.capture(sim.map)
+		var cuts=sim.map.craters
+		if not cuts.centers.is_empty():
+			data.craters={"centers":cuts.centers.duplicate(),"clock":cuts.clock}
 		if sim.wild.risk.active() or sim.wild.burned or sim.wild.attacks or sim.wild.hunted or sim.wild.extinguished or not sim.wild.fires.is_empty() or not sim.wild.wet.is_empty() or sim.routes.towns.any(func(v): return not v.buckets.is_empty()):
 			data.wilderness=sim.wild.capture(sim)
 		data.kills=sim.kills
@@ -373,7 +399,7 @@ static func valid_view(data:Dictionary,sim:Sim) -> bool:
 	if data.has("strategy_ui"):
 		var policy=data.strategy_ui
 		if not data.get("diplomatic_selection",-1) is int or data.get("diplomatic_selection",-1)< -1 or data.get("diplomatic_selection",-1)>=sim.routes.realms.seats.size(): return false
-		if not policy is Array or policy.size()!=5 or policy[0] not in ["","wars","relations","journal"]: return false
+		if not policy is Array or policy.size()!=5 or policy[0] not in ["","wars","relations","journal","debug"]: return false
 		if not policy[1] is int or not policy[2] is int or not policy[3] is bool or not policy[4] is Dictionary: return false
 		for layer in policy[4]:
 			if layer not in ["allies","enemies","disputed","columns","wars_map"] or not policy[4][layer] is bool: return false
@@ -442,24 +468,40 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 	if not data.model is Array or not data.eco is Array or not data.nav is Array: return null
 	if not data.animals is Array or not data.plants is Array or not data.buckets is Array: return null
 	var count:int=data.animals.size()
-	if count<2 or data.buckets.size()!=10: return null
+	var edited:=data.has("terraform")
+	if edited and (data.generator<2 or not data.terraform is Dictionary or not data.terraform.get("ocean") is bool): return null
+	var ocean:bool=edited and data.terraform.ocean
+	if (count<2 and not ocean) or data.buckets.size()!=10: return null
 	# Build a separate candidate. The current game is untouched until validation passes.
 	var settings:Dictionary={}
 	if data.generator>1:
 		if not data.has("settings") or not data.settings is Dictionary: return null
 		settings=data.settings
 		if settings!=Basin.Options.normalize(settings): return null
-	# Terrain layers are read-only. Navigation, people, wildlife and resources
-	# always belong to the new simulation, even on a same-seed reload.
-	if not terrain or terrain.version!=data.generator or terrain.world_seed!=data.seed or terrain.settings!=settings:
+	# Never share a modified basin with another save, even on the same seed.
+	if not terrain or edited or terrain.edits.ocean or not terrain.edits.cells.is_empty() or data.has("craters") or not terrain.craters.centers.is_empty() or terrain.version!=data.generator or terrain.world_seed!=data.seed or terrain.settings!=settings:
 		terrain=Basin.new(data.seed,settings,data.generator)
-	var sim:=Sim.new(terrain,count,not data.village.is_empty())
+	if ocean: terrain.make_ocean()
+	# A player-founded first town has no preset settlers, lots or seed bags.
+	# Reuse the pioneer flag already stored for subsequent villages.
+	var region=data.get("region",{})
+	var locals=region.get("local",[]) if region is Dictionary else []
+	var manual:bool=locals is Array and not locals.is_empty() and locals[0] is Array and locals[0].size()>LOCAL.size()
+	if manual and (data.village.is_empty() or data.generator<2 or not data.village.has("family")): return null
+	if ocean and not manual and not data.village.is_empty(): return null
+	var sim:=Sim.new(terrain,count,not manual and not data.village.is_empty())
+	if ocean:
+		for i in count: sim.animals.append(Sim.Animal.new())
+	if manual:
+		sim.town=Town.new(sim.eco,Town.Site.new(sim.eco,true))
+		sim.routes.register(sim.town)
 	var e:=sim.eco
 	var n:=sim.nav
 	var old_blocks:=n.obstacles.duplicate()
 	if not _assign(sim,SIMULATION,data.model) or not _assign(e,ECOSYSTEM,data.eco) or not _assign(n,NAV,data.nav): return null
 	if sim.phase<0 or sim.phase>=Sim.GROUPS or sim.cursor.size()!=Sim.GROUPS or e.stages.size()!=4: return null
 	if n.occupied.size()!=n.area.get_area() or n.regions.size()!=n.occupied.size(): return null
+	n.invalidate_routes() # Obstacles were restored in bulk, bypassing block().
 	if sim.positions.size()!=count or sim.previous.size()!=count or sim.headings.size()!=count or sim.speeds.size()!=count: return null
 	for c in n.obstacles:
 		if not n.area.has_point(c): return null
@@ -520,6 +562,11 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 			if data.classic_kinds[i]>=Sim.SPECIES.size(): return null
 			sim.animals[i].kind=data.classic_kinds[i]
 	if data.has("region") and (not sim.town or sim.map.version==1 or not data.region is Dictionary): return null
+	if edited:
+		# A harbour or an entire town can now sit on land which did not
+		# exist in the seed. Validate it against the final shorelines.
+		if data.has("craters") and not sim.map.craters.restore(sim,data.craters): return null
+		if not sim.map.edits.restore(sim,data.terraform): return null
 	if sim.town and not _restore_towns(sim,data.village,plants,data.get("region",{})): return null
 	if sim.map.version>1 and sim.town:
 		var net:=sim.routes
@@ -528,12 +575,39 @@ static func restore(data:Dictionary,terrain:Basin=null) -> Sim:
 			if not net.territory.restore(net,data.region.territory): return null
 		else: net.territory.start(net)
 		if not net.strategy.restore_districts(net): return null
+		if not net.heraldry.restore(net,data.get("region",{}).get("heraldry")): return null
 		# Building surveys run before the first regional tick.
 		net.protect_roads()
 	if data.has("weather") and (sim.map.version<2 or not sim.weather.restore(sim,data.weather)): return null
+	if data.has("powers") and not sim.powers.restore(sim,data.powers): return null
 	if data.has("wilderness"):
 		if sim.map.version<2 or not sim.wild.restore(sim,data.wilderness): return null
 	elif sim.town and not sim.wild.Brigade.restore(sim,{}): return null
+	# Restore former roads, plots and bridge anchors against the original
+	# map before applying the new shorelines and underwater path exclusions.
+	if not edited and data.has("craters") and (sim.map.version<2 or not sim.map.craters.restore(sim,data.craters)): return null
+	if sim.town and sim.map.version>1 and data.get("region",{}).has("army"):
+		var net:=sim.routes
+		var saved=data.region.army.get("captains")
+		# A single old expedition may reserve more fighters than the new
+		# population allows. Convert it before demobilizing the excess so
+		# travel, shots, cargo and the remaining campaign stay consistent.
+		if net.mode==net.WAR and net.leg!=net.BACK:
+			var a:=net.towns[net.origin]
+			var b:=net.towns[net.dest]
+			if net.party.size()>a.guard.limit(a,net) or net.campaign.defenders.size()>b.guard.limit(b,net):
+				var x:=net.realms.crown_of(a.number)
+				var y:=net.realms.crown_of(b.number)
+				if x!=y: net.strategy._adopt_campaign(net,x,y)
+		if saved!=null and (not saved is PackedInt32Array or saved.size()!=net.towns.size()): return null
+		for t in net.towns:
+			if saved!=null:
+				var id:int=saved[t.number]
+				if id< -1 or id>=t.people.size(): return null
+				if id>=0 and t.people[id].village!=t.number: return null
+				t.guard.captain=id
+			t.guard.enforce(t,net,true)
+		if saved==null: net.strategy.normalize_orders(net)
 	sim.rng.state=data.fauna_rng
 	e.rng.state=data.forest_rng
 	return sim
@@ -555,6 +629,10 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			if not area.get(key) is Array: return false
 		if area.villages.size()>count or area.local.size()!=area.villages.size()+1 or area.residents.size()!=count: return false
 		if not _assign(r,REGION,area.state) or not _assign(r.charter,CHARTER,area.charter): return false
+		if not area.get("detours",{}) is Dictionary: return false
+		for k in area.get("detours",{}):
+			if not k is int or k<0 or k>=r.roads.size() or not area.detours[k] is PackedVector2Array: return false
+			r.detours[k]=area.detours[k]
 		if area.has("scout"):
 			if not area.scout is Vector2i or r.mode!=r.FOUND or r.leg!=r.GATHER or r.party.size()!=1: return false
 			if area.scout!=Town.Site.NONE and not first.nav.area.has_point(area.scout): return false
@@ -572,7 +650,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 			var local=area.local[t.number]
 			if not local is Array or not _assign(t,LOCAL,local) or t.imports.size()!=5: return false
 			if local.size()>LOCAL.size():
-				if t.number==0 or local.size()!=LOCAL.size()+1 or not local[-1] is bool or not local[-1]: return false
+				if local.size()!=LOCAL.size()+1 or not local[-1] is bool or not local[-1]: return false
 				t.pioneer=true
 		if r.automatic_count()>Sim.Routes.LIMIT: return false
 	if d.has("family"):
@@ -659,6 +737,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		else: r.realms.sync(r.towns)
 		if not area.has("campaign") or not d.has("family"): r.campaign.sync(r.realms)
 	if area.has("strategy") and (not area.has("army") or not r.strategy.restore(r,area.strategy)): return false
+	if not r.strategy.restore_occupations(r,area.get("blockades",{})): return false
 	if area.has("incidents"):
 		if area.has("strategy") or not area.incidents is Array or area.incidents.size()!=r.towns.size(): return false
 		for t in r.towns:
@@ -700,12 +779,31 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 		var customs=area.culture
 		if not d.has("family") or not customs is Dictionary or customs.get("version")!=1: return false
 		if not customs.get("villages") is Array or customs.villages.size()!=r.towns.size(): return false
+		if not area.get("deck_gaps",{}) is Dictionary: return false
+		for id in area.get("deck_gaps",{}):
+			if not id is int or id<0 or id>=r.towns.size() or not area.deck_gaps[id] is Dictionary: return false
+			var deck:=r.towns[id].crossing
+			for i in area.deck_gaps[id]:
+				var fire=area.deck_gaps[id][i]
+				if not i is int or i<1 or i>=deck.Seaway.MAX_STEPS: return false
+				if not fire is int or fire<0 or fire>deck.BURN_TICKS: return false
+				deck.gaps[i]=fire
 		for t in r.towns:
 			var pair=customs.villages[t.number]
 			if not pair is Array or pair.size()!=2 or not pair[0] is Array or not pair[1] is Array: return false
 			if not _assign(t.culture,t.culture.FIELDS,pair[0]) or not _assign(t.crossing,t.crossing.FIELDS,pair[1]): return false
 			if not t.crossing.restore(t): return false
+		if area.has("seaways"):
+			if not area.seaways is Array or area.seaways.size()!=r.towns.size(): return false
+			for t in r.towns:
+				if not t.crossing.restore_seaway(t,r,area.seaways[t.number]): return false
 		for t in r.towns:
+			var deck:=t.crossing
+			for i in deck.gaps:
+				if i>=deck.length() or (deck.seaway and (deck.seaway.broken or not deck.seaway._open(i))): return false
+				var c:=deck.cell(i)
+				if t.nav.walkable(c) or t.nav.regions[t.nav.index(c)]!=0: return false
+				t.nav.deck_gaps[c]=true
 			if not t.culture.valid(t,r): return false
 	if area.has("river"):
 		var river=area.river
@@ -777,7 +875,7 @@ static func _restore_towns(sim:Sim,d:Dictionary,plants:Array,area:Dictionary) ->
 	var arrivals:=0
 	for p in first.people:
 		if p.mother>=0: births+=1
-		elif p.id>=6: arrivals+=1
+		elif first.pioneer or p.id>=6: arrivals+=1
 	for t in r.towns:
 		births-=t.family.births
 		arrivals-=t.family.arrivals
@@ -822,7 +920,7 @@ static func _service(data,r) -> bool:
 			if p.age<18 or p.village>=r.realms.seats.size(): return false
 			if p.alive and s.army!=r.realms.seats[p.village].capital: return false
 			if p.alive and p.task not in [Town.IDLE,Town.ROAM,Town.MEET,Town.TRAIN,Town.MARCH,Town.WITHDRAW,Town.EAT,Town.EAT_GRAIN,Town.DRINK,Town.REST]:
-				if r.mode!=r.WAR or not p.booked: return false
+				if not p.booked or (r.mode!=r.WAR and not (p.task==Town.SAIL and r.strategy.deployed.get(p.id,{}).has("sea"))): return false
 		elif p.task in [Town.MARCH,Town.WITHDRAW,Town.TRAIN] or (r.mode==r.WAR and p.booked): return false
 	for shot in data.shots:
 		if r.campaign.battle_at<0 or not shot is Array or shot.size()!=8: return false
@@ -849,16 +947,22 @@ static func _restore_local(s:Town,d:Dictionary) -> bool:
 		var book:Dictionary=d.family
 		if not book.has_all(["history","rng","version"]) or book.version!=1 or not book.history is Array or not book.rng is int: return false
 		if not _assign(s.family,FAMILY,book.history): return false
+		if not book.get("widows",{}) is Dictionary: return false
+		s.family.widows=book.get("widows",{}).duplicate()
 		if not book.get("extra_seed") is int or book.extra_seed<0: return false
 		s.extra_seed=book.extra_seed
 		s.family.rng.state=book.rng
 	if d.has("farming"):
 		if not d.farming is Dictionary or not _restore_farms(s,d.farming,d.huts.size()): return false
 	if d.huts.size()!=s.huts.size(): return false
-	if not s.people.is_empty() and (not s.nav.walkable(s.site.store) or not s.nav.walkable(s.site.water) or s.huts.size()<2): return false
+	if not s.people.is_empty() and (not s.nav.historic(s.site.store) or not s.nav.historic(s.site.water) or s.huts.size()<2): return false
 	for i in s.huts.size():
 		var h:=s.huts[i]
 		if not d.huts[i] is Array or not _assign(h,HUT,d.huts[i]) or h.stage<0 or h.stage>4 or h.builder>=s.people.size(): return false
+		if d.huts[i].size()>HUT.size():
+			var extra=d.huts[i][HUT.size()]
+			if not extra is int or extra<0 or extra>s.people.size()*2 or h.beds()==0: return false
+			h.shared_beds=extra
 		if not _valid_footprint(s,h.origin,h.kind,h.door): return false
 		if h.kind in [Town.GRANARY,Town.DEPOT,Town.LODGE]:
 			var complete:int=[-1,s.granary,s.depot,s.lodge][h.kind]
@@ -895,6 +999,11 @@ static func _valid_family(s:Town) -> bool:
 	var deaths:=0
 	var waiting:=0
 	if book.clock<0 or book.clock>s.tick: return false
+	for mother in book.widows:
+		var father=book.widows[mother]
+		if not mother is int or not father is int or mini(mother,father)<0 or maxi(mother,father)>=s.people.size(): return false
+		var mom:=s.people[mother]
+		if not mom.alive or mom.village!=s.number or mom.partner!=-1 or not mom.due or s.people[father].alive or s.people[father].female: return false
 	for p in s.people:
 		if p.village!=s.number: continue
 		if not p.alive: deaths+=1
@@ -920,7 +1029,7 @@ static func _valid_family(s:Town) -> bool:
 		if p.partner>=0:
 			var mate:=s.people[p.partner]
 			if mate.village!=s.number or not mate.alive or mate.partner!=p.id or p.age<18 or mate.female==p.female: return false
-		if p.due!=0 and (p.partner<0 or not p.female or p.due<=book.clock or p.due>book.clock+Town.Family.TERM): return false
+		if p.due!=0 and ((p.partner<0 and not book.widows.has(p.id)) or not p.female or p.due<=book.clock or p.due>book.clock+Town.Family.TERM): return false
 		if p.mother>=0:
 			if p.mother>=p.id or p.father<0 or p.father>=p.id: return false
 			var mom:=s.people[p.mother]
@@ -931,11 +1040,11 @@ static func _valid_family(s:Town) -> bool:
 		for id in p.children:
 			if id<=p.id or id>=s.people.size() or p.id not in [s.people[id].mother,s.people[id].father]: return false
 	if s.completed>=2 and waiting!=maxi(0,book.expected(s)-book.beds(s)): return false
-	var founders:=6 if s.number==0 and not s.people.is_empty() else 0
+	var founders:=6 if s.number==0 and not s.pioneer and not s.people.is_empty() else 0
 	return deaths==book.deaths and living==founders+book.births+book.arrivals+s.immigrants-s.emigrants-deaths
 
 static func _valid_footprint(s:Town,anchor:Vector2i,kind:int,gate:Vector2i) -> bool:
-	if Town.Plan.door(anchor,kind)!=gate or not s.nav.walkable(gate): return false
+	if Town.Plan.door(anchor,kind)!=gate or not s.nav.historic(gate): return false
 	var size:Vector2i=Town.Plan.SIZES[kind]
 	for y in size.y:
 		for x in size.x:
@@ -980,7 +1089,14 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		for j in range(1,path.size()):
 			var c:=Vector2i(path[j])
 			if not first.nav.clearings.has(c) or path[j].distance_squared_to(path[j-1])>2.01: return false
-			if not first.nav.edge_clear(Vector2i(path[j-1]),c): return false
+			if not first.nav.edge_clear(Vector2i(path[j-1]),c) and not r.detours.has(i): return false
+		if r.detours.has(i):
+			var alternate:=r.detours[i]
+			if first.nav.altered.is_empty() and first.nav.deck_gaps.is_empty(): return false
+			if alternate.is_empty(): continue
+			if alternate[0]!=path[0] or alternate[-1]!=path[-1] or not r._clear(alternate): return false
+			for j in range(1,alternate.size()):
+				if alternate[j].distance_squared_to(alternate[j-1])>2.01: return false
 	# A remote settlement can send its own overland colonists. Those colonies
 	# need a road to an earlier town on their bank, not necessarily to Ámbar.
 	var roots:=PackedInt32Array()
@@ -991,12 +1107,12 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		var root:=i
 		if i>0 and not t.pioneer and t.port.parent<0 and not (pending and r.by_river()):
 			for j in i:
-				if r.road(j,i)>=0:
+				if r.link_index(j,i)>=0:
 					root=roots[j]
 					break
 			if root==i: return false
 			for j in i:
-				if roots[j]==root and r.road(j,i)<0: return false
+				if roots[j]==root and r.link_index(j,i)<0 and first.nav.altered.is_empty(): return false
 		roots.append(root)
 	if r.mode<0 or r.mode>r.WAR or r.leg<0 or r.leg>r.BACK: return false
 	var survey:=r.charter
@@ -1009,9 +1125,13 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 	if r.mode==r.IDLE:
 		if r.origin!=-1 or r.dest!=-1 or r.leg!=r.GATHER or not r.party.is_empty(): return false
 	else:
-		if r.origin<0 or r.origin>=n or r.party.is_empty() or r.party.size()>6: return false
+		if r.origin<0 or r.origin>=n or r.party.is_empty() or r.party.size()>(first.people.size() if r.mode==r.MOVE else 6): return false
 		if scanning:
 			if r.dest!=-1 or r.automatic_count()>=r.LIMIT: return false
+			if first.eco.map.channels.is_empty() and r.by_river():
+				if survey.water.size()!=survey.shortlist.size() or survey.water.size()>160: return false
+				for plot in survey.shortlist:
+					if not first.nav.area.grow(-2).has_point(plot): return false
 		elif r.dest<0 or r.dest>=n or r.origin==r.dest: return false
 		if r.mode==r.FOUND and not r.scouting and (r.party.size()<4 or (not scanning and r.towns[r.dest].settled())): return false
 		if r.mode==r.TRADE and r.party.size()!=1: return false
@@ -1051,7 +1171,7 @@ static func _valid_routes(r:Sim.Routes) -> bool:
 		else:
 			var edge:=r.road(start,goal)
 			if edge<0: return false
-			var expected:=r.war_path() if r.mode==r.WAR else r.roads[edge].duplicate()
+			var expected:=r.war_path() if r.mode==r.WAR else r.route_path(edge).duplicate()
 			if (r.leg==r.BACK if r.mode==r.WAR else start>goal): expected.reverse()
 			if p.path!=expected:
 				if r.mode!=r.WAR or r.leg!=r.OUT or p.path.size()<=expected.size(): return false

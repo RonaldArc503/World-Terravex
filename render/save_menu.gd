@@ -3,7 +3,9 @@ extends Control
 signal command(action:String,a:String,b:String)
 const Options=preload("res://world/world_options.gd")
 var generation:=Options.normalize({})
-var defaults:=Options.normalize({})
+var overrides:={}
+var used_seeds:={}
+var automatic_name:=""
 const PANEL:=Vector2(606,348)
 const BASE:=Color("152929")
 const CARD:=Color("203735")
@@ -12,6 +14,7 @@ const TEXT:=Color("fff3d2")
 const DIM:=Color("afc6b5")
 const GOLD:=Color("ffda83")
 const LEAF:=Color("bde286")
+const DANGER:=Color("ff9e86")
 const PAGE:=4
 var font:=ThemeDB.fallback_font
 var entries:Array
@@ -49,17 +52,35 @@ func _ready():
 		field.hide()
 	name_box.max_length=24
 	seed_box.max_length=11
-	seed_box.text_changed.connect(func(_v): queue_redraw())
+	seed_box.text_changed.connect(_seed_changed)
 	hide()
 
-func open(worlds:Array,id:String,label:String,current_seed:int,settings:Dictionary):
-	defaults=settings.duplicate()
-	# Loading an older, smaller valley must not shrink the next new world.
-	defaults.size=Options.FIELDS.size[4]
+func _seed_changed(text:String):
+	if not text.is_valid_int() or int(text)<-2147483648 or int(text)>2147483647: return
+	var profile:=Options.landscape(int(text))
+	for field in profile:
+		if not overrides.has(field): generation[field]=profile[field]
+	if name_box.text==automatic_name or name_box.text.is_empty():
+		automatic_name="Valle "+text
+		name_box.text=automatic_name
+	report("")
+
+func _roll():
+	var value:=Options.fresh_seed(seed_value)
+	while used_seeds.has(value): value=Options.fresh_seed(value)
+	used_seeds[value]=true
+	seed_box.text=str(value)
+	_seed_changed(seed_box.text)
+
+func open(worlds:Array,id:String,label:String,current_seed:int,_settings:Dictionary):
 	entries=worlds
 	active=id
 	title=label
 	seed_value=current_seed
+	used_seeds.clear()
+	for world in entries:
+		for slot in ["manual","auto"]:
+			if world[slot].has("seed"): used_seeds[world[slot].seed]=true
 	chosen=0
 	for i in entries.size():
 		if entries[i].id==id: chosen=i
@@ -72,12 +93,14 @@ func _mode(next:String):
 	status=""
 	name_box.visible=mode in ["new","copy"]
 	seed_box.visible=mode=="new"
-	if mode=="new": generation=defaults.duplicate()
 	name_box.size=Vector2(232 if mode=="new" else 356,29)
-	seed_box.size=Vector2(171,29)
+	seed_box.size=Vector2(110,29)
 	if name_box.visible:
-		name_box.text="Valle %d"%(seed_value+1) if mode=="new" else ("Copia de "+title).left(24)
-		seed_box.text=str(seed_value+1)
+		if mode=="new":
+			overrides.clear()
+			name_box.text=""
+			_roll()
+		else: name_box.text=("Copia de "+title).left(24)
 		name_box.grab_focus()
 		name_box.select_all()
 	queue_redraw()
@@ -97,6 +120,9 @@ func _input(e:InputEvent):
 				if mode=="list": _act("manual")
 			_:
 				if mode!="list": _act("confirm")
+	elif mode=="list" and e.keycode==KEY_DELETE and not e.echo:
+		get_viewport().set_input_as_handled()
+		_act("delete")
 	elif mode=="list" and e.keycode in [KEY_UP,KEY_DOWN]:
 		get_viewport().set_input_as_handled()
 		_select(chosen+(1 if e.keycode==KEY_DOWN else -1))
@@ -125,11 +151,18 @@ func _act(key:String):
 		"prev": _select(chosen-PAGE)
 		"next": _select(chosen+PAGE)
 		"manual": command.emit("manual","","")
+		"roll": _roll()
+		"delete":
+			if entries[chosen].id==active: report("Para eliminar la partida activa, abre otra primero.")
+			else: _mode("delete")
 		"copy","new": _mode(key)
 		"load_manual","load_auto":
 			kind=key.trim_prefix("load_")
 			_mode("load")
 		"confirm":
+			if mode=="delete":
+				command.emit("delete",entries[chosen].id,"")
+				return
 			if mode=="load":
 				command.emit("load",entries[chosen].id,kind)
 				return
@@ -143,10 +176,11 @@ func _act(key:String):
 		_:
 			if key.begins_with("row"): _select(int(key.substr(3)))
 			elif key=="reset":
-				generation=Options.normalize({})
-				report("")
+				overrides.clear()
+				_seed_changed(seed_box.text)
 			elif key.left(1) in ["+","-"]:
 				var k:=key.substr(1)
+				overrides[k]=true
 				var field:Array=Options.FIELDS[k]
 				generation[k]=clampi(generation[k]+(field[3] if key.left(1)=="+" else -field[3]),field[1],field[2])
 				report("")
@@ -165,6 +199,10 @@ func _hot(key:String,r:Rect2) -> bool:
 func _button(key:String,x:int,y:int,w:int,label:String,primary:=false):
 	var r:=Rect2(x,y,w,30)
 	var hot:=_hot(key,r)
+	if key=="delete" or (mode=="delete" and key=="confirm"):
+		_box(r,Color("783e36") if hot else Color("462f2b"),DANGER if hot else Color("a25e50"))
+		_text(x,y+20,label,TEXT if hot else DANGER,12,w,HORIZONTAL_ALIGNMENT_CENTER)
+		return
 	var bg:=GOLD if primary else CARD
 	_box(r,bg.lightened(.15) if hot else bg,GOLD if primary or hot else LINE)
 	_text(x,y+20,label,BASE if primary else TEXT,12,w,HORIZONTAL_ALIGNMENT_CENTER)
@@ -202,7 +240,9 @@ func _list():
 	_text(18,75,"MUNDOS   %d / %d"%[page+1,pages],DIM,11)
 	if page>0: _button("prev",156,56,34,"‹")
 	if page+1<pages: _button("next",194,56,34,"›")
-	_text(248,75,"GUARDADOS   /   "+world.name,GOLD,11,340)
+	_text(248,75,"GUARDADOS   /   "+world.name,GOLD,11,230)
+	if world.id!=active: _button("delete",488,56,100,"Eliminar")
+	else: _text(488,75,"En uso",LEAF,11,100,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in range(page*PAGE,mini((page+1)*PAGE,entries.size())):
 		var row:Dictionary=entries[i]
 		var y:=89+i%PAGE*46
@@ -228,10 +268,22 @@ func _list():
 	_button("manual",18,283,210,"Guardar ahora   F5",true)
 	_button("copy",248,283,162,"Guardar copia")
 	_button("new",418,283,170,"Nueva partida")
-	if not status: _text(18,331,"Se guarda la partida activa. El mundo está en pausa mientras consultas este menú.",DIM,11,570,HORIZONTAL_ALIGNMENT_CENTER)
+	if not status: _text(18,331,"Selecciona una partida anterior para cargarla o eliminarla. La partida activa está protegida.",DIM,11,570,HORIZONTAL_ALIGNMENT_CENTER)
 
 func _form():
-	if mode=="load":
+	if mode=="delete":
+		var world:Dictionary=entries[chosen]
+		_text(56,103,"¿Eliminar esta partida?",DANGER,20)
+		_text(56,141,world.name,TEXT,17,490)
+		if world.latest!="":
+			var slot:Dictionary=world[world.latest]
+			_text(56,164,"Semilla %d   ·   %s   ·   %d habitantes"%[slot.seed,slot.date,slot.people],DIM,12)
+		_text(56,205,"El guardado manual, el automático y sus respaldos irán a la papelera.",TEXT,13,500)
+		_text(56,231,"Las demás partidas se conservarán.",LEAF,12)
+		_button("back_form",125,279,142,"Cancelar")
+		_button("confirm",278,279,203,"Eliminar partida")
+		return
+	elif mode=="load":
 		var world:Dictionary=entries[chosen]
 		_text(78,104,"Cargar guardado "+("manual" if kind=="manual" else "automático"),GOLD,19)
 		_text(78,146,world.name,TEXT,16)
@@ -254,8 +306,9 @@ func _form():
 func _world_form():
 	_text(18,81,"Nombre",TEXT)
 	name_box.position=origin+Vector2(78,62)
-	_text(354,81,"Semilla",TEXT)
-	seed_box.position=origin+Vector2(417,62)
+	_text(321,81,"Semilla",TEXT)
+	seed_box.position=origin+Vector2(376,62)
+	_button("roll",494,62,94,"Al azar")
 	var fields:=[["size","rivers","lakes","fauna"],Options.REGIONS,["trees","resources","fertility"]]
 	var colors:=[Color("bde286"),Color("89ba88"),Color("dba855"),Color("b09c95")]
 	for col in 3:
@@ -285,4 +338,4 @@ func _world_form():
 	_text(18,264,"Relieve estimado",DIM,11)
 	for i in 4:
 		_text(144+i*112,264,["Llano","Suave","Colinas","Sierra"][i]+" %d %%"%roundi(proportions[i]*100.),colors[i],11)
-	if not status: _text(18,331,"%d × %d m   ·   El mundo actual se guardará antes de crear el nuevo."%[generation.size,generation.size],DIM,11,570,HORIZONTAL_ALIGNMENT_CENTER)
+	if not status: _text(18,331,"%d × %d m   ·   Empiezas sin humanos. Se guardará el mundo actual."%[generation.size,generation.size],DIM,11,570,HORIZONTAL_ALIGNMENT_CENTER)

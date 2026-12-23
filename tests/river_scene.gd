@@ -19,7 +19,7 @@ func load_sample(label:String,follow:=true) -> bool:
 	game.saves.title="Navegación"
 	game.visit_town(item[0])
 	game._process(0.)
-	click(game.toolbar.headers[9].get_center())
+	menu(game.toolbar.WORLD,KEY_0)
 	check(game.guide.port_open,"Puerto desde el menú superior")
 	if follow: game.view_boat()
 	game.zoom=game.target_zoom
@@ -44,7 +44,7 @@ func _run():
 	var t:=game.guide.town
 	var data:=var_to_bytes([States.capture(game.sim),States.capture_view(game)])
 	var slot:=game.saves.active_id
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado manual en el río")
 	if "--example" in OS.get_cmdline_user_args():
 		check(DirAccess.copy_absolute(game.save_folder+"/"+slot+"/manual.sav",ProjectSettings.globalize_path("res://examples/navegacion.sav"))==OK,"Ejemplo de navegación")
@@ -66,7 +66,7 @@ func _run():
 	check(game.saves.load_slot(slot,"manual"),"Recuperar travesía")
 	game._process(0.)
 	check(data==var_to_bytes([States.capture(game.sim),States.capture_view(game)]),"Mismo barco, vista y tripulación")
-	click(game.toolbar.headers[5].get_center())
+	open_tab(game.toolbar.SETTINGS,"Ejemplos")
 	await snap("menu")
 	click(game.toolbar.items[KEY_9].get_center())
 	game._process(0.)
@@ -90,8 +90,8 @@ func _run():
 	if game.sim.routes.towns.size()==4:
 		click(panel.buttons[1].get_center())
 		check(game.guide.town.number==1,"Cambiar de puerto")
-		menu(1,KEY_0)
-		menu(2,KEY_K)
+		menu(game.toolbar.REALMS,KEY_0)
+		menu(game.toolbar.REALMS,KEY_K)
 		game.zoom=game.target_zoom
 		await snap("gobierno")
 		click(game.guide.realm_panel.buttons[3].get_center())

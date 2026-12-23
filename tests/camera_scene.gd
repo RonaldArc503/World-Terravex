@@ -132,7 +132,7 @@ func movement():
 
 func whole():
 	var previous:=game.focus
-	menu(4,KEY_HOME)
+	menu(game.toolbar.SETTINGS,KEY_HOME)
 	check(game.focus==previous,"Encuadre sin salto inicial")
 	for i in 60: game._view(.03)
 	check(game.zoom>game.map.extent and game.follow<0,"Vista de mundo completo desde el menú")
@@ -146,7 +146,7 @@ func whole():
 	check(fits,"Todo el contorno visible por debajo de la barra")
 	print("Vista completa · zoom ",game.zoom," · contorno visible ",fits)
 	var old:=game.target_zoom
-	click(game.toolbar.headers[4].get_center())
+	open_tab(game.toolbar.SETTINGS,"Vista")
 	click(game.toolbar.items.margin.get_center())
 	check(game.target_zoom>old and game.navigation.margin==1,"Margen configurable")
 	var data:=States.capture_view(game)
@@ -230,10 +230,10 @@ func settlement():
 	await snap("atlas")
 	check(game.atlas.visible and not sim.nav.area.has_point(game.atlas.eye),"Atlas abierto desde el exterior")
 	key(KEY_M)
-	click(game.toolbar.headers[4].get_center())
+	open_tab(game.toolbar.SETTINGS,"Vista")
 	await snap("vista")
-	click(game.toolbar.headers[4].get_center())
-	menu(5,KEY_F5)
+	click(game.toolbar.headers[game.toolbar.SETTINGS].get_center())
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado con el foco fuera del valle")
 
 func _run():
@@ -270,4 +270,8 @@ func _run():
 	if "--live" in OS.get_cmdline_user_args(): await live()
 	if "--village" in OS.get_cmdline_user_args(): await settlement()
 	print("CÁMARA | error de proyección máximo %.5f px · errores %d"%[max_error,errors])
+	game.set_process(false)
+	if game.soundscape.available:
+		game.soundscape.reset()
+		await create_timer(.25).timeout
 	quit(int(errors>0))

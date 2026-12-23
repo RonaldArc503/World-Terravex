@@ -1,0 +1,27 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Recarga durante la desintegración
+Eclipse mundial · 250 desaparecidos
+Antes [128, 128, 127, 118] después [60, 61, 69, 61] vivo 251 máximo ms 23.078 duración 2401.19
+OK · Mitad de la población mundial
+OK · Bosque, fauna y terreno intactos
+OK · Construcciones intactas
+OK · Recarga y recursos tras chasquido
+OK · Simulación posterior
+OK · Recarga durante la desintegración
+Eclipse mundial · 1750 desaparecidos
+Antes [878, 878, 876, 868] después [422, 439, 446, 443] vivo 1750 máximo ms 27.083 duración 3803.708
+OK · Mitad de la población mundial
+OK · Bosque, fauna y terreno intactos
+OK · Construcciones intactas
+OK · Recarga y recursos tras chasquido
+OK · Simulación posterior
+batalla · Eclipse mundial · 61 desaparecidos
+OK · Campaña heredada batalla
+asedio · Eclipse mundial · 73 desaparecidos
+OK · Campaña heredada asedio
+guerra · Eclipse mundial · 32 desaparecidos
+OK · Campaña heredada guerra
+territorios · Eclipse mundial · 73 desaparecidos
+OK · Campaña heredada territorios
+ECLIPSE · errores 0

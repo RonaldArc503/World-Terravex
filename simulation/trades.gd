@@ -127,7 +127,7 @@ func work_units(town,p) -> int:
 
 func _free(town) -> Vector2i:
 	var free:Vector2i=town.stock
-	for p in town.living:
+	for p in town._logistics():
 		if p.source!=town.depot: continue
 		if p.task==town.TAKE_WOOD: free.x-=p.reserved
 		if p.task==town.TAKE_STONE: free.y-=p.reserved

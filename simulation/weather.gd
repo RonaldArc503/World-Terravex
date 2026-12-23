@@ -17,6 +17,7 @@ var strikes:=0
 var ignitions:=0
 var quenched:=0
 var last_cell:=NONE
+var manual_point:=Vector3.INF
 var last_tick:=-1
 var lit:=false
 
@@ -48,6 +49,10 @@ func _target(sim) -> Vector2i:
 		c=Vector2i(_roll(sim,5,2*r)-r,_roll(sim,6,2*r)-r)
 		# Some bolts fall in open ground or water, without fuel.
 		if _roll(sim,7,5)==0: return c
+	# Do not deflect a direct hit on a wooden span towards a nearby tree.
+	for t in sim.routes.towns:
+		var deck=t.crossing
+		if deck.exists() and deck.solid(deck.at(c)): return c
 	# Look for the nearest canopy on a bounded patch. Cell order must be
 	# identical even after loading a save with a rebuilt plant index.
 	var best:=c
@@ -62,7 +67,16 @@ func _target(sim) -> Vector2i:
 			score=d
 	return best
 
+func hit_bridge(sim,c:Vector2i,bolt:bool) -> bool:
+	for t in sim.routes.towns:
+		var deck=t.crossing
+		if not deck.exists() or not deck.ignite(t,sim,c,bolt): continue
+		if bolt: manual_point=deck.deck_point(t,deck.at(c))
+		return true
+	return false
+
 func _strike(sim):
+	manual_point=Vector3.INF
 	last_cell=_target(sim)
 	last_tick=sim.tick
 	strikes+=1
@@ -71,7 +85,7 @@ func _strike(sim):
 	var chance:=maxi(9,76-damp)
 	if aim!=NONE and damp<20: chance=100
 	aim=NONE
-	lit=not sim.wild.wet.has(last_cell) and _roll(sim,8,100)<chance and sim.wild.light(sim,last_cell)
+	lit=hit_bridge(sim,last_cell,true) or (not sim.wild.wet.has(last_cell) and _roll(sim,8,100)<chance and sim.wild.light(sim,last_cell))
 	if lit: ignitions+=1
 	next_bolt=sim.tick+86+_roll(sim,9,71)
 
@@ -80,6 +94,13 @@ func _cool(sim):
 	if amount<12: return
 	var drop:=3 if amount<70 else 6
 	for town in sim.routes.towns:
+		var deck=town.crossing
+		for i in deck.gaps:
+			if deck.gaps[i]<=0: continue
+			deck.gaps[i]=maxi(0,deck.gaps[i]-drop)
+			if not deck.gaps[i]:
+				deck.revision+=1
+				quenched+=1
 		for key in town.damage.sites:
 			var d:Dictionary=town.damage.sites[key]
 			if d.fire<=0: continue
@@ -97,7 +118,7 @@ func _cool(sim):
 		var chance:=amount/4+damp/7
 		if posmod(hash(Vector3i(c.x,c.y,sim.tick)),100)>=chance: continue
 		wild.fires.erase(c)
-		wild.wet[c]=sim.tick+180
+		if not wild.ground.erase(c): wild.wet[c]=sim.tick+180
 		wild.revision+=1
 		quenched+=1
 

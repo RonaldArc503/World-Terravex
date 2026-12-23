@@ -76,7 +76,7 @@ func _run():
 	game._process(.2)
 	check(before==var_to_bytes(States.capture(sim)),"Sin alterar fronteras, pactos ni estado del mundo")
 	check(States.restore(States.capture(sim))!=null,"Mundo válido con alianzas")
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Partida guardada en plena evacuación")
 	print("ESCENA | errores ",errors)
 	quit(int(errors>0))

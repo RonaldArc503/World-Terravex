@@ -21,17 +21,37 @@ var resistance:=0
 var repairs:=0
 var repelled:=0
 
+const StatePage=preload("res://simulation/resident_page.gd")
+static var has_roster:=StatePage.Motion.available and ClassDB.class_has_method(StatePage.Motion.CLASS,&"roster")
+var native_rosters:=0
 class Service:
-	var unit:=0
-	var army:=-1
-	var rank:=0
-	var xp:=0
+	var state_page:StatePage
+	var state_slot:=-1
+	var unit:=0:
+		set(value):
+			unit=value
+			if state_page: state_page.change(state_slot,StatePage.UNIT,value)
+	var army:=-1:
+		set(value):
+			army=value
+			if state_page: state_page.change(state_slot,StatePage.ARMY,value)
+	var rank:=0:
+		set(value):
+			rank=value
+			if state_page: state_page.change(state_slot,StatePage.RANK,value)
+	var xp:=0:
+		set(value):
+			xp=value
+			if state_page: state_page.change(state_slot,StatePage.XP,value)
 	var morale:=75
 	var health:=100
 	var condition:=100
 	var post:=0
 	var rounds:=0
-	var alert:=0
+	var alert:=0:
+		set(value):
+			alert=value
+			if state_page: state_page.change(state_slot,StatePage.ALERT,value)
 	var until:=0
 	var refuge:=Vector2i(-1,-1)
 	var tool:=0
@@ -39,11 +59,17 @@ class Service:
 	var strike:=-100
 	var style:=0
 	var reaction:=0
-	var hit:=-100
+	var hit:=-100:
+		set(value):
+			hit=value
+			if state_page: state_page.change(state_slot,StatePage.HIT,value)
 	var position:=Vector3.ZERO
 	var previous:=Vector3.ZERO
 	var face:=Vector3.RIGHT
-	var joined:=-1
+	var joined:=-1:
+		set(value):
+			joined=value
+			if state_page: state_page.change(state_slot,StatePage.JOINED,value)
 	var sector:=0
 
 	func reset():
@@ -119,9 +145,170 @@ static func interrupt(t,p):
 		p.travel=0.
 	t._release(p)
 
+func _retire(t,p):
+	interrupt(t,p)
+	t.tech.release(t,p.id)
+	p.service.unit=CIVIL
+	changed(t.number)
+	p.service.army=-1
+	t.family.record(t,p.first_name+" se retira del ejército")
+
+# Header from roster.hpp, then n retirement slots, n (id, kit/rank/unit)
+# pairs and up to four ordered equipment lists. Only changed guards return.
+const ROSTER_HEADER:=8
+const HOLDERS:=[&"spears",&"armor",&"bows",&"swords"]
+func _roster_native(t,net,cap:int,urgent:bool) -> bool:
+	var page:StatePage=t.state
+	if not page or t.state_dirty or page.count!=t.living.size() or page.count<StatePage.MIN_RESIDENTS: return false
+	var n:=page.count
+	var tech=t.tech
+	var spec:=PackedInt32Array([n,t.people.size(),net.realms.seats[t.number].leader,int(urgent),
+		int(t.damage.available(t.Damage.HOUSE,t.depot)),tech.total(0),tech.total(1),tech.total(2),tech.total(3),
+		net.realms.chief(t.number),Rules.percent(_war(t,net)) if n>Rules.LEVY_AFTER else 0])
+	var out:=PackedInt32Array()
+	out.resize(ROSTER_HEADER+7*n)
+	var args:=[spec,page.facts,out,tech.spears,tech.armor,tech.bows,tech.swords]
+	var count:int=ClassDB.class_call_static(StatePage.Motion.CLASS,&"roster",args)
+	if count<0: return false
+	out=args[2]
+	args.clear() # Release shared inputs before the setters change the page.
+	native_rosters+=1
+	for i in out[0]: _retire(t,t.people[out[ROSTER_HEADER+i]])
+	for i in count:
+		var offset:=ROSTER_HEADER+n+2*i
+		var p=t.people[out[offset]]
+		var code:=out[offset+1]
+		var s:Service=p.service
+		if i>=count-out[2]:
+			interrupt(t,p)
+			changed(p.village)
+			s.army=cap
+			s.rounds=p.id%7
+		p.gear=code&31
+		s.rank=(code>>5)&7
+		s.unit=code>>8
+	if out[1]==0 and out[2]>0:
+		net.realms.record(t.family.clock,"Guardia de %s · %d soldados"%[net.Realms.place_name(t.number),out[2]])
+	if out[4]>=0:
+		var start:=ROSTER_HEADER+3*n
+		for k in 4:
+			tech.set(HOLDERS[k],out.slice(start,start+out[4+k]))
+			start+=out[4+k]
+	return true
+
+const Rules=preload("res://simulation/civic_rules.gd")
+var captain:=-1
+var checked:=Vector3i(-1,-1,-1)
+
+func _war(t,net) -> int:
+	return net.realms.war_skill(t.number) if net.realms.chief(t.number)>=0 else -1
+
+func limit(t,net) -> int:
+	var adults:=0
+	for p in t.living:
+		if p.age>=Rules.ADULT: adults+=1
+	return Rules.quota(t.living.size(),adults,_war(t,net))
+
+func _position(p) -> Vector3:
+	return p.service.position if p.service.joined>=0 else p.current
+
+func fallen(t,p):
+	var at:=_position(p)
+	var distance:=INF
+	captain=-1
+	for q in t.living:
+		if q==p or not q.service.unit or q.service.health<=0: continue
+		var d:=at.distance_squared_to(_position(q))
+		if d<distance:
+			captain=q.id
+			distance=d
+
+func lead(t,ids:Array):
+	if ids.is_empty(): return
+	var index:=ids.find(captain)
+	if index<0: captain=ids[0]
+	elif index>0:
+		ids[index]=ids[0]
+		ids[0]=captain
+
+func _promote(t,net):
+	if captain>=0:
+		var p=t.people[captain]
+		if not p.alive or p.village!=t.number or not p.service.unit or p.service.health<=0: captain=-1
+	if captain<0:
+		var rank:=-1
+		for p in t.living:
+			if p.service.unit and p.service.health>0 and p.service.rank>rank:
+				rank=p.service.rank
+				captain=p.id
+	for f in net.strategy.fronts:
+		if f.origin!=t.number or f.phase==net.strategy.RETURN or f.party.is_empty(): continue
+		if captain not in f.party: captain=f.party[0]
+		f.banner=captain
+
+# Prefer retiring guards at home. Only enter the deployed dictionaries on
+# an actual overrun. Clean both endpoints of shots and reservations once.
+func _release_excess(t,net,ids:Array):
+	var removed:={}
+	var s=net.strategy
+	for id in ids:
+		var p=t.people[id]
+		if s.deployed.has(id):
+			var f:Dictionary=s.deployed[id]
+			s._demob(net,t,p,s.wars.get(f.war,{}))
+			removed[id]=true
+		_retire(t,p)
+	if removed.is_empty(): return
+	for f in s.fronts.duplicate():
+		f.party=f.party.filter(func(id): return not removed.has(id))
+		f.defenders=f.defenders.filter(func(id): return not removed.has(id))
+		f.shots=f.shots.filter(func(shot):return not removed.has(shot[0]) and not removed.has(shot[1]))
+		if f.party.is_empty():
+			if f.phase==s.RETURN: s.fronts.erase(f)
+			else: s.withdraw(net,f,"Licenciamiento")
+		elif f.get("banner",-1) not in f.party: f.banner=f.party[0]
+
+func enforce(t,net,force:=false):
+	if t.number>=net.realms.seats.size(): return
+	var key:=Vector3i(t.living.size(),net.realms.chief(t.number),net.realms.king(t.number))
+	if not force and checked==key and (captain<0 or t.people[captain].service.unit): return
+	checked=key
+	var adults:=0
+	var reserved:=0
+	var mandatory:Array[int]=[]
+	var ranks:Array[int]=[]
+	var away:Array[int]=[]
+	for p in t.living:
+		if p.age>=Rules.ADULT: adults+=1
+		if not p.service.unit: continue
+		# The original pre-front expedition must finish before its
+		# booked participants can be released from the legacy ledger.
+		if net.mode==net.WAR and (p.id in net.party or p.id in net.campaign.defenders):
+			reserved+=1
+			continue
+		if p.id==key.z or p.id==key.y or p.age<Rules.ADULT: mandatory.append(p.id)
+		elif net.strategy.deployed.has(p.id) or p.id==captain: away.append(p.id)
+		else: ranks.append(p.id)
+	var extra:=reserved+ranks.size()+away.size()-Rules.quota(key.x,adults,_war(t,net))
+	if extra>0:
+		ranks.reverse()
+		away.reverse()
+		ranks.append_array(away)
+		mandatory.append_array(ranks.slice(0,extra))
+	if not mandatory.is_empty(): _release_excess(t,net,mandatory)
+	_promote(t,net)
+
 func roster(t,net,urgent:=false):
-	if t.number>=net.realms.seats.size() or t.lodge<0: return
+	if t.number>=net.realms.seats.size(): return
+	enforce(t,net)
+	_recruit(t,net,urgent)
+	_promote(t,net)
+
+func _recruit(t,net,urgent:bool):
+	if t.number>=net.realms.seats.size(): return
 	var cap:int=net.realms.seats[t.number].capital
+	if t.living.size()<=Rules.LEVY_AFTER or net.strategy.pending_annexations.has(t.number): return
+	if has_roster and StatePage.Motion.available and _roster_native(t,net,cap,urgent): return
 	var force:Array[int]=[]
 	var pool:Array[int]=[]
 	var adults:=0
@@ -132,25 +319,16 @@ func roster(t,net,urgent:=false):
 		adults+=1
 		if p.service.unit:
 			if p.age>=63 and not p.booked and p.service.alert==CALM:
-				interrupt(t,p)
-				t.tech.release(t,p.id)
-				p.service.unit=CIVIL
-				changed(t.number)
-				p.service.army=-1
-				t.family.record(t,p.first_name+" se retira del ejército")
+				_retire(t,p)
 			else:
 				force.append(p.id)
 			continue
-		if p.age>=55 or p.booked or p.due or p.cargo!=t.EMPTY or p.peer>=0 or p.service.alert: continue
-		if p.partner>=0 and t.people[p.partner].due: continue
-		if not urgent and p.task not in [t.IDLE,t.ROAM]: continue
-		if p.id==net.realms.seats[t.number].leader: continue
+		if p.age>=63 or p.booked or p.cargo!=t.EMPTY or p.peer>=0 or p.service.alert: continue
+		if not urgent and (p.bridge_work or p.task not in [t.IDLE,t.ROAM]): continue
+		if net.has_office(t.number,p.id): continue
 		pool.append(p.id)
-	var goal:=mini(adults-6,t.living.size()/4+1)
-	if t.priority in [t.Policy.RECRUIT,t.Policy.FORTIFY] and t.grain-t.held_grain>adults/4:
-		goal=mini(adults-6,goal+maxi(1,adults/12))
-	if t.living.size()<12 and not urgent: goal=0
-	if urgent: goal=maxi(goal,mini(4,adults/3))
+	# Children never count towards the levy. Leave a civilian workforce.
+	var goal:=Rules.quota(t.living.size(),adults,_war(t,net))
 	var first:=force.is_empty()
 	for id in pool:
 		if force.size()>=goal: break
@@ -211,8 +389,12 @@ func assign(t,p):
 	if s.condition<=78: s.post=7
 	elif p.energy<.28: s.post=8
 	elif s.rounds%2 and _patrol(t,net,p): return
+	if t.living.size()>=48 and s.rounds%3!=0 and s.post<7 and t.wards.stroll(t,p):
+		s.sector=zone(net,t.number,p.cell)
+		return
 	var goal:Vector2i=t.site.store
 	var yard:Vector2i=t.wards.yard
+	var quarters:Vector2i=t.huts[t.lodge].door if t.lodge>=0 else t.site.store
 	var watch:=18
 	match s.post:
 		0: goal=_border(t,net,p)
@@ -235,12 +417,12 @@ func assign(t,p):
 			if not t.works.gates.is_empty(): goal=t.works.gates[s.rounds%t.works.gates.size()].cell
 			elif not t.wards.towers.is_empty(): goal=t.wards.towers[0]
 			else: goal=_border(t,net,p)
-		5: goal=t.huts[t.granary].door if t.granary>=0 else t.huts[t.lodge].door
+		5: goal=t.huts[t.granary].door if t.granary>=0 else quarters
 		6:
 			if t.wards.train(t,p): return
-			goal=t.huts[t.lodge].door
+			goal=quarters
 		7,8:
-			goal=yard if yard!=t.Site.NONE else t.huts[t.lodge].door
+			goal=yard if yard!=t.Site.NONE else quarters
 			watch=42
 	if s.post in [1,4,5,7,8]: goal=t.wards._neighbour(t,goal,p.id)
 	if not t.wards._reachable(t,goal) or not t._plan(p,t.ROAM,goal,watch):

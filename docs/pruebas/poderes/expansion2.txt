@@ -1,0 +1,33 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Oficios [4, 2, 1, 5, 3] maestros 1 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+31415 año 10 vivos 21 parejas 3 menores 15 mayores 0 nac. 15 bajas 0 llegadas 0 plazas 24 obras 4/4 campos 2 comida 8 almacén (13, 1) gen 2
+Oficios [4, 2, 1, 5, 3, 0] maestros 1 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+31415 año 20 vivos 49 parejas 11 menores 25 mayores 0 nac. 43 bajas 0 llegadas 0 plazas 50 obras 8/12 campos 11 comida 0 almacén (4, 0) gen 3
+Oficios [4, 2, 1, 5, 3, 0] maestros 4 lecciones 1 alumnos 1 herramientas 0 sucesiones 0 útiles heredados 0 casas heredadas 0 retornos 0 herederos con su útil de oficio 0
+Semilla 31415 · primer nacimiento 105.0 s · máximo 61 · generación 3 · nacimientos 55 · fallecimientos 0
+Oficios [1, 4, 2, 5, 0] maestros 1 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+31416 año 10 vivos 24 parejas 3 menores 18 mayores 0 nac. 18 bajas 0 llegadas 0 plazas 24 obras 4/4 campos 4 comida 8 almacén (22, 3) gen 2
+Oficios [1, 4, 2, 5, 0] maestros 2 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+31416 año 20 vivos 44 parejas 8 menores 20 mayores 0 nac. 38 bajas 0 llegadas 0 plazas 45 obras 6/10 campos 10 comida 8 almacén (0, 0) gen 3
+Oficios [1, 4, 2, 5, 0, 3] maestros 2 lecciones 1 alumnos 1 herramientas 0 sucesiones 0 útiles heredados 0 casas heredadas 0 retornos 0 herederos con su útil de oficio 0
+Semilla 31416 · primer nacimiento 75.0 s · máximo 56 · generación 4 · nacimientos 50 · fallecimientos 0
+Oficios [4, 2, 1, 3] maestros 0 clases 2 alumnos 2 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+414 año 10 vivos 24 parejas 3 menores 18 mayores 0 nac. 18 bajas 0 llegadas 0 plazas 24 obras 4/4 campos 2 comida 0 almacén (0, 0) gen 2
+Oficios [4, 2, 1, 3, 5, 0] maestros 0 clases 4 alumnos 4 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+414 año 20 vivos 46 parejas 11 menores 22 mayores 0 nac. 40 bajas 0 llegadas 0 plazas 49 obras 7/11 campos 11 comida 1 almacén (1, 0) gen 3
+Oficios [4, 2, 1, 3, 5, 0] maestros 1 lecciones 4 alumnos 4 herramientas 0 sucesiones 0 útiles heredados 0 casas heredadas 0 retornos 0 herederos con su útil de oficio 0
+Semilla 414 · primer nacimiento 81.0 s · máximo 63 · generación 4 · nacimientos 57 · fallecimientos 0
+Oficios [4, 2, 1, 5] maestros 0 clases 0 alumnos 0 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+42 año 10 vivos 21 parejas 3 menores 15 mayores 0 nac. 15 bajas 0 llegadas 0 plazas 24 obras 4/4 campos 2 comida 3 almacén (0, 0) gen 2
+Oficios [4, 2, 1, 5, 0, 3] maestros 1 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+42 año 20 vivos 40 parejas 9 menores 16 mayores 0 nac. 34 bajas 0 llegadas 0 plazas 44 obras 4/8 campos 4 comida 7 almacén (14, 4) gen 3
+Oficios [4, 2, 1, 5, 0, 3] maestros 1 lecciones 1 alumnos 1 herramientas 1 sucesiones 0 útiles heredados 0 casas heredadas 0 retornos 0 herederos con su útil de oficio 0
+Semilla 42 · primer nacimiento 117.0 s · máximo 55 · generación 4 · nacimientos 49 · fallecimientos 0
+Oficios [1, 2, 4, 3, 0] maestros 0 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+8765 año 10 vivos 24 parejas 3 menores 18 mayores 0 nac. 18 bajas 0 llegadas 0 plazas 24 obras 4/6 campos 2 comida 7 almacén (16, 1) gen 2
+Oficios [1, 2, 4, 3, 0, 5] maestros 1 clases 1 alumnos 1 útiles 0 sucesiones 0 heredados 0 casas 0 retornos 0
+8765 año 20 vivos 48 parejas 10 menores 24 mayores 0 nac. 42 bajas 0 llegadas 0 plazas 48 obras 7/10 campos 11 comida 5 almacén (11, 2) gen 3
+Oficios [1, 2, 4, 3, 0, 5] maestros 3 lecciones 1 alumnos 1 herramientas 0 sucesiones 0 útiles heredados 0 casas heredadas 0 retornos 0 herederos con su útil de oficio 0
+Semilla 8765 · primer nacimiento 81.0 s · máximo 62 · generación 4 · nacimientos 56 · fallecimientos 0
+DEMOGRAFÍA | errores 0

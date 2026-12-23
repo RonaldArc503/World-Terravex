@@ -1,0 +1,23 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 1455
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Sin habitantes · 0 personas, carga true
+inicio-vacio · (768, 432)
+Primer humano · 1 personas, carga true
+aldea-inicial · (768, 432)
+Aldea manual · 6 personas, carga true
+Antes { 0: "Reino Ámbar · 6" }
+Después {  }
+sin-reino · (768, 432)
+atlas-sin-reino · (768, 432)
+Tras extinción · 0 personas, carga true
+Semilla 31415 | árboles 1751 | fauna 60 | generación ms 802
+Repoblación · 1 personas, carga true
+Semilla 48135 | árboles 2227 | fauna 60 | generación ms 1068
+Nueva partida · 0 personas, carga true
+Semilla 31415 | árboles 1751 | fauna 60 | generación ms 789
+Semilla 48135 | árboles 2227 | fauna 60 | generación ms 793
+Semilla 48136 | árboles 2337 | fauna 60 | generación ms 1063
+MUNDO VACÍO · errores 0

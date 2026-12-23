@@ -43,6 +43,7 @@ func _strike(game,w:Weather):
 	var tree=game.sim.eco.trees.get(cell)
 	target=Vector3(cell.x,game.map.height(cell.x,cell.y),cell.y)
 	if tree: target=tree.point+Vector3.UP*tree.height()*.68
+	if w.manual_point!=Vector3.INF: target=w.manual_point
 	bolt_age=0.
 	last=w.strikes
 	rng.seed=hash(Vector3i(cell.x,cell.y,last))
@@ -93,6 +94,13 @@ func _draw():
 	if branches.is_empty() or bolt_age>.28: return
 	var alpha:=1.-smoothstep(.06,.28,bolt_age)
 	draw_set_transform(anchor)
+	var progress:=bolt_age/.28
+	draw_arc(Vector2.ZERO,3.+progress*23.,0.,TAU,20,Color(.74,.91,1.,alpha*.8),2.)
+	for i in 18:
+		var dir:=Vector2.from_angle(i*2.4)
+		var p:=dir*(3.+progress*(17.+i%5*6.))
+		p.y=p.y*.68-20.*sin(progress*PI)
+		draw_rect(Rect2(p.round(),Vector2(2,3)),Color(1.,.88,.55,alpha))
 	for i in branches.size():
 		var branch:=branches[i]
 		if i==0:

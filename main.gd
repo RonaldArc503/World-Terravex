@@ -11,6 +11,7 @@ const Guide=preload("res://render/field_guide.gd")
 var guide:=Guide.new()
 var political_view:=preload("res://render/territorial_view.gd").new()
 var toolbar:=preload("res://render/top_menu.gd").new()
+var editor:=preload("res://render/terrain_editor.gd").new()
 var weather_view:=preload("res://render/precipitation.gd").new()
 var soundscape:=preload("res://render/soundscape.gd").new()
 var benchmark_realms:=false
@@ -20,6 +21,8 @@ var benchmark_culture:=false
 var benchmark_army:=0
 const Legion=preload("res://simulation/legion_benchmark.gd")
 var legion:Legion
+const ScaleRun=preload("res://simulation/scale_benchmark.gd")
+var scale_run:ScaleRun
 var legion_size:=0
 var strategic_sample:=false
 var effects_peak:=0
@@ -38,7 +41,7 @@ const Basin=preload("res://world/basin.gd")
 const Camp=preload("res://render/camp.gd")
 var camp:Camp
 var camps:Array[Camp]=[]
-var founders:=true
+var founders:=false
 var camp_view:=false
 const Valley=preload("res://render/valley.gd")
 const Forest=preload("res://render/forest.gd")
@@ -69,6 +72,9 @@ var cycling:=false
 var paused:=false
 var help:=false
 var stats:=false
+var shadows_enabled:=true
+var occlusion_enabled:=true
+const GRAPHICS:="user://graficos.cfg"
 var follow:=-1
 var accumulator:=0.0
 var pending_time:=0.
@@ -121,8 +127,9 @@ var hint:=6.0
 var tick_samples:=PackedFloat64Array()
 
 # Only the RefCounted world is touched by the worker. CanvasItem draw lists
-# have already been submitted at pre_draw. Join before events, UI or a save
-# can read the world again. Keep the regular renderer in safe mode.
+# have already been submitted at pre_draw. While the worker owns the world,
+# camera-only frames use the last committed meshes and HUD. Never dereference
+# live world objects in that path, including from draw or input callbacks.
 class WarStep:
 	var model:Walkers
 	var budget:=0.
@@ -130,6 +137,13 @@ class WarStep:
 	var micros:=0
 	var job:=-1
 	var measured:=false
+	var wave:=false
+	var detached:=false
+	var build_index:=false
+	# The owner may request publication before a second catch-up step.
+	var handoff:=Semaphore.new()
+	var next_index:Array=[]
+	const Space=preload("res://render/resident_sectors.gd")
 	var samples:=PackedFloat64Array()
 	func advance():
 		var start_tick:=model.tick
@@ -137,7 +151,14 @@ class WarStep:
 		micros=0
 		samples.clear()
 		while budget>=Walkers.SLICE:
-			if model.phase==0 and model.tick-start_tick>=(3 if budget>MAX_CARRY else 2): break
+			# Give the next wave frame priority over another expensive
+			# catch-up tick. Keep unfinished time in the normal queue.
+			if model.phase==0 and model.tick>start_tick:
+				if wave and micros>=SIM_BUDGET_US: break
+				if detached and handoff.try_wait(): break
+				# Once in debt, amortise the view and sector publication over
+				# up to three complete steps. Never skip a phase or a decision.
+				if model.tick-start_tick>=(3 if detached or budget>MAX_CARRY else 2): break
 			var start:=Time.get_ticks_usec()
 			model.advance_slice()
 			var cost:=Time.get_ticks_usec()-start
@@ -145,16 +166,60 @@ class WarStep:
 			if measured: samples.append(cost*.001)
 			budget-=Walkers.SLICE
 			consumed+=Walkers.SLICE
+		# Only the worker writes into this back buffer. No CanvasItem,
+		# renderer references, or mutable resources are accessed here.
+		if build_index and model.tick!=start_tick:
+			# Active formations use the original spatial index. Large civilian
+			# towns are already laid out for native projection from columns.
+			var routes:=model.routes
+			if not routes.strategy.deployed.is_empty() or routes.mode==routes.WAR or Space.needs_index(routes.towns):
+				next_index=Space.capture(routes.towns)
 
 var war_step:=WarStep.new()
 var queued:=0.
 var worker_us:=0
+var wave_frames:=0
+var presentation_frames:=0
+var _pending_wall:=0.
+var _last_blend:=0.
+var _frame_span:=0.
+var _last_commit:=0
+var _committed_clock:=0.
+var _scheduled_seconds:=0.
+var _deferred_camera_time:=0.
+var _frame_camera_only:=false
+
+# Keep the blast and controls on the real-time clock. If an expensive tick
+# already filled the normal catch-up queue, let the renderer submit a few
+# frames before starting the next full town tick. Never advance partial AI.
+func _wave_budget() -> bool:
+	war_step.wave=false
+	if not paused and camp.last_population.y>PowerView.Powers.TSAR_CROWD:
+		for event in sim.powers.events:
+			if event.kind==PowerView.Powers.TSAR and not event.has("done"):
+				war_step.wave=true
+				break
+	if not war_step.wave or pending_time<Walkers.SLICE or guide.speed!=last_rate:
+		wave_frames=0
+		return false
+	if worker_us>SIM_BUDGET_US*2:
+		wave_frames=mini(5,worker_us/SIM_BUDGET_US-1)
+	if wave_frames==0: return false
+	wave_frames-=1
+	return true
 
 func _pre_draw():
 	if startup_trace: startup_trace.pre_draw()
-	if queued<=0.: return
+	if war_step.job>=0 or queued<=0.: return
+	# Manual tests, offline captures and benchmark scripts may read the live
+	# world between frames. Normal play uses an explicit handoff instead.
+	war_step.detached=benchmark<=0. and not scale_run and capture.is_empty() and not war_step.wave and camp.crowd.enabled and not editor.busy() and not editor.drawing and sim.powers.events.is_empty()
+	war_step.build_index=war_step.detached and not camp.far and camp.last_population.y>=WarStep.Space.MIN_RESIDENTS
+	war_step.handoff.try_wait()
+	war_step.next_index=[]
 	war_step.model=sim
 	war_step.budget=queued+accumulator
+	_scheduled_seconds=war_step.budget
 	war_step.measured=benchmark>0.
 	queued=0.
 	war_step.job=WorkerThreadPool.add_task(war_step.advance,true,"Campaña")
@@ -167,7 +232,25 @@ func _post_draw():
 			startup_trace.save()
 			startup_trace=null
 	if war_step.job<0: return
+	if war_step.detached and not WorkerThreadPool.is_task_completed(war_step.job): return
+	finish_world_step()
+
+# A single join point for publication, input actions, pause, save and shutdown.
+# A completed worker is also joined to reclaim the worker-pool task.
+func finish_world_step():
+	if war_step.job<0: return
+	if war_step.detached and not WorkerThreadPool.is_task_completed(war_step.job):
+		war_step.handoff.post()
 	WorkerThreadPool.wait_for_task_completion(war_step.job)
+	if not war_step.next_index.is_empty():
+		for i in mini(camps.size(),war_step.next_index.size()):
+			camps[i].sectors=war_step.next_index[i]
+		war_step.next_index=[]
+	if war_step.detached and war_step.consumed>0.:
+		var now:=Time.get_ticks_usec()
+		if _last_commit>0:
+			_frame_span=clampf((now-_last_commit)*.000001,.016,.45)
+		_last_commit=now
 	war_step.job=-1
 	war_step.model=null
 	worker_us=war_step.micros
@@ -178,9 +261,26 @@ func _post_draw():
 		pending_time=minf(accumulator,MAX_CARRY)
 		accumulator=0.
 
+func toggle_graphics(option:String):
+	if option=="shadows": shadows_enabled=not shadows_enabled
+	elif option=="ssao": occlusion_enabled=not occlusion_enabled
+	else: return
+	var cfg:=ConfigFile.new()
+	cfg.set_value("vista","sombras",shadows_enabled)
+	cfg.set_value("vista","oclusion",occlusion_enabled)
+	if cfg.save(GRAPHICS)!=OK: guide.notify("No se pudieron guardar los ajustes gráficos")
+
 func _ready():
 	RenderingServer.frame_pre_draw.connect(_pre_draw)
 	RenderingServer.frame_post_draw.connect(_post_draw)
+	# Player worlds use the same seed profile as the creation form.
+	# Explicit benchmark scenarios and legacy fixtures have fixed inputs.
+	var args:=OS.get_cmdline_user_args()
+	if get_tree().current_scene==self and not Array(args).any(func(arg):return arg.begins_with("--benchmark")):
+		world_seed=Basin.Options.fresh_seed(world_seed)
+		for arg in args:
+			if arg.begins_with("--seed="): world_seed=int(arg.get_slice("=",1))
+		options=Basin.Options.landscape(world_seed)
 	for option in OS.get_cmdline_user_args():
 		var value:=option.get_slice("=",1)
 		var field:=option.get_slice("=",0).trim_prefix("--")
@@ -190,6 +290,7 @@ func _ready():
 			"--seed": world_seed=int(value)
 			"--count","--fauna": population=maxi(int(value),2)
 			"--benchmark": benchmark=float(value)
+			"--benchmark-scale": scale_run=ScaleRun.new(maxi(1,int(value)))
 			"--benchmark-village":
 				benchmark_village=true
 				if value.is_valid_int(): village_speed=clampi(int(value),1,5)
@@ -241,6 +342,13 @@ func _ready():
 			"--yaw": yaw=float(value)
 			"--zoom": zoom=float(value); target_zoom=zoom
 	options=Basin.Options.normalize(options)
+	if (benchmark_village or scale_run) and not "--wild" in OS.get_cmdline_user_args():
+		founders=true
+	if scale_run:
+		save_folder="user://scale_lab"
+		benchmark=0.
+		capture=""
+		options.size=192
 	if benchmark>0.:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps=0
@@ -253,15 +361,22 @@ func _ready():
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("c8dcff")
 	env.ambient_light_energy=.59
-	env.ssao_enabled=true
-	env.ssao_radius=1.6
-	env.ssao_intensity=2.2
-	env.ssao_power=1.45
-	env.ssao_light_affect=.32
+	if FileAccess.file_exists(GRAPHICS):
+		var cfg:=ConfigFile.new()
+		if cfg.load(GRAPHICS)==OK:
+			shadows_enabled=cfg.get_value("vista","sombras",true)==true
+			occlusion_enabled=cfg.get_value("vista","oclusion",true)==true
+	env.ssao_enabled=occlusion_enabled
+	env.ssao_radius=1.28
+	env.ssao_intensity=1.5
+	env.ssao_power=1.2
+	env.ssao_light_affect=.22
 	camera.environment=env
-	sun.shadow_enabled=true
+	sun.shadow_enabled=shadows_enabled
 	sun.directional_shadow_max_distance=167.
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_blur=1.62
+	sun.shadow_opacity=.84
 	sun.shadow_bias=.038
 	sun.shadow_normal_bias=1.
 	add_child(sun)
@@ -284,7 +399,6 @@ func _ready():
 	var resumed:=false
 	if playable:
 		get_tree().auto_accept_quit=false
-		var args:=OS.get_cmdline_user_args()
 		resumed=saves.start(self,save_folder,args.is_empty() or args==PackedStringArray(["--trace-startup"]))
 	if benchmark>0. and benchmark_routes:
 		var example:=Session.Store._read(Session.STRATEGY if strategic_sample else Session.BATTLE if benchmark_army else Session.TERRITORY if benchmark_land else Session.SIEGE if benchmark_siege else Session.MILLS if benchmark_mills else Session.DISTRICTS if benchmark_districts else Session.RIVER if benchmark_river else Session.TECH if benchmark_tech else Session.CAMPAIGN if benchmark_war else (Session.REALMS if benchmark_realms else Session.DEMO),true)
@@ -311,6 +425,9 @@ func _ready():
 		resumed=true
 	if not resumed:
 		_generate()
+		if scale_run and not scale_run.populate(self):
+			get_tree().quit(1)
+			return
 		if benchmark>0. and benchmark_village and has_camp():
 			for step in benchmark_steps: sim.advance()
 			_camp_focus()
@@ -332,28 +449,49 @@ func _show_load_error():
 
 func _notification(what:int):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and saves.enabled:
+		finish_world_step()
+		editor.flush(self)
 		saves.close_request()
 
 func _exit_tree():
-	_post_draw()
+	finish_world_step()
 	if saves.enabled: saves.flush()
 
 func loading_stage(label:String,progress:float):
 	if saves.enabled and DisplayServer.get_name()!="headless": loading.stage(label,progress)
 
 const Firelight=preload("res://render/firelight.gd")
+const PowerView=preload("res://render/power_view.gd")
+var power_view:PowerView
 var firelight:Firelight
 
-func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
+func new_ocean() -> bool:
+	if not saves.enabled: return false
+	editor.cancel(self)
+	var setup:=Basin.Options.normalize({"layout":1,"size":map.extent*2,"rivers":0,"lakes":0,
+		"mountains":0,"hills":0,"rolling":0,"plains":100})
+	var seed_value:=Basin.Options.fresh_seed(world_seed)
+	return saves.new_world("Océano %d"%seed_value,seed_value,setup,true)
+
+func _generate(candidate:Walkers=null,saved_view:Dictionary={},ocean:=false):
+	finish_world_step()
+	_pending_wall=0.
+	_last_commit=0
+	_last_blend=0.
+	_frame_span=0.
+	_deferred_camera_time=0.
+	editor.cancel(self)
 	soundscape.reset()
 	queued=0.
 	worker_us=0
+	wave_frames=0
+	war_step.wave=false
 	atlas.reset()
 	left_down=false
 	dragging=false
 	zoom_point=false
 	framing_world=false
-	toolbar.close()
+	toolbar.close(true)
 	var start:=Time.get_ticks_msec()
 	if terrain:
 		terrain.queue_free()
@@ -366,12 +504,13 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 		options=map.settings.duplicate()
 		world_seed=map.world_seed
 		population=sim.animals.size()
-		founders=sim.town!=null
 	else:
 		loading_stage("Generando el valle…",.1)
 		map=Basin.new(world_seed,options)
+		if ocean: map.make_ocean()
 		loading_stage("Poblando el mundo…",.29)
 		sim=Walkers.new(map,population,founders)
+		population=sim.animals.size()
 	weather_view.reset(sim.weather)
 	soundscape.last_strike=sim.weather.strikes
 	navigation.bind(map)
@@ -379,16 +518,20 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	terrain=Valley.new()
 	add_child(terrain)
 	terrain.build(map,sim.eco)
+	power_view=PowerView.new()
+	terrain.add_child(power_view)
 	sim.eco.stone_changes.clear()
 	loading_stage("Preparando el bosque…",.73)
 	forest=Forest.new()
 	add_child(forest)
 	forest.populate(map,sim)
-	loading_stage("Levantando las aldeas…",.94)
+	terrain.sync_edits(forest)
+	loading_stage("Levantando las aldeas…" if sim.town else "Preparando el paisaje…",.94)
 	camp=Camp.new()
 	add_child(camp)
 	camps.append(camp)
-	camp.art.colors=sim.routes.territory.colors
+	_uniform_revision=-1
+	_liveries()
 	camp.build(sim.town,terrain.turf,terrain.stream,sim.routes.towns)
 	firelight=Firelight.new()
 	camp.add_child(firelight)
@@ -413,22 +556,29 @@ func _generate(candidate:Walkers=null,saved_view:Dictionary={}):
 	if candidate:
 		States.apply_view(self,saved_view)
 		_light()
+	if ocean:
+		_overview()
+		zoom=target_zoom
 	loading.finish()
 	build_ms=Time.get_ticks_msec()-start
 	print("Semilla ",world_seed," | árboles ",forest.tree_count," | fauna ",population," | generación ms ",build_ms)
 
 func _add_camps():
 	while camps.size()<sim.routes.towns.size():
+		# A landing can still be cancelled by moving the shore. Wait for
+		# the colonists before drawing plots, a spring or grass at the site.
+		if sim.routes.by_river() and not sim.routes.towns[camps.size()].settled(): break
 		var next:=Camp.new()
 		add_child(next)
 		next.build(sim.routes.towns[camps.size()],terrain.turf,terrain.stream,sim.routes.towns,camp)
 		camps.append(next)
 
 func has_camp() -> bool:
-	return sim.town!=null and not sim.town.people.is_empty()
+	return sim.routes.total()>0
 
 func visit_town(id:int):
 	if id<0 or id>=sim.routes.towns.size(): return
+	if sim.routes.towns[id].settled() and sim.routes.towns[id].living.is_empty(): return
 	guide.select_town(id)
 	guide.page=0
 	_camp_focus()
@@ -576,6 +726,10 @@ func view_boat():
 	target_zoom=8.4
 
 func political_option(option:String) -> bool:
+	if option=="civil_combat": return sim!=null and sim.routes.realms.civil_combat
+	if option=="original_colors": return sim!=null and sim.routes.heraldry.show_original
+	if option=="debug": return guide.strategy_panel.tab=="debug"
+	if option in ["incite","peace"]: return guide.strategy_panel.choice==option
 	if option in guide.strategy_panel.layers: return guide.strategy_panel.layers[option]
 	match option:
 		"land": return guide.show_land
@@ -593,9 +747,39 @@ func toggle_politics(option:String):
 		panel.layers[option]=not panel.layers[option]
 		panel.last_key.x=-1
 	match option:
+		"original_colors":
+			var flags:=sim.routes.heraldry
+			flags.show_original=not flags.show_original
+			flags.sync(sim.routes)
+			panel.layers.allies=false
+			panel.layers.enemies=false
+			panel.selected=-1
+			panel.focus_revision+=1
+			guide.show_land=true
+			guide.notify("Colores originales de los reinos" if flags.show_original else "Colores de las alianzas")
+		"civil_combat":
+			var r:=sim.routes.realms
+			r.civil_combat=not r.civil_combat
+			guide.notify("Civiles combaten · "+("Contra todos los invasores" if r.civil_combat else "Solo contra otras especies"))
+		"incite","peace":
+			if panel.choice==option:
+				panel.cancel_choice()
+			else:
+				var crowns:=0
+				for i in sim.routes.realms.seats.size():
+					if sim.routes.realms.seats[i].capital==i and sim.routes.inhabited(i,true): crowns+=1
+				if crowns<2:
+					guide.notify("Hacen falta dos reinos independientes")
+					return
+				guide.clear()
+				guide.camp_open=false
+				guide.opened=false
+				guide.timeout=0.
+				_free_camera()
+				panel.choice=option
 		"houses":
 			inspect_house(guide.town.number)
-		"wars","relations","journal":
+		"wars","relations","journal","debug":
 			guide.clear()
 			guide.camp_open=false
 			guide.opened=false
@@ -642,7 +826,7 @@ func close_territory():
 	guide.queue_redraw()
 
 func inspect_territory(i:int,c:Vector2i):
-	if i<0 or i>=sim.routes.realms.seats.size(): return
+	if i<0 or i>=sim.routes.realms.seats.size() or not sim.routes.inhabited(i): return
 	guide.clear()
 	guide.select_town(i)
 	guide.trades_open=false
@@ -659,15 +843,15 @@ func inspect_territory(i:int,c:Vector2i):
 	guide.queue_redraw()
 
 func inspect_house(id:int):
-	if id<0 or id>=sim.routes.realms.seats.size(): return
+	if id<0 or id>=sim.routes.realms.seats.size() or not sim.routes.inhabited(id): return
 	inspect_territory(id,sim.routes.towns[id].site.store)
 	guide.realm_panel.court_open=false
 	guide.realm_panel.population=true
 
 func _select_territory(pos:Vector2) -> bool:
-	if guide.planting or guide.port_open: return false
+	if guide.planting or guide.port_open or not has_camp(): return false
 	for rect in guide.panels:
-		if rect.has_point(pos): return false
+		if rect.has_point(pos): return guide.strategy_panel.choosing
 	if guide.tags.dense and guide.tags.hovered>=0 and guide.tags.anchors[guide.tags.hovered].distance_to(pos)<11.:
 		var pin:=guide.tags.hovered
 		if not guide.strategy_panel.select(self,pin): inspect_house(pin)
@@ -676,10 +860,14 @@ func _select_territory(pos:Vector2) -> bool:
 		if guide.tags.labels[id].has_point(pos):
 			if not guide.strategy_panel.select(self,id): inspect_house(id)
 			return true
-	if not (guide.show_land or guide.show_boundaries): return false
+	if not (guide.show_land or guide.show_boundaries or guide.strategy_panel.choosing): return false
 	var c:=guide.ground_cell(pos)
 	var id:=sim.routes.territory.at(c)
-	if id>=0:
+	# A newly painted island can still be waiting for its first border survey.
+	if id<0 and guide.strategy_panel.choosing:
+		var host:=sim.host(c)
+		if host and host.site.store.distance_squared_to(c)<=9: id=host.number
+	if sim.routes.inhabited(id):
 		if not guide.strategy_panel.select(self,id): inspect_territory(id,c)
 	else:
 		if guide.realm_panel.territorial: close_territory()
@@ -756,9 +944,10 @@ func view_landmark(kind:String):
 			at=t.huts.back().base+Vector3.UP
 			target_zoom=23.
 		"bridge":
-			if t.crossing.span==Vector2i.ZERO: return
+			t=t.crossing.landmark(t,sim.routes)
+			if not t.crossing.exists(): return
 			at=t.crossing.center(t)
-			target_zoom=maxf(12.,float(t.crossing.span.y-t.crossing.span.x))
+			target_zoom=maxf(12.,float(t.crossing.length())*1.22)
 			yaw=.42
 		"dock":
 			yaw=.83
@@ -787,13 +976,13 @@ func _light():
 	if forest:
 		forest.motes.set_shader_parameter("darkness",1.-smoothstep(.0,.38,day))
 	sun.rotation=Vector3(-.81-.14*day,1.52+.64*sin(hour),0.)
-	sun.light_color=Color("8fb0ff").lerp(Color("ffe6ba"),day)
-	sun.light_energy=.19+day*.94
-	env.ambient_light_energy=.19+.40*day
-	env.ambient_light_color=Color("6683bb").lerp(Color("c8dcff"),day)
+	sun.light_color=Color("8fb0ff").lerp(Color("ffeaca"),day)
+	sun.light_energy=.2+day*.72
+	env.ambient_light_energy=.21+.41*day
+	env.ambient_light_color=Color("6683bb").lerp(Color("d2e1fa"),day)
 	var rain:=weather_view.strength
 	var flash:=weather_view.flash
-	sun.light_energy*=1.-.59*rain
+	sun.light_energy*=1.-.5*rain
 	sun.light_color=sun.light_color.lerp(Color("a9c8f8"),rain*.75)
 	env.ambient_light_energy=env.ambient_light_energy*(1.-.14*rain)+flash*.57
 	env.ambient_light_color=env.ambient_light_color.lerp(Color("bad6ff"),rain*.65+flash*.3)
@@ -833,7 +1022,10 @@ func _locate(c:Vector2i):
 	zoom=target_zoom
 
 func choose_creature(kind:int):
+	editor.cancel(self)
 	guide.clear()
+	guide.camp_open=false
+	guide.opened=false
 	guide.creature=kind
 	guide.placed=0
 	guide.timeout=0.
@@ -846,14 +1038,17 @@ func _place_creature(pos:Vector2):
 	if guide.cancel_placement.has_point(pos):
 		guide.creature=-1
 		return
-	if guide.placement_box().has_point(pos) or (pos.y<=36 and pos.x<=506): return
+	if guide.placement_box().has_point(pos): return
 	var cell:=guide.ground_cell(pos)
 	if cell==Guide.NONE or not sim.nav.walkable(cell):
 		guide.notify("Busca tierra transitable")
 		return
 	var before:=sim.routes.towns.size()
 	if not sim.place(guide.creature,cell):
-		guide.notify("Falta espacio para dos refugios" if guide.creature==Walkers.HUMAN else "Busca tierra transitable")
+		if guide.creature==Walkers.HUMAN and sim.human_limit_reached(cell):
+			guide.notify(guide.LIMIT_NOTICE)
+		else:
+			guide.notify("Falta espacio para dos refugios" if guide.creature==Walkers.HUMAN else "Busca tierra transitable")
 		return
 	population=sim.animals.size()
 	guide.placed+=1
@@ -875,11 +1070,13 @@ func _free_camera():
 	zoom_point=false
 
 func _wheel(pos:Vector2,inward:bool,factor:=1.):
-	_free_camera()
+	var tracking:=follow>=population
+	if not tracking: _free_camera()
 	_prepare_camera()
 	var steps:=factor if factor>0. else 1.
 	var scale:=pow(.86,steps if inward else -steps)
 	target_zoom=clampf(target_zoom*scale,WorldCamera.MIN_SIZE,navigation.max_size)
+	if tracking: return
 	zoom_cursor=pos-navigation.screen*.5
 	navigation.anchor(focus,zoom_cursor,zoom)
 	zoom_point=true
@@ -907,12 +1104,25 @@ func cycle_margin():
 	guide.notify("Margen exterior · %d %%"%WorldCamera.MARGINS[navigation.margin])
 
 func _left_click(pos:Vector2):
+	if toolbar.covers(pos): return
+	if (guide.fire_tool or guide.creature>=0 or guide.planting) and hud.visible and hud.text!="" and Rect2(hud.position,hud.get_minimum_size()).has_point(pos): return
 	if guide.strategy_panel.click(self,pos): return
 	if guide.creature>=0:
 		_place_creature(pos)
 		return
 	if guide.fire_tool:
+		for panel in guide.panels:
+			if panel.has_point(pos): return
+		if guide.notice.has_point(pos): return
 		guide.fire_at(pos)
+		return
+	var human:=guide.pick_human(pos)
+	if human>=0:
+		follow=human
+		zoom_point=false
+		camp_view=false
+		target_zoom=7.5
+		guide.notify("Siguiendo a "+sim.town.people[human-population].first_name+" · P para soltar")
 		return
 	if _select_territory(pos): return
 	if guide.port_open:
@@ -922,7 +1132,7 @@ func _left_click(pos:Vector2):
 		guide.realm_panel.click(guide,pos)
 		return
 	if guide.routes_open and guide.route_panel.click(guide,pos): return
-	var pick:=guide.click(pos)
+	var pick:=guide.click(pos,false)
 	if pick!=-2: follow=pick
 	if pick==-1 and guide.field_id>=0: _inspect_site(guide.town.fields[guide.field_id].base)
 	if pick==-1 and guide.hut_id>=0: _inspect_site(guide.town.huts[guide.hut_id].base)
@@ -939,7 +1149,18 @@ func _unhandled_input(e:InputEvent):
 			if e.keycode in [KEY_M,KEY_ESCAPE]: atlas.close()
 			elif e.keycode>=KEY_1 and e.keycode<=KEY_9: atlas._layer(e.keycode-KEY_1)
 		return
-	if toolbar.handle(e): return
+	# A pointer move or a wheel over the map touches only camera/UI state.
+	# A click, a tool stroke or a shortcut may mutate the model.
+	if war_step.job>=0:
+		var motion:=e is InputEventMouseMotion
+		var wheel:bool=e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
+		if (not motion and not wheel) or editor.drawing or toolbar.editing():
+			finish_world_step()
+	if toolbar.handle(e):
+		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+			left_down=false
+			dragging=false
+		return
 	if e is InputEventMouseButton:
 		if e.button_index==MOUSE_BUTTON_LEFT:
 			if e.pressed:
@@ -958,6 +1179,9 @@ func _unhandled_input(e:InputEvent):
 				if select: _left_click(e.position)
 			return
 		if not e.pressed: return
+		if e.button_index==MOUSE_BUTTON_RIGHT and guide.strategy_panel.choosing:
+			guide.strategy_panel.cancel_choice()
+			return
 		if e.button_index==MOUSE_BUTTON_RIGHT and guide.creature>=0:
 			guide.creature=-1
 			return
@@ -981,14 +1205,20 @@ func _unhandled_input(e:InputEvent):
 		command(e.keycode)
 
 func command(code:int):
+	finish_world_step()
+	# Camera movement and modifier keys must not disarm a selected tool.
+	if code in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_E,KEY_Q,KEY_SHIFT,KEY_CTRL,KEY_ALT]: return
+	if code in [KEY_F5,KEY_F9,KEY_M]: editor.flush(self)
 	var active_fire:=guide.fire_tool
 	if code in [KEY_H,KEY_TAB,KEY_Y,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]: zoom_point=false
-	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T]:
+	if code not in [KEY_SPACE,KEY_G,KEY_F5,KEY_F3,KEY_F11,KEY_N,KEY_C,KEY_T,KEY_F1,KEY_M,KEY_F9]:
+		editor.cancel(self)
 		guide.creature=-1
 		guide.fire_tool=0
+		guide.strategy_panel.cancel_choice()
 	match code:
 		KEY_0: open_port(guide.town.number if has_camp() else 0)
-		KEY_F15,KEY_F16:
+		KEY_F15,KEY_F16,KEY_F17,KEY_F18,KEY_F19,KEY_F20,KEY_F21:
 			if sim.map.version<2:
 				guide.notify("Requiere un mundo con ecosistema")
 				return
@@ -996,7 +1226,7 @@ func command(code:int):
 			guide.clear()
 			guide.camp_open=false
 			guide.opened=false
-			var tool:=1 if code==KEY_F15 else 2
+			var tool:=guide.power_for(code)
 			guide.fire_tool=0 if active_fire==tool else tool
 			guide.timeout=0.
 		KEY_F14:
@@ -1101,13 +1331,20 @@ func command(code:int):
 		KEY_F9:
 			if saves.enabled: saves.open_menu()
 		KEY_R:
-			if saves.enabled: saves.new_world("Valle %d"%(world_seed+1),world_seed+1)
+			var next:=Basin.Options.fresh_seed(world_seed)
+			var profile:=Basin.Options.landscape(next)
+			if saves.enabled: saves.new_world("Valle %d"%next,next,profile)
 			else:
-				world_seed+=1
+				world_seed=next
+				options=profile
+				population=options.fauna
 				_generate()
 		KEY_HOME: _overview()
 		KEY_H: _free_camera(); guide.clear(); yaw=.37; target_zoom=23.; focus=Vector3(map.center(0.),map.water(0.)+1.,0.)
 		KEY_TAB:
+			if sim.living()<=0:
+				guide.notify("No hay animales a la vista")
+				return
 			camp_view=false
 			guide.clear()
 			follow=0 if follow>=population else (follow+1)%population
@@ -1153,7 +1390,9 @@ func _view(delta:float):
 		if zoom_point: focus=navigation.at_size(zoom)
 	camera.size=zoom
 	if not is_equal_approx(camera.far,navigation.far_plane): camera.far=navigation.far_plane
-	if guide.port_open and guide.harbor.tracking:
+	if _frame_camera_only and (follow>=0 or (guide.port_open and guide.harbor.tracking)):
+		pass # Last published tracking target, until its next position arrives.
+	elif guide.port_open and guide.harbor.tracking:
 		var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 		var h:=guide.town.port
 		focus=h.sample(guide.town,h.fraction(blend))+Vector3.UP*.96+Vector3(cos(yaw),0,-sin(yaw))*zoom*.295
@@ -1175,6 +1414,25 @@ func _fraction() -> float:
 	return 1. if pending_time>0. else accumulator/Walkers.SLICE
 
 func _process(delta:float):
+	_frame_camera_only=false
+	if war_step.job>=0:
+		if war_step.detached and not paused and not WorkerThreadPool.is_task_completed(war_step.job):
+			# Godot retains the previously submitted frame's immutable state.
+			# Keep free camera, billboards and water responsive during a long tick.
+			_frame_camera_only=true
+			presentation_frames+=1
+			_pending_wall+=delta
+			_deferred_camera_time+=delta
+			_view(delta)
+			var advance:=minf(1.,_deferred_camera_time/maxf(.016,_frame_span))
+			camp.crowd.interpolate(lerpf(_last_blend,1.,advance))
+			RenderingServer.global_shader_parameter_set("world_clock",_committed_clock+minf(minf(_scheduled_seconds,Walkers.STEP*3.),_deferred_camera_time*last_rate))
+			return
+		finish_world_step()
+	var camera_delta:=delta
+	delta+=_pending_wall
+	_pending_wall=0.
+	_deferred_camera_time=0.
 	if warmup_start:
 		if warmup_draws>0:
 			if startup_trace: startup_trace.begin("warmup",sim.tick)
@@ -1185,6 +1443,7 @@ func _process(delta:float):
 		loading.finish()
 		delta=0.
 	if startup_trace: startup_trace.begin("play",sim.tick)
+	if scale_run and scale_run.frame(self): return
 	if atlas.visible:
 		soundscape.update(self,delta,true)
 		atlas.pump()
@@ -1197,11 +1456,16 @@ func _process(delta:float):
 		if saves.skip_frame:
 			delta=0.
 			saves.skip_frame=false
+	var defer_tick:=_wave_budget()
 	sim_us=worker_us
 	worker_us=0
+	if legion: legion.peak_queue=maxf(legion.peak_queue,pending_time*1000.)
 	var due:=_clock(delta)
-	if not paused and (not benchmark_army or elapsed>=2.):
+	if defer_tick:
+		pending_time=minf(due,MAX_CARRY)
+	elif not paused and (not benchmark_army or elapsed>=2.):
 		var revision:=guide.town.revision if has_camp() else 0
+		var towns_before:=sim.routes.towns.size()
 		var consumed:=0.
 		if (sim.routes.strategy.deployed.size()>=160 or camp.last_population.y>=512) and is_processing() and DisplayServer.get_name()!="headless":
 			queued+=due
@@ -1212,7 +1476,7 @@ func _process(delta:float):
 		while accumulator>=Walkers.SLICE:
 			# Yield before another village update, never inside one. Carry the
 			# exact remainder, and force catch-up if the queue starts growing.
-			if sim.phase==0 and sim_us>=SIM_BUDGET_US and (accumulator<=MAX_CARRY or sim.tick-start_tick>=2) and sim.tick>start_tick:
+			if sim.phase==0 and sim_us>=SIM_BUDGET_US and (accumulator<=MAX_CARRY or sim.tick-start_tick>=2 or war_step.wave) and sim.tick>start_tick:
 				pending_time=minf(accumulator,MAX_CARRY)
 				accumulator=0.
 				break
@@ -1223,15 +1487,88 @@ func _process(delta:float):
 			if benchmark>0. and elapsed>=2.: tick_samples.append(cost*.001)
 			accumulator-=Walkers.SLICE
 			consumed+=Walkers.SLICE
-		if camp_view and guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and camps.size()<sim.routes.towns.size(): _frame_routes()
+		if camp_view and guide.routes_open and not guide.port_open and not guide.realm_panel.districts and not guide.realm_panel.culture and not guide.realm_panel.territorial and towns_before<sim.routes.towns.size(): _frame_routes()
 		elif camp_view and not guide.routes_open and has_camp() and revision!=guide.town.revision and guide.field_id<0 and guide.hut_id<0 and follow<0:
 			_frame_village()
 		if consumed>0.: _elapsed_world(consumed)
+	var before_view:=Time.get_ticks_usec() if scale_run else 0
+	_camera_dt=camera_delta
 	_sync_visuals(delta)
+	_camera_dt=-1.
 	soundscape.update(self,delta)
+	var before_save:=Time.get_ticks_usec() if scale_run else 0
 	if saves.enabled: saves.update(delta)
+	if scale_run: scale_run.record(self,before_view,before_save)
+
+var _camera_dt:=-1.
+var paused_camps:Array=[]
+var paused_view:Array=[]
+var only_losses:=false
+var _cull_camera:=Transform3D.IDENTITY
+
+# Between simulation ticks only the wave may have changed the population.
+func _reuse_camps(blend:float) -> bool:
+	only_losses=false
+	if not sim.town or not camp.crowd.enabled or (not paused and not war_step.wave):
+		paused_camps.clear()
+		paused_view.clear()
+		return false
+	var n:=sim.routes
+	# Visibility already includes a six-unit border. Stay inside its inner
+	# half on a pan, retaining the safety margin for sprites and shadows.
+	var frame:=camera.transform
+	if paused and not paused_camps.is_empty() and not war_step.wave and n.strategy.deployed.is_empty() and n.mode!=n.WAR and frame.basis==_cull_camera.basis and frame.origin.distance_squared_to(_cull_camera.origin)<=9.:
+		frame=_cull_camera
+	var view:=[sim.get_instance_id(),sim.tick,blend,frame,camera.size,get_viewport().size,sim.town.people.size(),map.edits.revision,
+		sim.weather.strikes,n.strategy.fronts.size(),n.strategy.deployed.size(),n.mode]
+	var state:=[view,n.roster_revision,n.realms.revision,n.heraldry.revision]
+	for t in n.towns:
+		state.append(Vector3i(t.damage.revision,t.living.size(),t.revision))
+	if state==paused_camps: return true
+	# An invalidation rebuilds at the actual camera, never at the old centre.
+	_cull_camera=camera.transform
+	view[3]=_cull_camera
+	only_losses=view==paused_view and n.total()<camp.last_population.y and n.strategy.fronts.is_empty() and n.mode!=n.WAR
+	paused_view=view
+	paused_camps=state
+	return false
+
+var _uniform_revision:=-1
+var _ruler_revision:=-1
+
+func _liveries():
+	var n:=sim.routes
+	n.heraldry.sync(n)
+	if _uniform_revision==n.heraldry.revision and _ruler_revision==n.realms.revision: return
+	_uniform_revision=n.heraldry.revision
+	_ruler_revision=n.realms.revision
+	var ink:=n.heraldry.colors
+	var prior:=camp.art.colors
+	for i in mini(ink.size(),n.towns.size()): n.towns[i].culture.livery=ink[i]
+	if prior==ink: return
+	# Only army poses carry dye. Leave the ordinary civilian atlas intact.
+	camp.art.reflag(ink)
+	camp.crowd.reflag()
+	for local in camps:
+		if not local.town: continue
+		var town:=local.town
+		var work=town.crossing.seaway
+		var refresh:=town.number>=prior.size() or prior[town.number]!=town.culture.livery
+		if work and work.peer>=0 and work.peer<n.towns.size():
+			refresh=refresh or work.peer>=prior.size() or prior[work.peer]!=n.towns[work.peer].culture.livery
+		if refresh:
+			local.last_tick=-1
+			if work: local.bridge_revision=-1
+	paused_camps.clear()
+	paused_view.clear()
 
 func _sync_visuals(delta:float):
+	_liveries()
+	if sim.town and not camp.town:
+		camp.attach_town(sim.town)
+		if not guide.town: guide.select_town(0)
+		political_view.bind(self)
+	power_view.sync(self,delta)
 	RenderingServer.global_shader_parameter_set("world_clock",visual_time)
 	if follow>=population and not sim.town.people[follow-population].alive:
 		var p:=sim.town.people[follow-population]
@@ -1241,7 +1578,17 @@ func _sync_visuals(delta:float):
 	if follow>=0 and follow<population and sim.animals[follow].action==Walkers.ABSENT:
 		guide.notify("La presa ha sido capturada")
 		follow=-1
-	_view(delta)
+	_view(delta if _camera_dt<0. else _camera_dt)
+	var previous_revision:=map.edits.revision
+	editor.sync(self,delta)
+	# Painting already advances the flood by one budget. Don't process a
+	# second front and invalidate the same paths twice in a single frame.
+	if previous_revision==map.edits.revision: map.edits.settle(sim)
+	if guide.town and guide.town.number>=sim.routes.towns.size() and sim.town:
+		guide.select_town(0)
+	if guide.town and guide.town.settled() and guide.town.living.is_empty():
+		if guide.release_village(): camp_view=false
+	terrain.sync_edits(forest)
 	weather_view.sync(self,delta)
 	guide.strategy_panel.update(guide,delta)
 	guide.tags.update(guide,delta)
@@ -1249,9 +1596,10 @@ func _sync_visuals(delta:float):
 	forest.set_zoom(zoom)
 	terrain.set_zoom(zoom)
 	var distant:=zoom>68.
-	if sun.shadow_enabled==distant:
-		sun.shadow_enabled=not distant
-		env.ssao_enabled=not distant
+	if sun.shadow_enabled!=(shadows_enabled and not distant):
+		sun.shadow_enabled=shadows_enabled and not distant
+	if env.ssao_enabled!=(occlusion_enabled and not distant):
+		env.ssao_enabled=occlusion_enabled and not distant
 	for local in camps:
 		local.screen_camera=camera
 		local.set_far(distant)
@@ -1261,12 +1609,21 @@ func _sync_visuals(delta:float):
 	firelight.sync(self)
 	var blend:=(posmod(sim.phase-1,Walkers.GROUPS)+_fraction())/Walkers.GROUPS
 	var sample_start:=Time.get_ticks_usec() if benchmark_army and elapsed>=2. else 0
-	camp.art.colors=sim.routes.territory.colors
-	camp.battle.formation.begin(camp,sim.routes)
-	camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders)
-	_add_camps()
-	for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders)
-	if camp.crowd.enabled: camp.crowd.finish()
+	# A saturated queue used to display the endpoint for the entire tick.
+	# Publish the start of the new segment and let the shader cover it
+	# while the worker is busy. The simulation and selection keep both ends.
+	if not paused and war_step.detached and queued>=Walkers.STEP and _frame_span>.025 and sim.phase==0 and not camp.far and sim.routes.strategy.deployed.is_empty() and sim.routes.mode!=sim.routes.WAR:
+		blend=0.
+	_last_blend=blend
+	_committed_clock=visual_time
+	camp.crowd.interpolate(blend)
+	var reuse:=_reuse_camps(blend)
+	if not reuse:
+		camp.battle.formation.begin(camp,sim.routes)
+		camp.sync(blend,camera.basis.x,sim.routes.campaign.defenders,only_losses)
+		_add_camps()
+		for i in range(1,camps.size()): camps[i].sync(blend,camera.basis.x,sim.routes.campaign.defenders,only_losses)
+		if camp.crowd.enabled and not only_losses: camp.crowd.finish()
 	firelight.victims(self,blend,_fraction())
 	var upload:=false
 	for local in camps:
@@ -1281,7 +1638,7 @@ func _sync_visuals(delta:float):
 			local.prepare_detail(deadline)
 			if Time.get_ticks_usec()>=deadline: break
 	var sample_combat:=Time.get_ticks_usec() if sample_start else 0
-	camp.battle.sync(camp,sim.routes,camera.basis.x,blend,not paused,focus,zoom*1.35)
+	if not reuse: camp.battle.sync(camp,sim.routes,camera.basis.x,blend,not paused,focus,zoom*1.35)
 	if sample_start:
 		animation_us+=Time.get_ticks_usec()-sample_combat
 		models_us+=sample_combat-sample_start
@@ -1296,6 +1653,8 @@ func _sync_visuals(delta:float):
 	forest.update_fauna(sim,_fraction(),camera.basis.x)
 	guide.update_view(delta,follow,_fraction())
 	toolbar.refresh(paused,guide.speed)
+	hud.visible=toolbar.opened<0 or ((help or stats) and not toolbar.audio_panel.opened)
+	hud.position.y=toolbar.panel.end.y+30. if toolbar.opened>=0 else 40.
 	var lines:=PackedStringArray()
 	if paused: lines.append("En pausa")
 	if hint>0. and not help and not stats and capture.is_empty() and benchmark<=0.:
@@ -1322,8 +1681,18 @@ func _sync_visuals(delta:float):
 			await RenderingServer.frame_post_draw
 			var err:=get_viewport().get_texture().get_image().save_png(capture)
 			print("Captura ",capture," ",error_string(err))
-			get_tree().quit()
+			_finish_sample()
+			return
 	if benchmark>0.: _measure()
+
+# The audio thread releases stopped streams on its next mix. Let it drain
+# after a scripted capture or benchmark before tearing down the buses.
+func _finish_sample():
+	set_process(false)
+	if soundscape.available:
+		soundscape.reset()
+		await get_tree().create_timer(.25).timeout
+	get_tree().quit()
 
 # The camera uses the same battlefield as the tactical simulation.
 func _arena() -> Vector3:
@@ -1372,10 +1741,10 @@ func _measure():
 			"generation_ms":build_ms,"gpu":RenderingServer.get_video_adapter_name(),
 			"viewport":str(get_viewport().get_visible_rect().size)
 		}
+		report["people"]=sim.routes.total()
+		report["map_size"]=map.extent*2
+		report["towns"]=sim.routes.towns.size()
 		if has_camp():
-			report["people"]=sim.routes.total()
-			report["map_size"]=map.extent*2
-			report["towns"]=sim.routes.towns.size()
 			report["trades"]=sim.routes.swaps
 			report["migrants"]=sim.routes.migrants
 			report["roads"]=sim.routes.links.size()
@@ -1460,4 +1829,4 @@ func _measure():
 		var file:=FileAccess.open("user://bench-%d.json"%population,FileAccess.WRITE)
 		if file: file.store_string(JSON.stringify(report,"  "))
 		benchmark=0.
-		get_tree().quit()
+		_finish_sample()

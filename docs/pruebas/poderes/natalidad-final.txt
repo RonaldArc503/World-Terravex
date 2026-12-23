@@ -1,0 +1,20 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Adultos 134 soldados 100
+OK · 100 de 134 adultos
+OK · Dos ejércitos iguales
+OK · Rival más fuerte recibe más soldados
+Reparto { 1: 45, 2: 29 } enemigos 25 / 16 excedente 0
+OK · Dos frentes reales
+OK · Recarga tras reparto
+Llegada { 1: true, 2: true } tick 116397
+OK · Ambos ejércitos llegan al combate
+OK · Recarga simultánea
+Gestaciones 58
+OK · Guardado de embarazos
+Año 1 nacidos de 250 parejas 52 total nacidos 62 habitantes 591
+OK · Concepciones escalonadas en hogares compartidos
+Año 2 nacidos de 250 parejas 249 total nacidos 259 habitantes 787
+OK · Concepciones escalonadas en hogares compartidos
+OK · Recarga con hijos y recursos
+CRECIMIENTO Y CAMPAÑA | errores 0

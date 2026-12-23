@@ -5,7 +5,9 @@ const Town=Politics.Town
 const YEAR:=Politics.YEAR
 const Combat=preload("res://simulation/skirmish.gd")
 const BATTLE:=200
-const LEVY:=40
+const Rules=preload("res://simulation/civic_rules.gd")
+const LEVY:=Rules.LEVY_LOYALTY
+const MAX_AUTONOMY:=100-Rules.LOYALTY_MIN
 
 func loyalty(i:int) -> int:
 	return 100-autonomy[i] if i<autonomy.size() else 100
@@ -43,6 +45,18 @@ func _breakaway(r:Politics,i:int,clock:int):
 	r.ties[key].contact=clock
 	r.record(clock,"%s se independiza de %s"%[Politics.place_name(i),Politics.place_name(cap)])
 
+func domain_pressure(net,i:int,clock:int) -> int:
+	var cap:int=net.realms.crown_of(i)
+	if cap==i: return 0
+	var distance:float=net.towns[i].site.store.distance_to(net.towns[cap].site.store)
+	var villages:int=net.census(cap).houses+1
+	var cost:=maxi(0,villages-Rules.DOMAIN_ALLOWANCE)*Rules.DOMAIN_COST
+	cost+=floori(distance/maxi(1,Rules.CAPITAL_DISTANCE))*Rules.DISTANCE_COST
+	if net.strategy.occupations.has(i) and not net.strategy.pending_annexations.has(i):
+		var elapsed:int=clock-net.strategy.occupations[i][2]
+		cost+=Rules.RECENT_CONQUEST_COST if elapsed<Rules.CONQUEST_GRACE*YEAR else -Rules.INTEGRATION_RECOVERY
+	return cost
+
 func yearly(net):
 	var r:Politics=net.realms
 	var clock:int=net.towns[0].family.clock
@@ -62,19 +76,19 @@ func yearly(net):
 		var ruler:Dictionary=net.census(cap)
 		var leader:int=r.seats[i].leader
 		var ambitious:bool=leader>=0 and (home.people[leader].service.rank>=3 or home.people[leader].trips>=30 or (leader+home.culture.style)%3==0)
-		var pressure:=2 if local.own>=18 and home.completed>=7 else -2
-		if local.own>=ruler.own: pressure+=2
-		if r._scarce(home): pressure+=5
-		elif home.grain+home.pantry>local.own*2: pressure-=2
-		pressure+=mini(6,home.guard.unrest/6)
-		pressure+=3 if link.score<0 else (-4 if link.score>=Politics.ALLY else 0)
-		pressure+=2 if clock-link.contact>=5*YEAR else -1
-		if home.culture.group!=court.culture.group: pressure+=1
-		if home.culture.faith!=court.culture.faith: pressure+=1
-		if ambitious: pressure+=2
-		if net.strategy.at_war(cap): pressure+=2
-		if ruler.own_army<local.own_army or r.seats[cap].leader<0: pressure+=3
-		else: pressure-=2
+		var pressure:=Rules.LOYALTY_DEVELOPED if local.own>=18 and home.completed>=7 else -Rules.LOYALTY_SMALL
+		if local.own>=ruler.own: pressure+=Rules.LOYALTY_POPULATION
+		if r._scarce(home): pressure+=Rules.LOYALTY_SCARCITY
+		elif home.grain+home.pantry>local.own*2: pressure-=Rules.LOYALTY_SURPLUS
+		pressure+=mini(Rules.LOYALTY_UNREST,home.guard.unrest/6)
+		pressure+=Rules.LOYALTY_HOSTILE if link.score<0 else (-Rules.LOYALTY_BOND if link.score>=Politics.ALLY else 0)
+		pressure+=Rules.LOYALTY_ISOLATION if clock-link.contact>=Rules.CONTACT_YEARS*YEAR else -Rules.LOYALTY_CONTACT
+		if home.culture.group!=court.culture.group: pressure+=Rules.LOYALTY_CULTURE
+		if home.culture.faith!=court.culture.faith: pressure+=Rules.LOYALTY_CULTURE
+		if ambitious: pressure+=Rules.LOYALTY_AMBITION
+		if net.strategy.at_war(cap): pressure+=Rules.LOYALTY_WAR
+		if ruler.own_army<local.own_army or r.seats[cap].leader<0: pressure+=Rules.LOYALTY_WEAKNESS
+		else: pressure-=Rules.LOYALTY_SECURITY
 		var front:Dictionary=net.strategy.siege(i)
 		if not front.is_empty():
 			var protected:=false
@@ -83,13 +97,10 @@ func yearly(net):
 				if p.village!=i and p.service.health>0:
 					protected=true
 					break
-			pressure+=-4 if protected else 3
-		if net.strategy.occupations.has(i):
-			var years:int=(clock-net.strategy.occupations[i][2])/YEAR
-			pressure+=3 if years<3 else -2
-		pressure+=r.court.discontent(net,i)
-		autonomy[i]=clampi(autonomy[i]+clampi(pressure,-8,11),0,100)
-		if loyalty(i)<=22 and r.seats[i].leader>=0 and clock>=truce[i]: candidates.append(i)
+			pressure+=-Rules.LOYALTY_RELIEF if protected else Rules.LOYALTY_ABANDONED
+		pressure+=domain_pressure(net,i,clock)+r.court.discontent(net,i)
+		autonomy[i]=clampi(autonomy[i]+clampi(pressure,-Rules.LOYALTY_RECOVERY,Rules.LOYALTY_LOSS),0,MAX_AUTONOMY)
+		if loyalty(i)<Rules.REBEL_BELOW and r.chief(i)>=0 and clock>=truce[i]: candidates.append(i)
 	net.refresh_loyalty()
 	net.strategy.uprisings(net,candidates)
 	# Competing claims need a connected border and pressure for more space.
@@ -121,7 +132,6 @@ func recruits(t:Town,limit:int) -> Array[int]:
 			patrol=true
 			continue
 		if p.booked and p.task!=Town.TRAIN: continue
-		if p.partner>=0 and t.people[p.partner].due>0: continue
 		ids.append(p.id)
 	ids.sort_custom(func(x,y):
 		var first:=_strength(t.people[x])
@@ -175,9 +185,9 @@ func launch(net):
 	for id in defenders:
 		Town.Army.interrupt(b,b.people[id])
 		b.people[id].booked=true
-	var approach:PackedVector2Array=net.roads[net.road(a.number,b.number)].duplicate()
+	var approach:PackedVector2Array=net.route_path(net.road(a.number,b.number)).duplicate()
 	if b.number>a.number: approach.reverse()
-	b.works.close_road(approach,a.tick)
+	b.works.close_road(approach,a.tick,b.damage)
 	wars+=1
 	net.realms.record(a.family.clock,"%s ataca a %s · %d tropas"%[Politics.place_name(a.number),Politics.place_name(b.number),net.party.size()])
 	net.note(net.realms.history[-1])
@@ -186,11 +196,12 @@ func launch(net):
 		net.realms.record(a.family.clock,Politics.place_name(b.number)+" cierra sus puertas")
 	net._dispatch()
 
-func _conquer(r:Politics,a:int,b:int,clock:int):
+func _conquer(r:Politics,a:int,b:int,clock:int) -> bool:
 	# Old campaigns finish under the same rules of succession.
-	r.pledge(b,a)
-	autonomy[b]=58
+	if not r.pledge(b,a): return false
+	autonomy[b]=100-Rules.CONQUEST_LOYALTY
 	conquests+=1
+	return true
 
 func clash(net):
 	var a:Town=net.towns[net.origin]
@@ -252,13 +263,14 @@ func clash(net):
 	var losses:=_stand_down(a,net)+_stand_down(b,net)
 	b.guard.unrest=mini(100,b.guard.unrest+30+5*losses)
 	a.guard.unrest=mini(100,a.guard.unrest+10+3*losses)
-	if won: _conquer(r,a.number,b.number,clock)
+	var annexed:=won and _conquer(r,a.number,b.number,clock)
 	var key:=r.pair(a.number,b.number)
 	r._change(key,clock,(-40 if won else -12)-r.ties[key].score,"batalla")
 	r.ties[key].contact=clock
 	truce[a.number]=clock+10*YEAR
 	truce[b.number]=clock+10*YEAR
 	last_result=("%s conquista %s"%[Politics.place_name(a.number),Politics.place_name(b.number)] if won else "%s resiste a %s"%[Politics.place_name(b.number),Politics.place_name(a.number)])
+	if won and not annexed: last_result=Politics.place_name(a.number)+" vence sin anexión · límite de población"
 	last_result+=" · %d/%d · %d "%[attack,defense,losses]+("baja" if losses==1 else "bajas")
 	if b.works.alarm>=0: last_result+=" · puerta +%d"%bonus
 	r.record(clock,last_result)
@@ -301,6 +313,7 @@ func _stand_down(t:Town,net) -> int:
 		net.party.erase(p.id)
 		p.booked=false
 		Town.Army.interrupt(t,p)
+		if t.guard.captain==p.id: t.guard.fallen(t,p)
 		s.reset()
 		t.retire(p)
 		t.family.deaths+=1
@@ -315,7 +328,7 @@ func valid(net) -> bool:
 	if autonomy.size()!=count or truce.size()!=count: return false
 	if conquests<0 or wars<0 or revolts<0 or last_result.length()>100: return false
 	for i in count:
-		if autonomy[i]<0 or autonomy[i]>100 or truce[i]<0 or truce[i]>net.towns[0].family.clock+10*YEAR: return false
+		if autonomy[i]<0 or autonomy[i]>MAX_AUTONOMY or truce[i]<0 or truce[i]>net.towns[0].family.clock+10*YEAR: return false
 	if net.mode!=net.WAR: return defenders.is_empty() and battle_at==-1
 	if net.origin>=count or net.dest>=count or net.party.size()<(1 if net.leg==net.BACK else 3): return false
 	if net.leg!=net.BACK and not hostile(net.realms,net.origin,net.dest): return false

@@ -11,6 +11,14 @@ var colors:=PackedColorArray()
 var cache:Dictionary[int,Texture2D]={}
 var img:Image
 
+func reflag(next:PackedColorArray):
+	# Army occupies the upper bits of _frame's key. Normal portraits can
+	# keep their textures even when a large alliance changes its banner.
+	for key:int in cache.keys():
+		var army:=(key>>49)-1
+		if army>=0 and (army>=next.size() or army>=colors.size() or next[army]!=colors[army]): cache.erase(key)
+	colors=next.duplicate()
+
 func _box(x:int,y:int,w:int,h:int,c:Color):
 	img.fill_rect(Rect2i(x,y,w,h),c)
 
@@ -60,8 +68,8 @@ func _frame(p:Town.Person,pose:int,cargo:int,frame:int,military:=false,tier:=0,a
 	if not military and phase>0: key+=era<<32
 	if military: key+=((1+p.gear)<<25)+((p.service.army+1)<<49)
 	if action>=0: key+=((action+1+p.service.tool*16)<<35)+(sample<<45)
-	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
 	if cache.has(key): return cache[key]
+	var edge:Color=[Color("928277"),Color("b4bcc1"),Color("e1aa67"),Color("e1efff")][tier]
 	img=Image.create(32,32,false,Image.FORMAT_RGBA8)
 	var cloth:=Color(COATS[tunic])
 	var hair:=Color(HAIR[id]) if phase!=4 else Color("c5bfae")

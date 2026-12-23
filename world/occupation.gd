@@ -17,7 +17,7 @@ static func buildings(t:Town) -> int:
 		if c!=t.Site.NONE: count+=1
 	for g in t.works.gates:
 		if g.level>0: count+=1
-	return count+int(t.crossing.span!=Vector2i.ZERO)
+	return count+int(t.crossing.span!=Vector2i.ZERO or (t.crossing.seaway and t.crossing.seaway.complete()))
 
 static func _add(sites:Dictionary,t:Town,c:Vector2i,zone:int,power:int):
 	var n:=t.nav
@@ -25,8 +25,9 @@ static func _add(sites:Dictionary,t:Town,c:Vector2i,zone:int,power:int):
 	var k:=n.index(c)
 	if n.bank[k]==0 or n.costs[k]<=0.: return
 	# An isolated bank cannot receive an outpost from across the river.
-	if n.bank[k]!=n.bank[n.index(t.site.store)]:
+	if not n.altered.is_empty() or n.bank[k]!=n.bank[n.index(t.site.store)]:
 		var home:=n.regions[n.index(t.site.store)]
+		if home==0: return
 		var reachable:=n.regions[k]==home
 		for d:Vector2i in n.DIRS:
 			if n.regions[n.index(c+d)]==home: reachable=true
@@ -46,10 +47,15 @@ static func survey(t:Town,net) -> Dictionary:
 	var size:=t.living.size()
 	var reserves:=mini(10,(t.stock.x+t.stock.y+maxi(0,t.family._free_food(t)))/6)
 	var support:=mini(28,size/3+couples)+reserves
+	# Una reclamación legítima amplía el núcleo sin apropiarse de otra corona.
+	if t.number<net.realms.seats.size():
+		if net.realms.chief(t.number)>=0: support+=Town.Family.Rules.CHIEF_CLAIM
+		if net.realms.crown_of(t.number)==t.number and net.realms.king(t.number)>=0:
+			support+=Town.Family.Rules.KING_CLAIM
 	_add(sites,t,t.site.store,CORE,45+support+mini(29,t.completed*3))
 	for i in t.huts.size():
 		var h:=t.huts[i]
-		if h.stage<4: continue
+		if h.stage<4 or t.damage.leveled(t.Damage.HOUSE,i): continue
 		var home:=h.kind in [t.SHELTER,t.HOUSE]
 		var kind:=HOME if home else (CORE if h.kind==t.LODGE else PRODUCTION)
 		var power:=51+mini(24,3*residents.get(i,0)) if home else 64

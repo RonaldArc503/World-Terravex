@@ -1,0 +1,71 @@
+Columnas iniciales [[1, 0, 15], [0, 1, 48], [0, 2, 27], [2, 0, 8]]
+Marcha { 1: 231, 2: 654 } combate { 1: true, 2: true } tick 698 conquistas 2
+Ámbar → Sauceda Vence Ámbar · Conquista de Sauceda [[284, 1, 1, 0]] bajas { 0: 2, 1: 11 }
+Ámbar → Olmeda Vence Ámbar · Conquista de Olmeda [[697, 2, 2, 0]] bajas { 0: 0, 2: 6 }
+CAMPAÑA ×5 | errores 0
+Adultos 134 soldados 100
+OK · 100 de 134 adultos
+OK · Dos ejércitos iguales
+OK · Rival más fuerte recibe más soldados
+Reparto { 1: 44, 2: 29 } enemigos 24 / 16 excedente 0
+OK · Dos frentes reales
+OK · Recarga tras reparto
+OK · Ambos ejércitos llegan al combate
+OK · Recarga simultánea
+Gestaciones 250
+OK · Guardado de embarazos
+Año 1 nacidos de 250 parejas 250 total nacidos 260 habitantes 789
+OK · Una criatura por pareja y año
+Año 2 nacidos de 250 parejas 500 total nacidos 520 habitantes 1048
+OK · Una criatura por pareja y año
+OK · Recarga con hijos y recursos
+CRECIMIENTO Y CAMPAÑA | errores 0
+OK · Alianza defensora
+OK · Tratado
+OK · Respeta el tratado
+OK · Rompe la paz
+OK · Duplicada o mismo reino
+OK · Auxilio contra el agresor
+OK · Sin paz prematura
+OK · Ofensiva y contraataque conjunto
+OK · Carga inicial
+OK · Carga de batalla
+OK · Ambas guarniciones defienden
+OK · Recursos conservados
+OK · Final
+Vence Sauceda · Conquista de Ámbar batallas 4 bajas { 0: 26, 1: 6, 2: 4 }
+OK · Un vencedor
+OK · Carga final
+OK · Dirección independiente del orden de las coronas
+OK · Sin victoria por puntos a los seis años
+OK · La otra guerra continúa bajo la nueva corona
+OK · Guardar la sucesión de un frente
+OK · Pacto de defensa
+OK · Defensa conjunta inmediata en guerra autónoma
+OK · El aliado moviliza sin esperar al consejo
+OK · La guerra ordinaria conserva su diplomacia
+INCITAR | errores 0
+31415 año 10 vivos 30 parejas 3 menores 24 mayores 0 nac. 24 bajas 0 llegadas 0 plazas 30 obras 4/4 campos 4 comida 2 almacén (19, 3) gen 2
+31415 año 20 vivos 108 parejas 16 menores 75 mayores 0 nac. 102 bajas 0 llegadas 0 plazas 121 obras 6/8 campos 8 comida 4 almacén (3, 3) gen 3
+Semilla 31415 · primer nacimiento 105.0 s · máximo 180 · generación 4 · nacimientos 174 · fallecimientos 0
+DEMOGRAFÍA | errores 0
+Semilla 31415 · primer nacimiento 105.0 s · máximo 18 · generación 2 · nacimientos 12 · fallecimientos 0
+Semilla 31416 · primer nacimiento 75.0 s · máximo 18 · generación 2 · nacimientos 12 · fallecimientos 0
+Semilla 414 · primer nacimiento 81.0 s · máximo 18 · generación 2 · nacimientos 12 · fallecimientos 0
+Semilla 42 · primer nacimiento 117.0 s · máximo 15 · generación 2 · nacimientos 9 · fallecimientos 0
+Semilla 8765 · primer nacimiento 81.0 s · máximo 18 · generación 2 · nacimientos 12 · fallecimientos 0
+DEMOGRAFÍA | errores 0
+OK · Conserva la columna y sus recursos
+OK · Carga batalla
+OK · Continuidad batalla
+OK · Conserva la columna y sus recursos
+OK · Carga asedio
+OK · Continuidad asedio
+OK · Conserva la columna y sus recursos
+OK · Carga guerra
+OK · Continuidad guerra
+OK · Conserva la columna y sus recursos
+OK · Carga territorios
+OK · Continuidad territorios
+GUERRA HEREDADA | errores 0
+INCITAR UI | errores 0

@@ -1,0 +1,32 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 1340
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 54421 | árboles 0 | fauna 0 | generación ms 294
+01 · Isla | 7226 celdas · 484 árboles · 151 rocas
+01-isla · (768, 432)
+02 · Aldea | 144 habitantes · 3 casas · 1 parcelas
+02-aldea · (768, 432)
+Semilla 54421 | árboles 743 | fauna 0 | generación ms 256
+12 · dos reinos | 7226 celdas · 145 personas · agua de impacto 0
+06 · Cordillera | 57 → 68 pasos
+06-sierra · (768, 432)
+04-contorno · (768, 432)
+04 · Lago | cota 0.36528673768044
+05 · Desembocadura | cota 0.31999999284744 unión 1.0
+03 y 07 · Canal | 0 pasos
+03-canal · (768, 432)
+08 · Reconexión | 57 pasos
+Semilla 54421 | árboles 651 | fauna 0 | generación ms 363
+12 · istmo y desembocadura | 7415 celdas · 145 personas · agua de impacto 0
+09-crater · (768, 432)
+09 · Cráter | profundidad 5.3667765879631 · cenizas 13764
+09-entrada · (768, 432)
+Semilla 54421 | árboles 0 | fauna 0 | generación ms 233
+12 · cráter inundado | 7468 celdas · 0 personas · agua de impacto 0
+10 · Restauración | cenizas 13764 → 13261 · profundidad 0.0
+10-regeneracion · (768, 432)
+Semilla 54421 | árboles 73 | fauna 0 | generación ms 250
+12 · restauración | 7468 celdas · 0 personas · agua de impacto 0
+TERRAFORMACIÓN · errores 0

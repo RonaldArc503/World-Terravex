@@ -1,0 +1,6 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 18887 | fauna 60 | generación ms 8303
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+ESCENA | errores 0 | sembrados 1 | frutos recogidos 4 | madera 5 | piedra 3

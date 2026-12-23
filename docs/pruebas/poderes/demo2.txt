@@ -1,0 +1,15 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Movie Maker mode enabled, recording movie in 768×432 @ 30 FPS...
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 1623
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1232
+Poder 5 · suelo 1793
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1182
+Poder 4 · suelo 613
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1159
+Poder 6 · suelo 441
+Semilla 31415 | árboles 4637 | fauna 60 | generación ms 1160
+Poder 7 · suelo 644
+PODERES · errores 0

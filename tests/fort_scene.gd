@@ -18,7 +18,7 @@ func open_sample(label:String) -> bool:
 	game.saves.title="Asedio"
 	game.visit_town(item[0])
 	game._process(0.)
-	menu(1,KEY_BRACKETLEFT)
+	menu(game.toolbar.REALMS,KEY_BRACKETLEFT)
 	check(game.guide.realm_panel.forts,"Menú Caminos y murallas")
 	game.zoom=game.target_zoom
 	game._process(0.)
@@ -48,7 +48,7 @@ func _run():
 	await snap("asedio")
 	var slot:=game.saves.active_id
 	var data:=var_to_bytes([States.capture(game.sim),States.capture_view(game)])
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardar")
 	if "--example" in OS.get_cmdline_user_args():
 		check(DirAccess.copy_absolute(game.save_folder+"/"+slot+"/manual.sav",ProjectSettings.globalize_path(game.saves.SIEGE))==OK,"Copiar ejemplo")
@@ -61,7 +61,7 @@ func _run():
 	check(game.saves.load_slot(slot,"manual"),"Recuperar el asedio")
 	game._process(0.)
 	check(data==var_to_bytes([States.capture(game.sim),States.capture_view(game)]),"Estado idéntico")
-	menu(5,KEY_EQUAL)
+	menu(game.toolbar.SETTINGS,KEY_EQUAL)
 	game._process(0.)
 	check(game.saves.active_id!=slot and game.paused and panel.forts,"Asedio independiente en pausa")
 	var net:=game.sim.routes
@@ -80,11 +80,11 @@ func _run():
 	check(net.mode==net.IDLE and defending.works.alarm==-1 and net.balanced(),"Regreso y balance")
 	print("Retirada ",riders," · ",net.campaign.last_result)
 	if open_sample("reparacion"): await snap("reparacion")
-	menu(5,KEY_EQUAL)
+	menu(game.toolbar.SETTINGS,KEY_EQUAL)
 	game._process(0.)
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Perfil para reinicio")
-	click(game.toolbar.headers[1].get_center())
+	open_tab(game.toolbar.REALMS,"Desarrollo")
 	await snap("menu")
 	print("ESCENA DE MURALLAS | errores ",errors)
 	quit(1 if errors else 0)

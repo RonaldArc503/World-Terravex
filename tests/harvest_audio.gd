@@ -6,6 +6,7 @@ func _run():
 	folder="res://build/lab/1648/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	game=Scene.new()
+	game.founders=true
 	game.options.size=144
 	game.save_folder=ProjectSettings.globalize_path(folder+"audio-"+str(Time.get_ticks_usec()))
 	root.add_child(game)

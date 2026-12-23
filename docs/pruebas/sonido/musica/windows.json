@@ -1,0 +1,26 @@
+{
+  "seed": 31415,
+  "seconds": 15.003252,
+  "frames": 4976,
+  "towns": 1,
+  "valley_audio": true,
+  "valley_audio_events": 29,
+  "valley_audio_clips": {
+    "amanecer": 1,
+    "ambiente02": 1,
+    "astilla1": 1,
+    "azada2": 1,
+    "caida": 2,
+    "claro": 1,
+    "hacha1": 1,
+    "hacha6": 1,
+    "hacha7": 1,
+    "hojas1": 5,
+    "hojas2": 4,
+    "hojas3": 3,
+    "hojas4": 4,
+    "ribera": 1,
+    "tabla1": 1,
+    "tabla2": 1
+  }
+}

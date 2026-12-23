@@ -1,0 +1,18 @@
+isla-exe.log | Semilla 54421 | árboles 73 | fauna 0 | generación ms 745
+Molinos | 2963 fotogramas | 18 eventos de audio
+barra3.log | EDITOR · CONTROLES Y TRAZOS | errores 0
+compacta.log | EDITOR · CONTROLES Y TRAZOS | errores 0
+escenarios3.log | TERRAFORMACIÓN · errores 0
+carga-final.log | ESTRÉS · errores 0
+terrain_response-final.log | Failures 0
+terraform_legacy-final.log | COMPATIBILIDAD · errores 0
+terraform_water.log | HIDROLOGÍA · errores 0 | 1248 celdas
+population_limit.log | LÍMITE DE POBLACIÓN · errores 0
+zar_4000-final.log | Daño idéntico y recuperable a 60 y 20 FPS · true
+blast_damage-final.log | DESTRUCCIÓN · errores 0
+craters-final.log | CRÁTERES · errores 0
+power_recovery-final.log | RECUPERACIÓN · errores 0
+regions.log | REGIONES | cruce de cuatro ramas y 4000 cambios · ventanas 16 · errores 0
+brigade.log | CUBETAS | errores 0
+sonido.log | MÚSICA · orden ["ambiente03", "ambiente02", "ambiente01"] · pico 0.27012979984283 · errores 0
+adoquin.log | SUELO DE ALDEAS · errores 0

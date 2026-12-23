@@ -39,6 +39,7 @@ func expansion(sim:Sim):
 			if land.field[v]>>16>35 or land.seeds.has(k) or land.seeds.has(v): continue
 			var key:=net.realms.pair(attacker,defender)
 			for i in [attacker,defender]: net.campaign.truce[i]=0
+			check(net.strategy.declare(net,attacker,defender,"Incursión",0,true,false)>0,"Conflicto fronterizo declarado antes de ocupar")
 			var t:=net.towns[attacker]
 			var h:=Town.Hut.new()
 			h.kind=Town.HOUSE
@@ -72,14 +73,17 @@ func _initialize():
 	var original:=land.strength(c)
 	var serial:=s.serial
 	print("Puesto ",c," a ",c.distance_to(home.site.store)," m · fuerza ",original," · tick ",home.tick)
-	r._change(pair,home.family.clock,r.ALLY,"alianza")
+	r._change(pair,home.family.clock,r.ALLY,"alianza",true)
 	press(net,k,original+1)
 	check(s.serial==serial and land.flag(k)==1,"Los socios respetan el título local")
 	r._change(pair,home.family.clock,-r.ties[pair].score,"neutral")
 	press(net,k,original)
 	check(s.serial==serial and land.flag(k)==1,"Igualdad de fuerza en el lindero")
 	press(net,k,original+6)
-	check(s.enemies.has(pair) and s.serial==serial+1,"La primera incursión declara una guerra")
+	check(s.serial==serial and land.flag(k)==1 and not land.incursions.has(k),"La presión extranjera no toma terreno en paz")
+	check(s.declare(net,0,1,"Incursión",0,true,false)>0,"Guerra antes de la incursión")
+	press(net,k,original+7)
+	check(s.enemies.has(pair) and s.serial==serial+1,"La primera incursión respeta la guerra ya declarada")
 	if not s.enemies.has(pair): quit(1); return
 	var w:Dictionary=s.wars[s.enemies[pair]]
 	check(w.attacks[pair]==0 and "Incursión" in w.objective,"Agresor y motivo correctos")
@@ -106,9 +110,12 @@ func _initialize():
 		sim.advance()
 		if replay: replay.advance()
 		for p in home.living:
-			if not p.service.unit or p.task!=Town.ROAM or p.service.post!=Army.RECLAIM: continue
-			if p.objective.distance_squared_to(c)<=9 and p.walking(): marched=true
-			if p.cell.distance_squared_to(c)<=9: reached=true
+			if not p.service.unit: continue
+			if p.task==Town.ROAM and p.service.post==Army.RECLAIM and p.objective.distance_squared_to(c)<=9 and p.walking():
+				marched=true
+			# Both the border round and the dispatched guard may liberate
+			# the cell. Arrival can clear ROAM in that very same tick.
+			if p.service.post in [0,Army.RECLAIM] and p.cell.distance_squared_to(c)<=9: reached=true
 		if land.flag(k)==1: break
 	print("Respuesta en ",home.tick-start," pasos · patrulla ",marched," · contacto ",reached)
 	check(marched and reached and land.owner(k)==1 and land.flag(k)==1 and not land.incursions.has(k),"Recuperación física por la guardia")

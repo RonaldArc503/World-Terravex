@@ -1,11 +1,8 @@
 extends "res://tests/realm_scene.gd"
 
 func measure(rate:int) -> float:
-	if rate>0:
-		for press in 5:
-			if game.guide.speed==rate: break
-			click(game.toolbar.headers[7].get_center())
-	if (rate==0)!=game.paused: click(game.toolbar.headers[6].get_center())
+	if rate>0: menu(game.toolbar.SPEED,rate)
+	if (rate==0)!=game.paused: click(game.toolbar.headers[game.toolbar.PAUSE].get_center())
 	var start:=Time.get_ticks_usec()
 	var at:=game.sim.tick
 	var age:=game.sim.town.family.clock
@@ -30,6 +27,7 @@ func measure(rate:int) -> float:
 
 func _run():
 	game=Scene.new()
+	game.founders=true
 	game.options.size=192
 	game.save_folder=ProjectSettings.globalize_path("res://build/lab/1647/reloj"+str(Time.get_ticks_usec()))
 	root.add_child(game)

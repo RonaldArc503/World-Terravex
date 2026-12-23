@@ -54,6 +54,7 @@ var headings:=PackedFloat32Array()
 var speeds:=PackedFloat32Array()
 var animals:Array[Animal]=[]
 var weather:=preload("res://simulation/weather.gd").new()
+var powers:=preload("res://simulation/cataclysms.gd").new()
 var wild:=preload("res://simulation/wilderness.gd").new()
 var kills:=0
 var arrivals:=0
@@ -78,6 +79,7 @@ func _init(model:Basin,count:int,founders:=false):
 	var starts:Array[Vector2i]=[]
 	var close:Array[Vector2i]=[]
 	for kind in SPECIES.size(): habitats.append([])
+	if map.edits.ocean: return
 	var range_limit:=map.extent-20
 	for z in range(-range_limit,range_limit+1):
 		for x in range(-range_limit,range_limit+1):
@@ -158,24 +160,30 @@ func host(c:Vector2i) -> Settlement:
 			best=distance
 	return nearest
 
+func human_limit_reached(c:Vector2i) -> bool:
+	var t:=host(c)
+	return t!=null and routes.growth_room(t.number)==0
+
 func can_place(kind:int,c:Vector2i) -> bool:
-	if not nav.walkable(c): return false
+	if not nav.walkable(c) or nav.wading.has(c): return false
 	if kind==HUMAN:
-		if map.version<2 or not town or town.huts.is_empty(): return false
-		return host(c)!=null or nav.sizes[nav.regions[nav.index(c)]]>=PioneerSite.MIN_AREA
+		if map.version<2 or (town and town.huts.is_empty()): return false
+		var t:=host(c)
+		if t: return routes.growth_room(t.number)>0
+		return nav.sizes[nav.regions[nav.index(c)]]>=PioneerSite.MIN_AREA
 	return kind>=0 and kind<SPECIES.size()
 
 func place(kind:int,c:Vector2i) -> bool:
 	if kind==HUMAN:
-		if map.version<2 or not town or town.huts.is_empty() or not nav.walkable(c): return false
+		if not can_place(kind,c): return false
 		var t:=host(c)
 		var founding:=t==null
 		if founding:
-			if nav.sizes[nav.regions[nav.index(c)]]<PioneerSite.MIN_AREA: return false
-			if nav.streets.is_empty(): routes.protect_roads()
+			if town and nav.streets.is_empty(): routes.protect_roads()
 			var site:=PioneerSite.survey(eco,c)
 			if not site: return false
-			t=routes.found_here(site)
+			t=routes.found_here(site,tick)
+			if not town: town=t
 		var female:=t.family.rng.randi_range(0,1)==1
 		if t.pioneer and t.living.size()==1: female=not t.living[0].female
 		var p:Settlement.Person=t.family._newcomer(t,female,t.family.rng.randi_range(18,36),0)
@@ -196,8 +204,9 @@ func place(kind:int,c:Vector2i) -> bool:
 			# searches over two simulated seconds, including across saves.
 			p.remaining=(t.living.size()*7+t.number*11)%20
 		t.family.record(t,p.first_name+" llegó al valle")
-		if founding or t.number>=routes.realms.seats.size() or routes.realms.seats[t.number].leader<0:
+		if founding or t.number>=routes.realms.seats.size() or routes.realms.seats[t.number].leader<0 or routes.realms.chief(t.number)<0:
 			routes.realms.sync(routes.towns)
+			routes.sovereignty.reconcile(routes)
 			routes.campaign.sync(routes.realms)
 		if founding:
 			routes.territory.found(routes)
@@ -314,8 +323,10 @@ func _evade(a:Animal):
 
 # At contact, release the prey's fruit claim and every reserved part of
 # its unfinished edge. Its slot remains stable for camera and save IDs.
-func take_prey(index:int):
+func take_prey(index:int,hunted:=false):
 	var victim:=animals[index]
+	# Fire, lightning and powers also remove animals through this function.
+	if hunted and victim.kind==RABBIT: eco.sounds.rabbit_caught(positions[index])
 	wild.risk.burns.erase(-1-index)
 	_release(victim)
 	if victim.travel>0.:
@@ -332,7 +343,7 @@ func _pursue(index:int,hunter:Animal) -> bool:
 	var victim:=animals[hunter.prey]
 	if _edible(hunter,victim) and tick<hunter.target_expires:
 		if victim.cell.distance_squared_to(hunter.cell)<=1 and positions[index].distance_to(positions[hunter.prey])<=1.16:
-			take_prey(hunter.prey)
+			take_prey(hunter.prey,true)
 			speeds[index]=0.
 			hunter.prey=-1
 			hunter.appetite=.035
@@ -423,7 +434,7 @@ func _step(i:int,a:Animal):
 		if a.action==FLEE: speeds[i]*=1.67
 	var to:=a.path[a.waypoint]
 	var diagonal:=to.x!=a.cell.x and to.y!=a.cell.y
-	a.travel+=(a.pace*(1.6 if a.action==HUNT else (1.67 if a.action==FLEE else 1.)))*STEP*(.70710678 if diagonal else 1.)
+	a.travel+=(a.pace*(1.6 if a.action==HUNT else (1.67 if a.action==FLEE else 1.)))*STEP*(.70710678 if diagonal else 1.)*nav.slowdown.get(Vector2i(to),1.)
 	var pos:=Vector2(a.cell).lerp(to,minf(1.,a.travel))
 	var h:float
 	if a.travel>=1.:
@@ -484,8 +495,25 @@ func advance_slice():
 		if map.version>1:
 			weather.advance(self)
 			wild.advance(self)
+			powers.advance(self)
 		if town:
 			routes.advance()
+			if tick%12==0 and not routes.strategy.enemies.is_empty(): _patrol()
+			for village in routes.towns:
+				if village.family.famine.is_empty(): continue
+				for id in village.family.famine:
+					var p:=village.people[id]
+					if not p.alive or p.service.health<=0: continue
+					p.service.health=0
+					wild.risk.burns.erase(id)
+					wild.risk._loss(self,p,"hambre")
+				village.family.famine.clear()
+				if village.completed>=2: village.family.house(village)
+				routes.realms.sync(routes.towns)
+				routes.sovereignty.reconcile(routes)
+			if not nav.boardwalk.is_empty():
+				for village in routes.towns:
+					if not village.damage.sites.is_empty(): village.damage.collapse_bridge(village,self)
 			if map.version>1: wild.Brigade.advance(self)
 			if tick%5==0: _watch()
 	var size:=(animals.size()+GROUPS-1-phase)/GROUPS
@@ -521,3 +549,53 @@ func advance_slice():
 			budget-=1
 			if budget==0: cursor[phase]=(slot+1)%size
 	phase=(phase+1)%GROUPS
+
+# Only index the cells around actual trespassers. Formal battles own their
+# participants and casualties, including crews and strategic columns.
+func _patrol():
+	const Combat=preload("res://simulation/skirmish.gd")
+	var r:=routes.realms
+	var contacts:={}
+	for t in routes.towns:
+		var home:=r.crown_of(t.number)
+		if home<0: continue
+		for p in t.living:
+			if p.age<18 or p.sheltered or p.booked or p.service.joined>=0 or p.id in routes.strategy.deployed or p.task==Settlement.SAIL: continue
+			var owner:=routes.territory.at(p.cell)
+			if owner<0 or owner==t.number: continue
+			var rival:=r.crown_of(owner)
+			if rival<0 or rival==home or not routes.strategy.enemies.has(r.pair(home,rival)): continue
+			if not r.civil_combat and r.species(owner)==r.species(t.number): continue
+			contacts.get_or_add(owner,{}).get_or_add(p.cell,[]).append(p)
+	if contacts.is_empty(): return
+	var fallen:=[]
+	for t in routes.towns:
+		if not contacts.has(t.number): continue
+		var local:Dictionary=contacts[t.number]
+		for p in t.living:
+			var s:=p.service
+			if p.age<18 or p.sheltered or p.booked or s.joined>=0 or s.health<55 or p.task==Settlement.SAIL or p.id in routes.strategy.deployed: continue
+			if routes.territory.at(p.cell)!=t.number: continue
+			var target:Settlement.Person
+			var distance:=Combat.DISTANCE*Combat.DISTANCE
+			for x in range(-1,2):
+				for y in range(-1,2):
+					var cell:=p.cell+Vector2i(x,y)
+					if not local.has(cell): continue
+					for q in local[cell]:
+						var d:=p.current.distance_squared_to(q.current)
+						if d<distance and q.service.health>0 and q.service.hit!=t.tick:
+							target=q
+							distance=d
+			if not target: continue
+			s.strike=t.tick
+			s.style=Combat.CUT
+			s.face=(target.current-p.current).normalized()
+			Combat._wound(t,p,target,Combat.CUT,true)
+			if target.service.health==0: fallen.append(target)
+	for q in fallen:
+		wild.risk.burns.erase(q.id)
+		wild.risk._loss(self,q,"combate fronterizo")
+	if not fallen.is_empty():
+		r.sync(routes.towns)
+		routes.sovereignty.reconcile(routes)

@@ -1,0 +1,24 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 18887 | fauna 60 | generación ms 6520
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 4495 | fauna 60 | generación ms 1241
+criaturas | tick 41400 | edificios 8 | parcelas 9
+colocar | tick 41400 | edificios 8 | parcelas 9
+Después de los clics · fauna 70 · habitantes 55 · nacimientos 60
+Tras 250 pasos · fauna 70 · habitantes 56 · nuevos nacimientos 1
+Semilla 31415 | árboles 4409 | fauna 60 | generación ms 1228
+gobierno | tick 52796 | edificios 8 | parcelas 9
+campana | tick 52796 | edificios 8 | parcelas 9
+antes | tick 52796 | edificios 8 | parcelas 9
+marcha | tick 52796 | edificios 8 | parcelas 9
+batalla | tick 53061 | edificios 8 | parcelas 9
+Ámbar conquista Sauceda · 47/16 · 3 bajas en 53213
+conquista | tick 53213 | edificios 8 | parcelas 9
+despues | tick 53213 | edificios 8 | parcelas 9
+Semilla 31415 | árboles 4409 | fauna 60 | generación ms 1253
+restaurado | tick 52796 | edificios 8 | parcelas 9
+Semilla 31415 | árboles 4409 | fauna 60 | generación ms 1458
+Semilla 31415 | árboles 4498 | fauna 70 | generación ms 1593
+ESCENA DE GUERRAS | errores 0

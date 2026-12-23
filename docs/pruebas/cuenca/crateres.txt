@@ -1,0 +1,40 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Río · (24, 0) · profundidad 6.50847785949707 · tierra inundada 536
+OK · Depresión localizada · Río
+OK · Solo entra agua conectada · Río
+OK · Llenado progresivo desde la orilla
+OK · Nueva superficie y rutas de tierra
+OK · El agua no arde
+OK · Recarga durante la entrada de agua · Río
+OK · Cráter permanente al disiparse el humo
+OK · Relieve guardado sin cenizas · Río
+OK · Sin árboles, fuegos ni caminos bajo el agua
+OK · La misma semilla sin impactos conserva su terreno
+Lago · (6, 35) · profundidad 6.28734934568405 · tierra inundada 591
+OK · Depresión localizada · Lago
+OK · Solo entra agua conectada · Lago
+OK · Llenado progresivo desde la orilla
+OK · Nueva superficie y rutas de tierra
+OK · El agua no arde
+OK · Recarga durante la entrada de agua · Lago
+OK · Cráter permanente al disiparse el humo
+OK · Relieve guardado sin cenizas · Lago
+OK · Sin árboles, fuegos ni caminos bajo el agua
+OK · La misma semilla sin impactos conserva su terreno
+Seco · (0, 0) · profundidad 6.4 · tierra inundada 0
+OK · Depresión localizada · Seco
+OK · Solo entra agua conectada · Seco
+OK · Recarga durante la entrada de agua · Seco
+OK · Cráter permanente al disiparse el humo
+OK · Relieve guardado sin cenizas · Seco
+OK · Sin árboles, fuegos ni caminos bajo el agua
+OK · La misma semilla sin impactos conserva su terreno
+OK · La nuclear no altera el cauce
+OK · Repetir el impacto no duplica el cráter
+OK · Unión de dos cráteres y recarga
+OK · Escritura de la partida durante la inundación
+OK · Lectura del archivo comprimido
+OK · Entrada del agua conservada en disco
+OK · Final del impacto tras cargar el archivo
+CRÁTERES · errores 0

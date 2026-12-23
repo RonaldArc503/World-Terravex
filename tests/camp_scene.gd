@@ -39,6 +39,7 @@ func jump(ticks:int):
 
 func _run():
 	game=Scene.new()
+	game.founders=true
 	root.add_child(game)
 	game.hint=0.
 	game.set_process(false)

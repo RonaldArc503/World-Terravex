@@ -45,7 +45,12 @@ const sources = {
   "30": "f8a376e97b710d80f280c59e26fee2bc4d3620cd15d045d98be6ce4426f9462d",
   "31": "8be92167a17320e2768eeee3bdd487c817135177f78af65e5bbb53eba10d7cc4",
   "32": "53505fff8235c5e4eb55a29cadcd54c1ac9897787d038d7f4f9256a5b21d2eea",
-  "33": "5e9b48957d05de3950b4571a13d6dbddc240a9f2c7ed3734b09007316ed08cf7"
+  "33": "5e9b48957d05de3950b4571a13d6dbddc240a9f2c7ed3734b09007316ed08cf7",
+  "34": "a0329252e75ec6126ff61ece0fab18805a750ef145f86be2cd95a4c80dbdc1f7",
+  "35": "e341fb21e2cabad681a6ab986554e67d0e23b179ac7aa04a86afed146dd133f0",
+  "36": "51596da8f80b86f3b42941f466f7b9a304b5f8f555e19cf8ce8189cfa6b27b98",
+  "37": "28c8bcf1d1de1f93c09a638736876b132a05ef3b5f481726aea0f252a8bb73fe",
+  "38": "ffdd9b5ae14039d5254b21f1e2762d858383b451f9d07b42597664eb5c3edb96"
 }
 const jobs = []
 const loop = (n, name, cross) => jobs.push({n, name, cross, stereo:true})
@@ -84,22 +89,42 @@ jobs.push({n:20,name:"aguacero",cross:1.5,end:19.5,stereo:true})
 shots(21, "retumbo", [[4.92,14.59]])
 shots(22, "trueno1", [[0,3.08]])
 shots(23, "trueno2", [[0,3.0]])
-const weatherOnly = process.argv.includes("--clima")
+// Sword fight v1. Keep the isolated steel hit out of the crowd loop.
+jobs.push({n:34,name:"espadas",cross:.42,end:18.4,stereo:true})
+shots(34, "filo", [[18.46,19.68]])
+// Fixed gains target -23 LUFS without compressing the musical dynamics.
+jobs.push({n:35,name:"ambiente01",stereo:true,db:-7.2},
+          {n:36,name:"ambiente02",stereo:true,db:-6.2},
+          {n:37,name:"ambiente03",stereo:true,db:-2.5})
+shots(38,"conejo",[[0,.72]])
+const selected = process.argv.includes("--musica") ? [35,36,37,38] :
+  process.argv.includes("--espadas") ? [34] :
+  process.argv.includes("--clima") ? [19,20,21,22,23] : null
 const manifest = ["origen,archivo,segundos,bucle,fundido_s,LUFS,dBTP"]
 const opts = {maxBuffer:32*1024*1024,windowsHide:true}
 const ff = (args,input) => execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-y",...args],{...opts,input})
 fs.mkdirSync(report,{recursive:true})
 fs.mkdirSync(library,{recursive:true})
-if (weatherOnly) {
+if (selected) {
   const existing=fs.readFileSync(path.join(report,"niveles.csv"),"utf8").trim().split(/\r?\n/).slice(1)
-  manifest.push(...existing.filter(row=>! /^(19|2[0-3]),/.test(row)))
+  manifest.push(...existing.filter(row=>!selected.includes(Number(row.split(",")[0]))))
 }
 const decoded = new Map()
-for (const {n,name,cross=0,stereo,start=0,end} of jobs) {
-  if (weatherOnly && (n<19 || n>23)) continue
+for (const {n,name,cross=0,stereo,start=0,end,db} of jobs) {
+  if (selected && !selected.includes(n)) continue
   const ch = stereo?2:1, rate = stereo?44100:32000
   const source = files.get(sources[n])
   if (!source) throw Error("Falta la toma "+n)
+  const asset=name+(stereo?".ogg":".wav")
+  const dest=path.join(library,asset)
+  if (db!==undefined) {
+    // Long songs exceed the pipe buffer as decoded stereo PCM.
+    const seconds=Number(execFileSync("ffprobe",["-v","error","-show_entries","format=duration","-of","csv=p=0",source],opts))
+    ff(["-i",source,"-vn","-map_metadata","-1","-af","volume="+db+"dB,afade=t=out:st="+(seconds-4)+":d=4",
+        "-ar",rate,"-ac",ch,"-c:a","libvorbis","-q:a","5",dest])
+    measure(n,asset,seconds,cross)
+    continue
+  }
   if (!decoded.has(n)) {
     const pcm=ff(["-i",source,"-af","highpass=f="+(stereo?42:60),"-ar",rate,"-ac",ch,"-f","f32le","-"])
     decoded.set(n,new Float32Array(pcm.buffer,pcm.byteOffset,pcm.length/4))
@@ -130,16 +155,18 @@ for (const {n,name,cross=0,stereo,start=0,end} of jobs) {
   const limit=name.startsWith("azada") ? 3.8 : 1.85
   const scale=Math.min((stereo ? .061 : .091)/rms,limit/peak)
   for(let i=0;i<pcm.length;i++) pcm[i]=.56*Math.tanh(pcm[i]*scale/.56)
-  const asset=name+(stereo?".ogg":".wav")
-  const dest=path.join(library,asset)
   ff(["-f","f32le","-ar",rate,"-ac",ch,"-i","-","-map_metadata","-1",...(stereo?["-c:a","libvorbis","-q:a","5"]:["-c:a","pcm_s16le"]),dest], Buffer.from(pcm.buffer))
+  measure(n,asset,count/rate,cross)
+  decoded.delete(n-1)
+}
+function measure(n,asset,seconds,cross) {
+  const dest=path.join(library,asset)
   // Pad short hits to a complete loudness window for the measurement only.
   const result=require("node:child_process").spawnSync("ffmpeg",["-nostats","-i",dest,"-af","apad=pad_dur=0.42,loudnorm=print_format=json","-f","null","-"],{...opts,encoding:"utf8"})
   const m=JSON.parse(result.stderr.match(/\{\s*"input_i"[^}]*\}/)[0])
   if (!Number.isFinite(+m.input_i) || +m.input_tp > -2) throw Error(asset+" "+m.input_i+" "+m.input_tp)
-  const row=[n,asset,(count/rate).toFixed(3),+!!cross,cross,m.input_i,m.input_tp].join(",")
+  const row=[n,asset,seconds.toFixed(3),+!!cross,cross,m.input_i,m.input_tp].join(",")
   console.log(row)
   manifest.push(row)
-  decoded.delete(n-1)
 }
 fs.writeFileSync(path.join(report,"niveles.csv"),manifest.join("\n")+"\n")

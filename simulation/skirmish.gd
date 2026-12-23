@@ -2,6 +2,8 @@ extends RefCounted
 
 const Town=preload("res://simulation/settlement.gd")
 const Army=preload("res://simulation/garrison.gd")
+const Motion=preload("res://simulation/native_motion.gd")
+static var has_contingents:=Motion.available and ClassDB.class_has_method(Motion.CLASS,&"contingents")
 enum {CUT, OVERHEAD, THRUST, BOW, STONE}
 enum {HURT, PARRY, BLOCK, DODGE, PIERCE}
 const CONTACT:=[5,6,4,8,5]
@@ -222,7 +224,7 @@ static func _approach(t:Town,p:Town.Person,goal:Vector3,speed:float):
 			return
 	_step(t,p,delta,speed)
 
-static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int):
+static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int,patrol:=false):
 	var s:=p.service
 	var victim:=q.service
 	if victim.health==0 or q.sheltered or victim.alert==Army.SURRENDER: return
@@ -247,6 +249,8 @@ static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int):
 	elif not ranged and armed and roll<32:
 		victim.reaction=PARRY
 		damage=0
+	if not ranged and victim.reaction!=DODGE and (p.gear&8 or (victim.reaction==PARRY and q.gear&8)):
+		t.eco.sounds.sword_contact(_pos(q))
 	victim.hit=t.tick
 	if victim.joined>=0:
 		var dir:=_pos(q)-_pos(p)
@@ -262,7 +266,15 @@ static func _wound(t:Town,p:Town.Person,q:Town.Person,style:int):
 	victim.health=maxi(1 if safe else 0,victim.health-damage)
 	if victim.health==0 or (victim.unit and was_fit and victim.health<55): t.guard.changed(q.village)
 	victim.morale=maxi(0,victim.morale-6)
+	# Protected parents can survive a lethal strike at one point of health.
+	# Wounded defenders lay down arms instead of blocking a siege forever.
+	if victim.unit and q.task==Town.MEET and victim.health>0 and victim.health<=Town.Family.Rules.SURRENDER_HEALTH:
+		victim.alert=Army.SURRENDER
+		victim.target=-1
+		victim.strike=-100
 	if victim.health==0:
+		t.eco.reaction(_pos(q),2,q.id,Vector2i(roundi(_pos(p).x),roundi(_pos(p).z)))
+		if patrol: return
 		victim.alert=Army.DOWN
 		t.guard.fallen_now.append(q.id)
 		victim.target=-1
@@ -310,16 +322,18 @@ static func _flight(t:Town,shots:Array):
 			_wound(t,t.people[shot[0]],q,shot[7])
 		shots.remove_at(j)
 
-static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Array,side:Vector3,time:int,check_morale:=true,own:Neighbours=null,enemy:Neighbours=null):
+static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Array,side:Vector3,time:int,check_morale:=true,own:Neighbours=null,enemy:Neighbours=null,row:=-1):
 	var s:=p.service
 	s.previous=s.position
 	if s.alert==Army.DOWN: return
 	# Keep adjacent fighters apart, including two attackers pursuing the same target.
 	var push:=Vector3.ZERO
 	var origin:=s.position
-	if own:
+	if row>=0:
+		push=own.pushes[row]
+	elif own:
 		push=own.forces.get(p.id,Vector3.ZERO) if own.planned else own.pressure(p,group)
-	for other:Town.Person in ([] if own else group):
+	for other:Town.Person in (EMPTY if own else group):
 		var r:=other.service
 		if r==s or r.alert==Army.DOWN: continue
 		var diff:=origin-r.position
@@ -363,7 +377,10 @@ static func _fight(net,t:Town,p:Town.Person,group:Array,foes:Array,civilians:Arr
 				if enemy and not enemy.planned: enemy.refresh(q)
 		return
 	if own and own.planned:
-		q=own.targets.get(p.id)
+		if row>=0:
+			var id:=own.orders[4*row]
+			q=t.people[id] if id>=0 else null
+		else: q=own.targets.get(p.id)
 		if q and not _ready(q): q=null
 	else: q=enemy.choose(t,p,foes) if enemy else _target(p,foes,EMPTY)
 	q=_nearby(p,q,civilians)
@@ -444,9 +461,14 @@ class Neighbours:
 	var role:=PackedByteArray()
 	var members:={}
 	var planned:=false
+	var has_officers:=false
 	var forces:Dictionary[int,Vector3]={}
 	var morale_at:Dictionary[int,Vector4i]={}
 	var targets:Dictionary[int,Variant]={}
+	# Native plans share packed rows in left-then-right combat order.
+	var first:=-1
+	var pushes:=PackedVector3Array()
+	var orders:=PackedInt32Array()
 	func key(p:Town.Person) -> Vector2i:
 		var at:=p.service.position
 		return Vector2i(floori(at.x/SIZE),floori(at.z/SIZE))
@@ -465,6 +487,7 @@ class Neighbours:
 			var id:=p.id
 			positions[id]=s.position
 			status[id]=2+s.rank
+			if s.rank>=3: has_officers=true
 			role[id]=s.unit
 			var k:=Vector2i(floori(s.position.x/SIZE),floori(s.position.z/SIZE))
 			if not bins.has(k): bins[k]=[]
@@ -485,7 +508,15 @@ class Neighbours:
 			if s.alert==Army.DOWN: continue
 			var id:=p.id
 			if (time+ordinal)%10==0 and status[id]>=2:
-				morale_at[id]=morale(p,near(p,2),enemy)
+				# During parallel planning only live, engaged fighters are
+				# in the bins. The sequential path still tracks casualties.
+				var allies:=near(p,2)
+				var bonus:=0
+				if has_officers:
+					for ally:int in allies:
+						if status[ally]>=5 and s.position.distance_squared_to(positions[ally])<49.:
+							bonus=maxi(bonus,9 if status[ally]==5 else 15)
+				morale_at[id]=Vector4i(allies.size(),enemy.near(p,2).size(),0,bonus)
 			if (time+ordinal)%period!=0: continue
 			forces[id]=pressure(p,near(p,1))
 			if s.alert==Army.RALLY or t.tick-s.strike<RECOVER[s.style]: continue
@@ -558,7 +589,7 @@ class Neighbours:
 		var best:=INF
 		var result:=[]
 		for bin in bins:
-			var dist:=cell.distance_to(bin)
+			var dist:=cell.distance_squared_to(bin)
 			if dist<best:
 				result=bins[bin]
 				best=dist
@@ -592,6 +623,44 @@ class Neighbours:
 		return result
 
 const EMPTY:=[]
+
+# Layout shared with native/contingents.hpp. Only the existing snapshot
+# planner can be batched. Small fights and coalitions use live positions.
+static func _plan_native(a:Town,b:Town,left:Array,right:Array,attackers:Neighbours,defenders:Neighbours,time:int,field:bool) -> bool:
+	var count:=left.size()+right.size()
+	# All decision periods (2..6 and 10) divide 60.
+	var data:=PackedInt32Array([left.size(),time%60,int(field),a.people.size()])
+	var points:=PackedVector3Array()
+	data.resize(4+5*count)
+	points.resize(count)
+	var i:=0
+	var j:=4
+	for group:Array in [left,right]:
+		var tick:=a.tick if i<left.size() else b.tick
+		for p:Town.Person in group:
+			var s:=p.service
+			points[i]=s.position
+			data[j]=p.id
+			data[j+1]=2+s.rank if _ready(p) else (-1 if s.alert==Army.DOWN else 0)
+			data[j+2]=s.unit
+			data[j+3]=s.target
+			data[j+4]=0 if s.alert==Army.RALLY or tick-s.strike<RECOVER[s.style] else (4 if p.gear&4 else 2)
+			i+=1
+			j+=5
+	var pushes:=PackedVector3Array()
+	var orders:=PackedInt32Array()
+	pushes.resize(count)
+	orders.resize(4*count)
+	var args:=[data,points,pushes,orders]
+	if ClassDB.class_call_static(Motion.CLASS,&"contingents",args)!=count: return false
+	attackers.first=0
+	defenders.first=left.size()
+	for wing:Neighbours in [attackers,defenders]:
+		wing.planned=true
+		wing.pushes=args[2]
+		wing.orders=args[3]
+	return true
+
 static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,exposed:Bystanders,axis:Vector3,time:int):
 	var period:=clampi(2+group.size()/100,2,6)
 	var ordinal:=-1
@@ -613,12 +682,16 @@ static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,expo
 					_step(t,p,s.face,.19)
 					if not own.planned: own.positions[p.id]=s.position
 				continue
+		var row:=own.first+ordinal if own.first>=0 else -1
 		var friends:=own.near(p,1) if brain and not own.planned else EMPTY
 		if resolve and _ready(p):
-			var counts:Vector4i=own.morale_at.get(p.id,Vector4i.ZERO) if own.planned else own.morale(p,own.near(p,2),opposing)
-			_resolve(net,p,counts.x,counts.y,counts.z,counts.w)
+			if row>=0:
+				_resolve(net,p,own.orders[4*row+1],own.orders[4*row+2],0,own.orders[4*row+3])
+			else:
+				var counts:Vector4i=own.morale_at.get(p.id,Vector4i.ZERO) if own.planned else own.morale(p,own.near(p,2),opposing)
+				_resolve(net,p,counts.x,counts.y,counts.z,counts.w)
 		if s.alert==Army.RALLY or striking:
-			_fight(net,t,p,friends,EMPTY,EMPTY,axis,time,false,own,opposing)
+			_fight(net,t,p,friends,EMPTY,EMPTY,axis,time,false,own,opposing,row)
 		elif not brain:
 			if s.target>=0:
 				var other:=t.people[s.target]
@@ -628,10 +701,11 @@ static func _wing(net,t:Town,group:Array,own:Neighbours,opposing:Neighbours,expo
 			var foes:=EMPTY if own.planned else opposing.candidates(p,4 if p.gear&4 else 2)
 			if not own.planned and foes.is_empty() and net.campaign is Dictionary and not opposing.bins.is_empty():
 				foes=opposing.remote(p)
-			_fight(net,t,p,friends,foes,exposed.near(s.position) if exposed else EMPTY,axis,time,false,own,opposing)
+			_fight(net,t,p,friends,foes,exposed.near(s.position) if exposed else EMPTY,axis,time,false,own,opposing,row)
 		if not own.planned: own.refresh(p)
 
-static func advance(net,time:int):
+# Return the batched fighter count for per-world diagnostics.
+static func advance(net,time:int) -> int:
 	var a:Town=net.towns[net.origin]
 	var b:Town=net.towns[net.dest]
 	var war=net.campaign
@@ -654,21 +728,32 @@ static func advance(net,time:int):
 		left.append(p)
 	for id in war.defenders:
 		var p:=b.people[id]
-		if p.waypoint<p.path.size() or p.task!=Town.MEET: continue
+		if p.waypoint<p.path.size() or p.task!=Town.MEET or p.service.alert==Army.SURRENDER: continue
 		if p.service.joined<0: _unit(b,p,right.size(),1.,axis,center,width_b,field)
 		right.append(p)
+	var resist:=Town.Evac.civil_defence(net,b)
+	var volunteers:Array[Town.Person]=[]
+	var mixed:bool=field and net.coalition and resist and not net.realms.civil_combat
 	for p in b.living:
 		if p.service.unit: continue
 		if p.service.alert==Army.RESIST or p.service.alert==Army.RALLY:
+			# Honour a change of policy mid-battle, including legacy resistance.
+			if not resist:
+				land(b,p)
+				p.service.reset()
+				p.service.alert=Army.FLEE
+				p.service.until=b.tick+10
+				continue
 			_unit(b,p,right.size(),1.,axis,center)
 			right.append(p)
+			if mixed: volunteers.append(p)
 		elif _vulnerable(p) and Town.Evac._exposed(b,p): exposed.add(p)
 	_flight(b,war.shots)
-	if not field and time<APPROACH: return
+	if not field and time<APPROACH: return 0
 	if not field and time>=war.BATTLE-RETREAT:
 		if time==war.BATTLE-RETREAT:
 			for p in left+right: p.service.previous=p.service.position
-		return
+		return 0
 	if field and net.coalition:
 		# Partition the attackers by banner, so rival armies can also be
 		# opponents without running the defenders or projectiles twice.
@@ -684,17 +769,40 @@ static func advance(net,time:int):
 			var own:=Neighbours.new(wings[flag],a.people.size())
 			var enemy:=Neighbours.new(foes,a.people.size())
 			_wing(net,a,wings[flag],own,enemy,exposed,-axis,time)
-		_wing(net,b,right,Neighbours.new(right,a.people.size()),Neighbours.new(left,a.people.size()),null,axis,time)
-		return
+		if volunteers.is_empty():
+			_wing(net,b,right,Neighbours.new(right,a.people.size()),Neighbours.new(left,a.people.size()),null,axis,time)
+		else:
+			# The local militia may fight only the foreign contingent. Warriors
+			# keep targeting the whole attacking force.
+			var troops:=right.slice(0,right.size()-volunteers.size())
+			var outsiders:=[]
+			var species:String=net.realms.species(b.number)
+			for p in left:
+				if net.realms.species(p.village)!=species: outsiders.append(p)
+			for p in volunteers:
+				var target:=p.service.target
+				if target>=0 and net.realms.species(b.people[target].village)==species:
+					p.service.target=-1
+					p.service.strike=-100
+			_wing(net,b,troops,Neighbours.new(troops,a.people.size()),Neighbours.new(left,a.people.size()),null,axis,time)
+			_wing(net,b,volunteers,Neighbours.new(volunteers,a.people.size()),Neighbours.new(outsiders,a.people.size()),null,axis,time)
+		return 0
 	if left.size()+right.size()>40:
-		var attackers:=Neighbours.new(left,a.people.size())
-		var defenders:=Neighbours.new(right,b.people.size())
-		if left.size()+right.size()>=160:
+		var snapshot:=left.size()+right.size()>=160
+		var native:=snapshot and has_contingents and Motion.available
+		var attackers:=Neighbours.new(EMPTY if native else left,0 if native else a.people.size())
+		var defenders:=Neighbours.new(EMPTY if native else right,0 if native else b.people.size())
+		if native and not _plan_native(a,b,left,right,attackers,defenders,time,field):
+			attackers=Neighbours.new(left,a.people.size())
+			defenders=Neighbours.new(right,b.people.size())
+			native=false
+		if snapshot and not native:
 			var job:=WorkerThreadPool.add_task(defenders.plan.bind(b,right,attackers,time,field),true,"Defensa")
 			attackers.plan(a,left,defenders,time,field)
 			WorkerThreadPool.wait_for_task_completion(job)
 		_wing(net,a,left,attackers,defenders,exposed,-axis,time)
 		_wing(net,b,right,defenders,attackers,null,axis,time)
-		return
+		return left.size()+right.size() if native else 0
 	for p in left: _fight(net,a,p,left,right,exposed.near(p.service.position),-axis,time)
 	for p in right: _fight(net,b,p,right,left,[],axis,time)
+	return 0

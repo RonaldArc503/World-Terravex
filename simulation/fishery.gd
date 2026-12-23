@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Coast=preload("res://simulation/coast.gd")
+
 # Shared 16 m fishing grounds. Only depleted shoals need storage.
 const CAPACITY:=12
 const FIELDS:=[&"stocks",&"recruited"]
@@ -31,7 +33,10 @@ func valid(net) -> bool:
 	var map=net.towns[0].eco.map
 	if recruited<0: return false
 	for k in stocks:
-		if k.x<0 or k.x>=map.channels.size() or k.y<floori(-map.extent/16.) or k.y>=ceili(map.extent/16.): return false
+		if k.y<floori(-map.extent/16.) or k.y>=ceili(map.extent/16.): return false
+		if Coast.is_sea(map):
+			if k.x<floori(-map.extent/16.) or k.x>=ceili(map.extent/16.): return false
+		elif k.x<0 or k.x>=map.channels.size(): return false
 		if stocks[k]<0 or stocks[k]>=CAPACITY: return false
 	var trades:=0
 	for t in net.towns:

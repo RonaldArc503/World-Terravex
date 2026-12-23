@@ -41,12 +41,22 @@ func update(t:Town,blend:float,towns:Array[Town]):
 	position=h.sample(t,fraction)
 	var forward:=Vector3.BACK
 	if h.underway():
-		forward=h.sample(t,fraction+.045)-h.sample(t,fraction-.045)
+		var turn:=minf(.045,3.4/maxi(1,h.duration)) if h.Coast.is_sea(t.eco.map) else .045
+		forward=h.sample(t,fraction+turn)-h.sample(t,fraction-turn)
 		if h.phase==h.BACK: forward=-forward
+	elif h.Coast.is_sea(t.eco.map):
+		var delta:=h.berth(t)-Vector2(h.pier(t))
+		forward=Vector3(-delta.y,0.,delta.x)
 	var clock:=(t.tick+blend)*.1
 	rotation=Vector3(.017*sin(clock*2.4),atan2(forward.x,forward.z),.037*sin(clock*2.))
 	position.y+=.022*sin(clock*3.1)
 	var bridge:=false
+	var cell:=Vector2i(roundi(position.x),roundi(position.z))
+	if not t.nav.boardwalk.is_empty():
+		for k in range(-2,3):
+			if t.nav.has_deck(cell+Vector2i(k,0)) or t.nav.has_deck(cell+Vector2i(0,k)):
+				bridge=true
+				break
 	for local in towns:
 		var span:=local.crossing.span
 		if span!=Vector2i.ZERO and absf(position.z-local.crossing.row)<3.2 and position.x>=span.x-1 and position.x<=span.y+1:

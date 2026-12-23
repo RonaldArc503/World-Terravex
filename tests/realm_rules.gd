@@ -54,6 +54,9 @@ func _initialize():
 	t.living.erase(old)
 	old.alive=false
 	politics.sync(network.towns)
+	check(politics.king(cap)==-1 and politics.vacancies.has(cap),"La muerte abre una vacante")
+	for village in network.towns: village.family.clock=politics.vacancies[cap].y
+	politics.sync(network.towns)
 	check(politics.seats[cap].leader==heir.id,"Sucesión al hijo adulto residente")
 	heir.village=2
 	t.living.erase(heir)

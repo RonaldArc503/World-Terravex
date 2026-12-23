@@ -119,7 +119,9 @@ func _inspect(g):
 	var box:=Rect2(10,g.size.y-78,257,66)
 	g._panel(box)
 	var o:=box.position+Vector2(9,17)
-	g._text(o,Realms.place_name(row.home)+" · "+row.state,g.GOLD,11)
+	var route:=Realms.place_name(row.home)
+	if row.role=="party": route+=" → "+Realms.place_name(row.front.dest)
+	g._text(o,route+" · "+row.state,g.GOLD,11)
 	g._text(o+Vector2(0,19),"%d soldados · %d arqueros · salud %d %%"%[row.size,details.archers,details.health],g.TEXT,10)
 	g._text(o+Vector2(0,37),"Mando · "+Army.RANKS[details.rank]+"    ›   seguir",g.DIM,10)
 	boxes[box]=selected
@@ -157,7 +159,9 @@ func draw(g):
 		var merge:=""
 		if far:
 			for existing in visible:
-				if groups[existing].cap==row.cap and pt.distance_to(visible[existing].pt)<38.:
+				var other:Dictionary=groups[existing]
+				if other.role!=row.role or other.front.get("dest")!=row.front.get("dest"): continue
+				if other.cap==row.cap and pt.distance_to(visible[existing].pt)<38.:
 					merge=existing
 					break
 		if merge!="": visible[merge].count+=row.size
@@ -165,7 +169,7 @@ func draw(g):
 	for id in visible:
 		var row:Dictionary=groups[id]
 		var item:Dictionary=visible[id]
-		var ink:Color=net.territory.colors[row.cap]
+		var ink:Color=net.heraldry.visible(row.cap)
 		var title:=("Guardia " if row.role!="party" else "Ejército ")+Realms.place_name(row.home)
 		var tiny:bool=far and g.tags.dense and selected!=id and g.get_local_mouse_position().distance_to(item.pt)>15.
 		var label:=str(item.count) if far else title+" · "+str(item.count)
@@ -179,8 +183,10 @@ func draw(g):
 		var area:=Rect2(4,44,g.size.x-8,g.size.y-52)
 		var box:=Rect2(pos,Vector2(w,h))
 		var placed:=false
-		for step in (2 if far else 4):
-			box.position=pos+Vector2(0,(step+1)/2*(h+3)*(1 if step%2 else -1))
+		for step in (8 if far else 6):
+			var offset:=Vector2(0,(step+1)/2*(h+3)*(1 if step%2 else -1))
+			if step>=4: offset=Vector2((w+4)*(1 if step%2 else -1),-h if step>=6 else 0)
+			box.position=pos+offset
 			if not area.encloses(box): continue
 			var collision:=false
 			for other in boxes.keys()+g.tags.labels.values():
@@ -192,7 +198,7 @@ func draw(g):
 				break
 		if not placed: continue
 		boxes[box]=id
-		if not far:
+		if not far or box.get_center().distance_to(anchor)>31.:
 			g.draw_line(anchor,box.get_center(),g.INK,2.)
 			g.draw_circle(anchor,3.,ink)
 		g.draw_rect(box.grow(1),g.GOLD if selected==id else g.INK)

@@ -35,13 +35,14 @@ func update(g,delta:float):
 	opacity=minf(1.,opacity+delta*6.)
 
 func caption(net:Network,id:int) -> String:
+	if not net.inhabited(id): return ""
 	var r:=net.realms
 	var cap:int=r.seats[id].capital
 	var row:=net.census(id)
 	var title:=Realms.place_name(id)
 	var pop:int=row.own
 	if tier==WORLD or (tier==HOUSE and cap==id):
-		title=("Imperio " if r.court.active and r.court.houses[cap].empire else "Reino ")+title
+		title=("Imperio " if r.court.active and r.court.houses[cap].empire else "Reino ")+net.heraldry.kingdom_name(cap)
 		pop=row.total
 	elif tier==HOUSE:
 		title=("Reino " if row.houses>0 else "Casa ")+title
@@ -50,7 +51,7 @@ func caption(net:Network,id:int) -> String:
 		title=("Ciudad " if pop>=50 else "Aldea ")+title
 	if net.strategy.rebellions.has(cap):
 		if tier==LOCAL: title="! "+title
-		elif tier>=HOUSE and cap==id: title="Reino rebelde "+Realms.place_name(id)
+		elif tier>=HOUSE and cap==id: title="Reino rebelde "+net.heraldry.kingdom_name(cap)
 		else: title+=" · Rebelión"
 	return title+" · "+amount(pop)
 
@@ -92,6 +93,7 @@ func _badge(g,c:Vector2,kind:String):
 	if not peace: g._text(at+Vector2(3,8),"!",g.TEXT,9)
 
 func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
+	if not g.sim.routes.inhabited(id): return
 	var r:Realms=g.sim.routes.realms
 	var seat:=id<r.seats.size()
 	var cap:int=r.seats[id].capital if seat else id
@@ -108,7 +110,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	var name:=caption(g.sim.routes,id) if seat else Realms.place_name(id)
 	var compact:bool=dense and not pinned and id!=hovered and id!=panel.selected
 	if compact:
-		name=Realms.place_name(id)
+		name=g.sim.routes.heraldry.kingdom_name(cap) if tier==WORLD else Realms.place_name(id)
 		if g.sim.routes.strategy.rebellions.has(cap): name="! "+name
 	var font_size:=10 if tier==LOCAL or compact else 11
 	var w:=ceili(g.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)+(34 if political else 18)
@@ -137,9 +139,9 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 			if box.grow(4.).intersects(other):
 				overlap=true
 				break
-		if compact:
+		if compact or g.strategy_panel.choosing or g.strategy_panel.layers.wars_map:
 			for other in anchors:
-				if other!=id and box.grow(5).has_point(anchors[other]):
+				if (other!=id or not compact) and box.grow(5).has_point(anchors[other]):
 					overlap=true
 					break
 		if not overlap:
@@ -164,7 +166,7 @@ func _draw_tag(g,id:int,at:Vector2,limit:Vector2,political:bool,pinned:=false):
 	else:
 		g.draw_rect(Rect2(pos,Vector2(3,h)),Color(tint,opacity))
 		if cap!=id and seat and id<g.sim.routes.territory.colors.size():
-			g.draw_rect(Rect2(pos+Vector2(3,0),Vector2(2,h)),Color(g.sim.routes.territory.colors[id],opacity))
+			g.draw_rect(Rect2(pos+Vector2(3,0),Vector2(2,h)),Color(g.sim.routes.heraldry.visible(id),opacity))
 	if crown:
 		for i in 9:
 			var high:=6-mini(abs(i-4),mini(i,8-i))*2
@@ -199,6 +201,7 @@ func _neighbourhood(g,limit:Vector2) -> int:
 	var nearest:=INF
 	var number:=-1
 	for local in g.get_parent().camps:
+		if not g.sim.routes.inhabited(local.town.number): continue
 		for group in [local.meshes,local.workshops,local.plots]:
 			for node:MeshInstance3D in group:
 				var p:Vector2=g.camera.unproject_position(node.position)
@@ -216,8 +219,9 @@ func draw(g):
 	anchors.clear()
 	captions.clear()
 	fighting.clear()
-	if not g.show_names or not g.town or g.sim.map.version<2: return
+	if not (g.show_names or g.strategy_panel.choosing) or not g.town or g.sim.map.version<2: return
 	var net:Network=g.sim.routes
+	if net.total()==0: return
 	var political:bool=g.realms_open and not g.realm_panel.territorial and not g.realm_panel.culture and not g.realm_panel.districts
 	var regional:bool=political or (g.routes_open and not g.realms_open and not g.port_open)
 	var limit:Vector2=g.size-Vector2(5,40)
@@ -226,6 +230,7 @@ func draw(g):
 	if g.followed>=0 or g.hut_id>=0 or g.field_id>=0: limit.y-=54
 	var points:=anchors
 	for id in ([] if tier>=HOUSE else net.strategy.districts.keys()):
+		if not net.inhabited(id): continue
 		var d:Dictionary=net.strategy.districts[id]
 		if d.pct<=0: continue
 		for i in d.posts.size():
@@ -239,14 +244,14 @@ func draw(g):
 			g.draw_rect(Rect2(p+Vector2(1,-13),Vector2(8,5)),color)
 			if d.contested[i]: g.draw_line(p+Vector2(1,-8),p+Vector2(8,-13),g.INK,2.)
 	for t in net.towns:
-		if t.site.store==t.Site.NONE: continue
+		if t.site.store==t.Site.NONE or not net.inhabited(t.number): continue
 		if tier==WORLD and (t.number>=net.realms.seats.size() or net.realms.seats[t.number].capital!=t.number): continue
 		var at:Vector2=g.camera.unproject_position(t.point(t.site.store)).round()
 		if (regional and tier!=WORLD) or Rect2(Vector2.ZERO,limit+Vector2(8,40)).has_point(at):
 			points[t.number]=at
 	# Off screen, keep both names together while the player follows the troops.
 	for i in net.realms.seats.size():
-		if net.strategy.at_war(net.realms.seats[i].capital): fighting.append(i)
+		if net.inhabited(i) and net.strategy.at_war(net.realms.seats[i].capital): fighting.append(i)
 	if net.mode==net.WAR and net.leg!=net.BACK:
 		fighting=PackedInt32Array([net.origin,net.dest])
 		if not points.has(net.origin) or not points.has(net.dest):

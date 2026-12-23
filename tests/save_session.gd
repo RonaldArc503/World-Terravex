@@ -6,6 +6,7 @@ const Store=preload("res://persistence/save_store.gd")
 var game:Scene
 var errors:=0
 var folder:=ProjectSettings.globalize_path("res://build/lab/")+str(int(Time.get_unix_time_from_system()*1000000.))
+var captures:="res://build/lab/barra/" if OS.has_environment("AMBAR_QA_CAPTURES") else "res://docs/pruebas/geografia/"
 
 func _initialize():
 	call_deferred("_run")
@@ -52,7 +53,7 @@ func snap(label:String):
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var name:="res://docs/pruebas/geografia/"+label+".png"
+	var name:=captures+label+".png"
 	verify(root.get_texture().get_image().save_png(ProjectSettings.globalize_path(name))==OK,label)
 
 func state() -> PackedByteArray:
@@ -135,7 +136,7 @@ func _run():
 	game._process(.0)
 	await snap("despues")
 	if DisplayServer.get_name()!="headless":
-		var base:="res://docs/pruebas/geografia/"
+		var base:=captures
 		var a:=Image.load_from_file(base+"antes.png")
 		var b:=Image.load_from_file(base+"despues.png")
 		var diff:=0
@@ -156,12 +157,14 @@ func _run():
 	await press("new")
 	menu.name_box.text="Ribera de otoño"
 	menu.seed_box.text="414"
+	menu.seed_box.text_changed.emit("414")
 	verify(menu.generation.size==384,"Lado inicial de 384 metros")
 	for step in 3: await press("-size")
-	await press("+rivers")
-	await press("+lakes")
+	for field in ["rivers","lakes"]:
+		var difference:int=2-menu.generation[field]
+		for i in absi(difference): await press(("+" if difference>0 else "-")+field)
 	await press("-trees")
-	await press("+mountains")
+	for i in 3: await press("+mountains")
 	await press("-fauna")
 	await snap("nueva")
 	await press("confirm")

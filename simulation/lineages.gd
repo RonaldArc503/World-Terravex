@@ -2,7 +2,8 @@ extends RefCounted
 
 # The family register owns people. A lineage stores only stable citizen IDs,
 # personal qualities, origin, and the succession of offices.
-const YEAR:=360
+const Civic=preload("res://simulation/civic_rules.gd")
+const YEAR:=Civic.YEAR
 const MILITARY:="Alianza militar"
 const SHIELD:="Pacto defensivo"
 const SAFE:="No agresión"
@@ -32,7 +33,7 @@ func dice(t,person:int,salt:int) -> RandomNumberGenerator:
 
 func _house(i:int) -> Dictionary:
 	return {"law":0,"dynasty":-1,"heir":-1,"regent":-1,"rival":-1,"council":[-1,-1,-1],
-		"prestige":42,"legitimacy":65,"stability":70,"approval":65,"authority":55,
+		"prestige":Civic.PRESTIGE_INITIAL,"legitimacy":65,"stability":70,"approval":65,"authority":55,
 		"influence":0,"power":0,"wealth":0,"land":0,"tax":10,"paid":0,"wins":0,"losses":0,
 		"empire":false,"strain":0,"goal":GOVERN,"aim":"Consolidar la casa","next":0,
 		"reigns":[],"log":[],"seat":i,"lord":i,"recognized":0,"support":0,"memory":-1,"last":-1}
@@ -79,13 +80,20 @@ func _kin(t,leader:int) -> Array:
 			if id!=leader and person.alive and person.village==t.number and person not in result: result.append(person)
 	return result
 
-func successors(t,leader:int,full:=false) -> Array:
+func successors(t,leader:int,full:=false,realm=null) -> Array:
 	var order:=[]
 	if leader<0: return order
 	var h:Dictionary=houses[t.number]
 	var old=t.people[leader]
-	for p in (t.living if full else _kin(t,leader)):
-		if p.id==leader or p.village!=t.number or p.service.health==0: continue
+	# Only a succession expands the search beyond the household. Keep the
+	# ordinary council update local and avoid scanning the whole register.
+	var pool:Array=t.living if full else _kin(t,leader)
+	if realm!=null:
+		pool=[]
+		for village in realm._network.get_ref().towns:
+			if realm.crown_of(village.number)==t.number: pool.append_array(village.living)
+	for p in pool:
+		if p.id==leader or (realm==null and p.village!=t.number) or p.service.health==0: continue
 		var kin:=related(t,p,old)
 		if kin==4 and (not nobles.has(p.id) or nobles[p.id].dynasty!=h.dynasty): continue
 		var score:int=(4-kin)*1000+p.age*2
@@ -98,10 +106,14 @@ func successors(t,leader:int,full:=false) -> Array:
 	return order
 
 func success(r,t,old:int) -> int:
-	var h:Dictionary=houses[t.number]
 	var order:=successors(t,old,true)
-	h.rival=-1
 	if order.is_empty(): return r._choose(t,old,false)
+	return select_heir(t,order)
+
+func select_heir(t,order:Array) -> int:
+	var h:Dictionary=houses[t.number]
+	h.rival=-1
+	if order.is_empty(): return -1
 	if order.size()>1 and (order[0].x-order[1].x<12 or h.stability<42):
 		h.rival=order[1].y
 	return order[0].y
@@ -149,7 +161,8 @@ func install(r,t,old:int,reason:String,legacy:=false):
 		h.reigns[-1].end=now
 		h.reigns[-1].prestige=h.prestige
 		h.reigns[-1].legitimacy=h.legitimacy
-	if old>=0 and not t.people[old].alive: record(r,t,"Fallece "+name_of(t,old)+" · sucesión",true,old)
+	if old>=0 and not t.people[old].alive and not r.vacancies.has(i):
+		record(r,t,"Fallece "+name_of(t,old)+" · sucesión",true,old)
 	if id<0:
 		h.heir=-1
 		h.regent=-1
@@ -166,13 +179,14 @@ func install(r,t,old:int,reason:String,legacy:=false):
 	if previous>=0 and previous!=h.dynasty:
 		record(r,t,"Cambio de dinastía · "+family_name(r,t,h.dynasty))
 	h.legitimacy=clampi((78 if direct else 58)-(23 if h.rival>=0 else 0)+int(nobles[id].traits[HONOUR])/10,0,100)
-	h.prestige=clampi((h.prestige+40)/2,0,100)
+	h.prestige=clampi((h.prestige+Civic.PRESTIGE_SUCCESSION)/2,0,100)
 	h.reigns.append({"id":id,"start":s.since,"end":-1,"dynasty":h.dynasty,"prestige":h.prestige,"legitimacy":h.legitimacy})
 	h.next=now+(3 if legacy else 1)*YEAR
 	h.aim="Afianzar el trono" if h.rival<0 else "Sucesión disputada"
 	councillors(r,t)
 	if not legacy:
-		record(r,t,"Coronación de %s · %s"%[name_of(t,id),reason])
+		var office:="Coronación" if s.capital==i else "Nombramiento"
+		record(r,t,"%s de %s · %s"%[office,name_of(t,id),reason])
 		if h.rival>=0:
 			record(r,t,name_of(t,h.rival)+" reclama el trono")
 			h.stability=maxi(0,h.stability-14)
@@ -228,7 +242,7 @@ func cabinet(r,t) -> PackedByteArray:
 
 func _eligible(t,id:int) -> bool:
 	var p=t.people[id]
-	return p.alive and p.village==t.number and not p.booked and not p.service.alert and p.partner<0 and p.age>=18 and p.age<60
+	return p.alive and p.village==t.number and not p.booked and not p.service.alert and p.partner<0 and not p.due and p.age>=18 and p.age<60
 
 func arrange(net,i:int,j:int) -> bool:
 	if net.mode!=net.IDLE or net.road(i,j)<0: return false
@@ -238,6 +252,7 @@ func arrange(net,i:int,j:int) -> bool:
 	var x:int=r.seats[i].leader
 	var y:int=r.seats[j].leader
 	if x<0 or y<0 or a.lodge<0 or b.lodge<0 or r.seats[i].capital==r.seats[j].capital: return false
+	if not net.migration_room(i,j): return false
 	if net.campaign.hostile(r,i,j) or b.family.beds(b)<=b.family.expected(b): return false
 	for p in _kin(a,x):
 		if not _eligible(a,p.id) or p.service.unit or net._household(a,p).size()!=1: continue

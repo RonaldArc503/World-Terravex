@@ -49,7 +49,7 @@ func _run():
 		push_error("La prueba de sonido requiere una ventana y los recursos importados")
 		quit(1)
 		return
-	check(mix.bank.size()==51 and mix.layers.size()==4 and mix.voices.size()==6,"Banco y reproductores")
+	check(mix.bank.size()==59 and mix.layers.size()==4 and mix.voices.size()==6,"Banco y reproductores")
 	capture.buffer_length=2.
 	AudioServer.add_bus_effect(mix.bus(0),capture)
 	# Keep the automated test silent on the speakers, after capturing the mix.
@@ -164,10 +164,11 @@ func _run():
 	game.target_zoom=17.
 	game.focus=fire
 	game._process(0.)
-	click(game.toolbar.headers[4].get_center())
+	click(game.toolbar.headers[game.toolbar.SETTINGS].get_center())
+	click(game.toolbar.tabs.Audio.get_center())
 	click(game.toolbar.items.sound.get_center())
 	var panel=game.toolbar.audio_panel
-	check(panel.opened,"Vista y Sonido")
+	check(panel.opened,"Configuración y Sonido")
 	click(panel.bar(2).get_center())
 	check(mix.levels[2]==50,"Volumen por grupo")
 	await snap("mezclador")

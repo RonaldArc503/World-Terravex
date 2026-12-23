@@ -1,0 +1,36 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Guerra exterior y civil simultáneas
+OK · Una potencia extranjera acude al pacto rebelde
+OK · Guardar la alianza rebelde y varios conflictos
+OK · Anexión de dos niveles sin duplicación
+OK · Identidad, liderazgo y recursos
+OK · Civiles y soldados separados
+OK · Árbol de casas y ocupación persistentes
+OK · Rechazo de ciclo de vasallaje
+OK · Una rama desleal rechaza la leva
+OK · Leva leal bajo la corona y con identidad local
+OK · Leva sin duplicar residentes
+OK · La paz deshace una reunión sin combate
+OK · Separación con sus tierras y censo íntegro
+OK · Alta en el censo local y agregado
+OK · Baja inmediata
+OK · Un solo reino con cuatro casas
+Lealtad y frentes [0, 0, 0, 8] { 0: [1, 116280, 1], 2: [1, 116280, 1] } [{ "force": 17.9445913181818, "free": 18, "grain": 4, "cap": 0, "army": 26, "walls": 1, "busy": false }, { "force": 24.3305134693877, "free": 25, "grain": 0, "cap": 1, "army": 25, "walls": 3, "busy": true }, { "force": 4.75522368421053, "free": 5, "grain": 7, "cap": 2, "army": 16, "walls": 3, "busy": false }, { "force": 21.4788738461538, "free": 21, "grain": 0, "cap": 1, "army": 21, "walls": 1, "busy": false }]
+OK · Dos casas se alzan en la misma guerra civil
+OK · Pacto rebelde y casa fiel
+OK · Rebeldes con color propio y sin tributo
+OK · Restauración de la guerra civil y de los juramentos
+OK · Rechazo de rebelión ajena a la guerra
+OK · Independencia de una casa sin cerrar la otra guerra
+OK · Rebelión sofocada con recuento de supervivientes
+OK · Reapertura tras una separación y una rendición
+OK · Una casa rebelde toma la capital y gobierna a sus vasallos
+OK · Reapertura tras cambio de dinastía
+ERROR: Una casa leal acude a defender la capital
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] check (res://tests/war_save.gd:14)
+       [1] _civil (res://tests/houses.gd:107)
+       [2] _initialize (res://tests/houses.gd:131)
+CASAS | errores 1

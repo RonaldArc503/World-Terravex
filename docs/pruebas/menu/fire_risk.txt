@@ -1,0 +1,24 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+OK · Vecino y ciervo huyen por la salida libre
+OK · Exposición y quemaduras visibles
+OK · El cerco de árboles impide escapar
+OK · Restaurar durante la huida
+OK · Rechazar una quemadura inválida
+OK · Sobreviven al alejarse
+OK · Fallece el vecino atrapado
+OK · Baja de fauna sin recompensa de caza
+OK · Sin ocupación ni recursos huérfanos
+OK · Continuidad de la partida
+OK · Carga tras las bajas
+OK · Árbol cercano a un tejado
+OK · Chispas del bosque encienden edificios
+OK · Daños guardados incluso sin guerra
+OK · Continuidad de un inmueble en llamas
+OK · La cubeta apaga el tejado
+OK · El tejado mojado resiste las chispas
+OK · Bajas con carga sin perder el balance
+OK · Cargar al perder transportistas
+OK · Baja en campaña sin reservas pendientes
+OK · Cargar el frente tras el incendio
+RIESGO | errores 0

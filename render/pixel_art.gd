@@ -2,13 +2,13 @@ extends RefCounted
 
 # Small indexed palettes, painted from back to front. Pixel coordinates start at top left.
 const PALETTES := [
-	["182c35","193d3d","21564b","2d7360","38896a","65aa66","a6c86c"],
-	["172b38","203b49","25525d","306875","458382","70a293","98c596"],
-	["22342f","26472d","355d2c","4b7929","6d982e","9eb936","d0d953"],
-	["3f3326","684522","966321","be881b","dfa719","f5cb36","ffef88"],
-	["4c292a","7f3825","ad4820","d56318","ee8a24","ffb63e","ffdc71"],
-	["15383b","155143","19684a","248541","44a64b","81c351","ccdf63"],
-	["24324a","31425c","3f5961","557572","78946e","aec364","d5de79"]
+	["233d40","29504e","306359","417965","57926b","79a775","a6bf7b"],
+	["25394b","294b56","345d66","427673","5a8c83","78a297","99b69a"],
+	["33422e","3f582f","526c36","6c863e","89a34c","a4b85a","c1cb70"],
+	["53432e","735931","927033","ae8b3c","c9a549","deb85c","eaca76"],
+	["56382f","7b4930","975936","b7723a","c98c44","ddab62","ecc585"],
+	["233f3c","2b5546","376d50","4b8554","679b5a","8aaf62","b6c77a"],
+	["304351","375660","486a67","60836b","7d9c72","a0b677","c1ca8b"]
 ]
 var rng:=RandomNumberGenerator.new()
 var canvas:Image
@@ -32,97 +32,127 @@ func _stroke(a:Vector2i,b:Vector2i,c:Color,thick:=1):
 		for k in thick:
 			_dot(p.x+k,p.y,c)
 
-func _tuft(x:int,y:int,r:int,level:int,tall:=.79):
-	# Clusters of paired leaves break up both the outline and internal colour bands.
+# A lobe has a single shadow, a broad plane of light and a broken rim.
+# Neighbouring pixels share the same edge instead of independent speckles.
+func _tuft(x:int,y:int,r:int,level:int,tall:=.76):
+	var seed_phase:=rng.randf()*TAU
 	for dy in range(-r,r+1):
 		for dx in range(-r,r+1):
-			var dist:=sqrt(dx*dx+dy*dy/(tall*tall))/r
-			if dist>rng.randf_range(.84,1.09):
-				continue
-			var lum:=(-dy+dx*.44)/r + rng.randf_range(-.33,.31)
-			var tone:=clampi(level+roundi(lum*1.46)-int(dist>.86),0,6)
-			_dot(x+dx,y+dy,ink[tone])
-	for i in r*2:
-		var dx:=rng.randi_range(-r,r)
-		var dy:=rng.randi_range(-r,0)
-		if dx*dx+dy*dy>r*r: continue
-		var tone:=clampi(level+rng.randi_range(0,2),0,6)
-		_dot(x+dx,y+dy,ink[tone])
-		_dot(x+dx+1,y+dy,ink[tone])
-		if rng.randf()>.55: _dot(x+dx+1,y+dy-1,ink[mini(6,tone+1)])
+			var u:=float(dx)/r
+			var v:=dy/(r*tall)
+			var lobe:=sin(floor(dx*.48)*1.44+seed_phase)+cos(floor(dy*.54)*1.72-seed_phase)
+			var d:=u*u+v*v-lobe*.152
+			if d>1.: continue
+			var light:=-v+u*.36+lobe*.145
+			var tone:=level+int(light>.41)-int(light<-.48)
+			if v>.28 and d>.73: tone-=1
+			_dot(x+dx,y+dy,ink[clampi(tone,0,6)])
+	for i in r/3:
+		var dx:=rng.randi_range(-r+1,r-1)
+		var dy:=rng.randi_range(-r/2,0)
+		var c:=ink[mini(6,level+1)]
+		_stroke(Vector2i(x+dx-1,y+dy),Vector2i(x+dx+1,y+dy-1),c,2)
 
 func tree(palette:int,variant:int) -> Texture2D:
 	_start(80,104,palette,154+palette*521+variant*62)
 	var pine:=palette<2
 	var bend:=rng.randi_range(-5,5)
-	var wood:=[Color("312630"),Color("513631"),Color("75452d"),Color("996638"),Color("bb9055")]
-	for i in 8:
-		var x:=i+36
-		_stroke(Vector2i(x,100),Vector2i(39+bend+i/3,31),wood[i/2])
-		_stroke(Vector2i(40,91),Vector2i(rng.randi_range(30,49),rng.randi_range(99,103)),wood[i%4],2)
+	var wood:=[Color("423136"),Color("5a4035"),Color("79533d"),Color("956d4e")]
+	if palette==6: wood=[Color("634e46"),Color("846959"),Color("ab967b"),Color("ceb999")]
+	for i in 7:
+		_stroke(Vector2i(37+i,100),Vector2i(39+bend+i/3,26),wood[i/2])
+		_stroke(Vector2i(38+i,92),Vector2i(29+i*4,rng.randi_range(99,103)),wood[i/2],2)
 	if pine:
-		for j in 10:
-			var y:=84-j*8
-			var r:=roundi(27-j*2.4)
-			var x:=40+bend*j/10
-			for k in 16:
-				var length:=rng.randf_range(.36,1.)
-				var dx:=roundi(r*length)*(-1 if k%2==0 else 1)
-				var dy:=roundi((.16+length*.4)*r)+rng.randi_range(-4,1)
-				var tone:=clampi(roundi(1.5+float(dx)/r)+rng.randi_range(-1,1),1,4)
-				_stroke(Vector2i(x,y-10),Vector2i(x+dx,y+dy),ink[1],2)
-				for part in 5:
-					var t:=part*.23
-					_tuft(x+roundi(dx*t),y-8+roundi((dy+8)*t),maxi(3,roundi((1.0-t*.52)*r*.34)),tone+int(part==4),.94)
-		_stroke(Vector2i(40+bend,13),Vector2i(40+bend,2),ink[3],2)
+		# Each whorl consists of drooping lateral branches and a shorter front fan.
+		for j in 8:
+			var y:=81-j*10+variant*3
+			var r:=(27-j*3) if palette==0 else (23-j*2)
+			var x:=40+bend*j/8
+			for k in [-1,1]:
+				var span:=roundi(r*rng.randf_range(.79,1.08))
+				var end:=Vector2i(x+k*span,y+4)
+				_stroke(Vector2i(x,y-9),end,wood[1],2)
+				for i in range(4,-1,-1):
+					var t:=i*.25
+					var dx:=roundi(k*t*span)
+					var dy:=roundi(-9+t*14)+rng.randi_range(-2,2)
+					var level:=2+int(k>0)+int(j>=5)+int(i==4)-int(j==0)
+					_tuft(x+dx,y+dy,maxi(4,roundi((1.-t*.36)*(r*.26+2.))),level,.93)
+					if i>=2:
+						var tip:=Vector2i(x+dx,y+dy)
+						_stroke(tip,tip+Vector2i(k*3,rng.randi_range(4,8)),ink[level],3)
+			_tuft(x+variant*3-2,y-1,maxi(4,r/3),3+int(j>=5),1.)
+		_stroke(Vector2i(40+bend,14),Vector2i(40+bend,1),ink[4],2)
 	else:
-		for j in 11:
-			var end:=Vector2i(40+rng.randi_range(-27,27),rng.randi_range(35,63))
-			for k in 4:
-				_stroke(Vector2i(38+k,90-j),end+Vector2i(k,0),wood[k])
+		var width:float=[0.,0.,1.,.85,1.04,.94,.76][palette]
 		var lobes:Array[Vector3i]=[]
-		for j in 25:
-			var a:=j*2.4
-			var dist:=sqrt(j/25.)*26.
-			var pos:=Vector3i(40+roundi(cos(a)*dist),42+roundi(sin(a)*dist*1.09),rng.randi_range(10,15))
-			lobes.append(pos)
-			_tuft(pos.x,pos.y,pos.z,1)
+		for row in 4:
+			var count:int=[3,4,3,2][row]
+			for j in count:
+				var dx:=(j-(count-1)*.5)*(17.+variant*1.6)
+				var x:=40+roundi(dx*width)+rng.randi_range(-5,5)+bend*row/4
+				var y:=61-row*15+rng.randi_range(-7,7)+roundi(absf(dx)*.19)
+				var r:=rng.randi_range(11,15)-int(row==3)*2
+				x=clampi(x,r+2,77-r)
+				y=maxi(y,r+2)
+				var fork:=Vector2i(39+bend/2,83-row*8)
+				var elbow:=Vector2i((x+fork.x)/2,y+13)
+				_stroke(fork,elbow,wood[0],4)
+				_stroke(elbow,Vector2i(x,y),wood[1],3)
+				_stroke(fork+Vector2i.RIGHT*2,elbow+Vector2i.RIGHT*2,wood[2],2)
+				lobes.append(Vector3i(x,y,r))
 		lobes.sort_custom(func(a,b):return a.y>b.y)
-		for p in lobes:
-			var base:=clampi(roundi(3.0+(43-p.y)*.061+(p.x-40)*.033),1,5)
-			_tuft(p.x,p.y,p.z,base)
-			for i in 14:
-				var dx:=rng.randi_range(-p.z+2,p.z-2)
-				var dy:=rng.randi_range(-p.z+2,p.z-2)
-				if dx*dx+dy*dy>p.z*p.z: continue
-				_tuft(p.x+dx,p.y+dy,rng.randi_range(3,6),clampi(base+roundi(-dy*.14)+rng.randi_range(-1,0),1,5))
+		for l in lobes: _tuft(l.x,l.y+3,l.z,1)
+		for l in lobes:
+			var tone:=clampi(roundi(3.+(43-l.y)*.051+(l.x-40)*.029),1,5)
+			_tuft(l.x,l.y,l.z,tone)
+			_tuft(l.x+l.z/2,l.y+3,l.z/2+1,tone)
+			_tuft(l.x-l.z/3,l.y-l.z/3,l.z/2+2,mini(5,tone+1))
+	canvas.generate_mipmaps()
 	return ImageTexture.create_from_image(canvas)
 
 func shrub(palette:int) -> Texture2D:
 	_start(36,26,palette,142+palette)
-	for j in 18:
-		var dx:=rng.randi_range(-12,12)
-		var y:=rng.randi_range(6,19)+absi(dx)/4
-		_tuft(18+dx,y,rng.randi_range(4,7),clampi(5-y/5,1,5))
+	for j in 9:
+		var dx:=rng.randi_range(-11,11)
+		var y:=rng.randi_range(6,16)+absi(dx)/3
+		_tuft(18+dx,y,rng.randi_range(5,8),clampi(6-y/5,1,5))
 	return ImageTexture.create_from_image(canvas)
 
 func meadow(kind:int) -> Texture2D:
 	_start(24,16,2,1244+kind)
-	for j in 27:
-		var x:=rng.randi_range(1,22)
-		var y:=rng.randi_range(5,14)
-		_stroke(Vector2i(x,15),Vector2i(x+rng.randi_range(-3,3),y),ink[rng.randi_range(2,6)])
-	if kind>0:
-		var petal:Color=[Color.WHITE,Color("fffce4"),Color("ffbe21"),Color("cd9fff"),Color("ff6946")][kind]
-		for i in 5:
+	if kind==5: # fern
+		for j in 7:
+			var end:=Vector2i(2+j*3,absi(j-3)*2+2)
+			for step in 6:
+				var pt:=Vector2i(Vector2(12,15).lerp(Vector2(end),step*.2))
+				var w:=1+int(step in [2,3])
+				_stroke(pt-Vector2i(w,1),pt+Vector2i(w,0),ink[2+step/2])
+	elif kind==6: # cattails
+		for j in 10:
+			var x:=rng.randi_range(4,19)
+			var end:=Vector2i(x,rng.randi_range(3,10))
+			_stroke(Vector2i(12,15),end,ink[2+j%4])
+			if j%3==0: _stroke(end,end-Vector2i(0,3),Color("966338"),2)
+	elif kind==7: # fallen branch
+		_stroke(Vector2i(1,14),Vector2i(20,10),Color("594231"),3)
+		_stroke(Vector2i(2,13),Vector2i(21,9),Color("927451"),2)
+		_stroke(Vector2i(10,12),Vector2i(14,7),Color("75563b"),2)
+		_tuft(4,12,3,2)
+	else:
+		for j in 13:
 			var x:=rng.randi_range(2,21)
-			var y:=rng.randi_range(2,10)
-			_stroke(Vector2i(x,14),Vector2i(x,y),ink[3])
-			_dot(x-1,y,petal)
-			_dot(x+1,y,petal)
-			_dot(x,y-1,petal)
-			_dot(x,y+1,petal)
-			_dot(x,y,Color("e17c21"))
+			var y:=rng.randi_range(6,13)
+			_stroke(Vector2i(x,15),Vector2i(x+rng.randi_range(-4,3),y),ink[rng.randi_range(2,5)],2)
+		if kind>0:
+			var petal:Color=[Color.WHITE,Color("ede4cb"),Color("eab74c"),Color("c89aca"),Color("de7951")][kind]
+			for i in 4:
+				var x:=rng.randi_range(2,21)
+				var y:=rng.randi_range(2,9)
+				_stroke(Vector2i(x,14),Vector2i(x,y),ink[3])
+				_stroke(Vector2i(x-1,y),Vector2i(x+1,y),petal,2)
+				_stroke(Vector2i(x,y-1),Vector2i(x,y+1),petal,2)
+				_dot(x,y,Color("d29536"))
 	return ImageTexture.create_from_image(canvas)
 
 func sprout() -> Texture2D:

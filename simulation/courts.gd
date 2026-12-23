@@ -1,5 +1,25 @@
 extends "res://simulation/lineages.gd"
 
+const Rules=preload("res://simulation/civic_rules.gd")
+
+func _has_ally(r,i:int) -> bool:
+	for j in r.seats.size():
+		if i==j or r.crown_of(j)!=j: continue
+		var k:Vector2i=r.pair(i,j)
+		if not r.enemies.has(k) and r.ties[k].score>=r.ALLY: return true
+	return false
+
+func may_ally(r,i:int,j:int) -> bool:
+	if i>=houses.size() or j>=houses.size() or r.enemies.has(r.pair(i,j)): return false
+	if r.ties[r.pair(i,j)].score>=r.ALLY: return true
+	# A member can invite a new crown without refounding its alliance.
+	var left:=_has_ally(r,i)
+	var right:=_has_ally(r,j)
+	if left and not right: return houses[j].prestige>=Rules.PRESTIGE_JOIN
+	if right and not left: return houses[i].prestige>=Rules.PRESTIGE_JOIN
+	var minimum:=Rules.PRESTIGE_JOIN if left else Rules.PRESTIGE_CREATE
+	return houses[i].prestige>=minimum and houses[j].prestige>=Rules.PRESTIGE_JOIN
+
 func trades(key:Vector2i) -> bool:
 	return accords.get(key,{}).get("kind","") in [MARKET,WEDDING,PROTECT]
 
@@ -27,7 +47,7 @@ func _join(net,i:int,j:int,why:String) -> bool:
 	if net.towns[i].lodge<0 or net.towns[j].lodge<0 or net.strategy.at_war(i) or net.strategy.at_war(j): return false
 	if r.seats[i].leader<0 or r.seats[j].leader<0: return false
 	var group:Array=r.branch(i)
-	r.pledge(i,j)
+	if not r.pledge(i,j): return false
 	net.strategy._realign(net,group)
 	net.campaign.autonomy[i]=24
 	net.campaign.truce[i]=net.towns[i].family.clock+3*YEAR
@@ -38,22 +58,32 @@ func _join(net,i:int,j:int,why:String) -> bool:
 	record(r,net.towns[j],why+" · recibe a "+r.place_name(i),false)
 	return true
 
-func agree(net,i:int,j:int,kind:String) -> bool:
+# A player-brokered alliance can precede the first road between islands.
+# A zero end date keeps it active while the two crowns remain independent.
+func standing_alliance(key:Vector2i) -> bool:
+	return accords.has(key) and accords[key].kind==MILITARY and accords[key].until==0
+
+func agree(net,i:int,j:int,kind:String,by_player:=false) -> bool:
 	var r=net.realms
 	if i==j or r.seats[i].capital!=i or r.seats[j].capital!=j: return false
 	var key:Vector2i=r.pair(i,j)
-	if net.strategy.enemies.has(key) or kind==pact_name(key): return false
-	if r.seats[i].leader<0 or r.seats[j].leader<0 or net.road(i,j)<0: return false
+	if net.strategy.enemies.has(key) or standing_alliance(key): return false
+	if by_player:
+		if kind!=MILITARY: return false
+	elif kind==pact_name(key) or r.seats[i].leader<0 or r.seats[j].leader<0: return false
+	elif kind==MILITARY:
+		if not may_ally(r,i,j) or not net.strategy.reachable(net,i,j): return false
+	elif net.road(i,j)<0: return false
 	if kind==OATH: return _join(net,i,j,OATH)
 	if kind==WEDDING: return arrange(net,i,j)
 	if kind not in [MILITARY,SHIELD,SAFE,MARKET,PROTECT,TAX]: return false
-	if pact_name(key)==WEDDING: return false
+	if pact_name(key)==WEDDING and not by_player: return false
 	var clock:int=net.towns[i].family.clock
-	if accords.has(key): cancel(net,key)
+	if accords.has(key) and pact_name(key)!=kind: cancel(net,key)
 	var target:int=42 if kind==MILITARY else (30 if kind in [SHIELD,PROTECT] else (20 if kind==MARKET else 8))
-	r._change(key,clock,maxi(0,target-r.ties[key].score),kind)
+	r._change(key,clock,maxi(0,target-r.ties[key].score),kind,by_player)
 	r.ties[key].contact=clock
-	accords[key]={"kind":kind,"until":clock+(8 if kind==MILITARY else 5)*YEAR,"payer":i}
+	accords[key]={"kind":kind,"until":0 if by_player else clock+(8 if kind==MILITARY else 5)*YEAR,"payer":i}
 	for side in [i,j]:
 		record(r,net.towns[side],kind+" con "+r.place_name(j if side==i else i),side==i)
 		houses[side].next=maxi(houses[side].next,clock+2*YEAR)
@@ -68,7 +98,7 @@ func cancel(net,key:Vector2i,breaker:=-1):
 	if breaker>=0:
 		var other:int=key.x if key.y==breaker else key.y
 		claims[Vector2i(other,breaker)]="Conflicto comercial" if kind==MARKET else "Tratado incumplido"
-		houses[breaker].prestige=maxi(0,houses[breaker].prestige-8)
+		houses[breaker].prestige=maxi(0,houses[breaker].prestige-Rules.PRESTIGE_BREAK)
 		r._change(key,clock,-25-r.ties[key].score,"ruptura")
 	elif kind in [MILITARY,SHIELD,PROTECT] and r.ties[key].score>=28:
 		r._change(key,clock,23-r.ties[key].score,"fin del pacto")
@@ -84,7 +114,7 @@ func treaties(net):
 			var p=net.towns[0].people[pact.couple.x]
 			if p.partner!=pact.couple.y: cancel(net,key)
 			continue
-		if r.seats[key.x].capital!=key.x or r.seats[key.y].capital!=key.y or pact.until<=clock:
+		if r.seats[key.x].capital!=key.x or r.seats[key.y].capital!=key.y or (pact.until<=clock and not standing_alliance(key)):
 			cancel(net,key)
 			continue
 		if pact.kind in [PROTECT,TAX]:
@@ -131,7 +161,7 @@ func measure(net,i:int):
 		if j==i or r.seats[j].capital!=j: continue
 		var score:int=r.ties[r.pair(i,j)].score
 		if score>=r.ALLY: allies+=1
-		if score>=28 and net.road(i,j)>=0: h.support+=houses[j].power/2
+		if score>=28 and net.strategy.reachable(net,i,j): h.support+=houses[j].power/2
 	var supply:=minf(1.,float(food+1)/maxi(1,row.army))
 	h.power=roundi(quality*.01*(.35+.65*supply)*(.50+.003*h.stability+.002*a[LEAD]))
 	var civil:=sqrt(float(row.own))*.85+sqrt(float(row.total-row.own))*.55+sqrt(float(wealth+food))*.65
@@ -151,7 +181,7 @@ func govern(net,i:int):
 	var war:bool=net.strategy.at_war(cap)
 	var threat:=false
 	for j in houses.size():
-		if j==cap or r.seats[j].capital!=j or net.road(i,j)<0: continue
+		if j==cap or r.seats[j].capital!=j or not net.strategy.reachable(net,i,j): continue
 		var key:Vector2i=r.pair(j,cap)
 		if houses[j].influence>h.influence+10 and r.ties[key].score<18: threat=true
 	var old:int=h.goal
@@ -180,6 +210,10 @@ func govern(net,i:int):
 	h.authority=clampi((a[CONTROL]+a[LEAD]+h.legitimacy)/3-h.strain/3,0,100)
 	h.legitimacy=clampi(h.legitimacy+(1 if h.approval>=48 else -2)+int(a[HONOUR]>=75)-int(h.rival>=0),0,100)
 	h.stability=clampi(h.stability+clampi((h.legitimacy+h.approval+h.authority-3*h.stability)/5,-9,7)-int(war)*2-mini(8,h.strain/4),0,100)
+	# A peaceful, stable kingdom can reach the thresholds without having
+	# to win a war it lacks the prestige to declare.
+	if i==cap and not war and h.stability>=Rules.PRESTIGE_STABILITY and r.king(i)>=0:
+		h.prestige=mini(100,h.prestige+Rules.PRESTIGE_YEAR)
 	if h.rival>=0 and (not t.people[h.rival].alive or t.people[h.rival].village!=i or h.stability>=75 or t.family.clock-r.seats[i].since>8*YEAR):
 		h.rival=-1
 	if war or threat: h.goal=FORTIFY if a[CAUTION]+a[STRATEGY]>a[AGGRESSION]+a[COURAGE] else RECRUIT
@@ -200,7 +234,7 @@ func govern(net,i:int):
 		_collapse(net,i)
 	elif not h.empire and h.recognized>=2 and h.land>=2400 and h.influence>=62 and h.legitimacy>=55 and h.stability>=55 and a[ADMIN]>=50 and a[AMBITION]+a[EXPANSION]>=112:
 		h.empire=true
-		h.prestige=mini(100,h.prestige+12)
+		h.prestige=mini(100,h.prestige+Rules.PRESTIGE_EMPIRE)
 		record(r,t,"Proclamación del imperio · %d casas lo reconocen"%h.recognized)
 
 func _collapse(net,i:int):
@@ -211,7 +245,7 @@ func _collapse(net,i:int):
 	if r.seats[i].capital!=i: return
 	for j in r.branch(i):
 		if j==i or net.campaign.loyalty(j)>45: continue
-		net.campaign.autonomy[j]=mini(100,net.campaign.autonomy[j]+24)
+		net.campaign.autonomy[j]=mini(net.campaign.MAX_AUTONOMY,net.campaign.autonomy[j]+24)
 	net.refresh_loyalty()
 
 func discontent(net,i:int) -> int:
@@ -222,8 +256,8 @@ func discontent(net,i:int) -> int:
 	var a:=cabinet(r,net.towns[i])
 	var value:int=(king.tax-12)/3+(55-king.legitimacy)/9+(50-local.approval)/10
 	value+=(a[AMBITION]-a[FIDELITY])/14+(king.authority-75)/9+king.strain/4
-	if king.rival>=0: value+=5
-	return clampi(value,-7,12)
+	if king.rival>=0: value+=Rules.LOYALTY_RIVAL
+	return clampi(value,-Rules.COURT_RELIEF,Rules.COURT_DISCONTENT)
 
 func _heritage(net,i:int):
 	var r=net.realms
@@ -264,7 +298,8 @@ func _offensive(net,i:int,j:int,a:PackedByteArray) -> float:
 	var k:Vector2i=r.pair(i,j)
 	var h:Dictionary=houses[i]
 	var target:Dictionary=houses[j]
-	if protected(k) or s.treaties.get(k,0)>t.family.clock or r.ties[k].score>=28: return 0.
+	if h.prestige<Rules.PRESTIGE_WAR or r.ties[k].score>Rules.BAD_OPINION: return 0.
+	if protected(k) or s.treaties.get(k,0)>t.family.clock or not s.reachable(net,i,j): return 0.
 	if t.family.clock<maxi(net.campaign.truce[i],net.campaign.truce[j]): return 0.
 	if h.stability<25 or h.power<2 or s._food(t)<2 or s.at_war(i) and h.power<10: return 0.
 	var relative:float=h.power/maxf(1.,target.power+target.support*(.35+a[STRATEGY]*.009))
@@ -276,7 +311,8 @@ func _offensive(net,i:int,j:int,a:PackedByteArray) -> float:
 	var motive:float=.22*a[AMBITION]+.25*a[EXPANSION]+.32*a[AGGRESSION]+risk
 	motive+=gain-.32*r.ties[k].score+.13*(h.influence-target.influence)
 	motive+=20. if claims.has(Vector2i(i,j)) else 0.
-	motive-=a[DIPLOMACY]*.18+a[CAUTION]*.17+float(net.roads[net.road(i,j)].size())*.08
+	var distance:int=s._distance(net,i,j)
+	motive-=a[DIPLOMACY]*.18+a[CAUTION]*.17+distance*.08
 	motive-=maxi(0,65-h.stability)*.45+int(s.at_war(i))*22
 	return clampf(motive-39.,0.,93.)
 
@@ -296,7 +332,7 @@ func decide(net,i:int):
 		var liege:Dictionary=houses[cap]
 		if net.campaign.loyalty(i)<55 and a[AMBITION]>40:
 			var granted:bool=cabinet(r,net.towns[cap])[CONTROL]<55
-			net.campaign.autonomy[i]=clampi(net.campaign.autonomy[i]+(-12 if granted else 8),0,100)
+			net.campaign.autonomy[i]=clampi(net.campaign.autonomy[i]+(-12 if granted else 8),0,net.campaign.MAX_AUTONOMY)
 			net.refresh_loyalty()
 			record(r,t,"Autonomía concedida" if granted else "Petición rechazada · crece el descontento")
 		if liege.rival>=0 or net.campaign.loyalty(i)<40:
@@ -314,25 +350,28 @@ func decide(net,i:int):
 	var partner:=-1
 	var affinity:=-INF
 	for j in houses.size():
-		if j==i or r.seats[j].capital!=j or r.seats[j].leader<0 or net.road(i,j)<0: continue
+		if j==i or r.seats[j].capital!=j or r.seats[j].leader<0: continue
 		var other:Dictionary=houses[j]
 		var k:Vector2i=r.pair(i,j)
 		var score:int=r.ties[k].score
 		if s.enemies.has(k):
 			var war:Dictionary=s.wars[s.enemies[k]]
-			if now-war.start>=2*YEAR and (h.stability<38 or h.power*2<other.power or war.fatigue[i]>38):
+			if war.has("target"): continue
+			if now-war.start>=Rules.NEGOTIATE_YEARS*YEAR and (h.stability<Rules.PEACE_STABILITY or h.power*2<other.power or war.fatigue[i]>Rules.PEACE_FATIGUE):
 				var b:=cabinet(r,net.towns[j])
 				if rng.randi_range(0,199)<a[DIPLOMACY]+a[CAUTION]+b[DIPLOMACY]-b[AMBITION]:
 					s.peace(net,i,j,"Paz negociada por "+name_of(t,id))
 					h.aim="Reconstrucción"
 					return
 			continue
+		if not s.reachable(net,i,j): continue
 		if other.influence>h.influence+9 and score<18 and (danger<0 or houses[danger].power<other.power):
 			danger=j
 		var value:=_offensive(net,i,j,a)
 		if value>attack:
 			attack=value
 			target=j
+		if standing_alliance(k): continue
 		if protected(k) and a[FIDELITY]+a[HONOUR]<55 and other.power<h.power/2 and a[AMBITION]>68 and rng.randf()<.25:
 			cancel(net,k,i)
 			return
@@ -354,8 +393,8 @@ func decide(net,i:int):
 		# A mutual threat outweighs commercial preferences. A large
 		# neighbour may protect a small court or decline the request.
 		for j in houses.size():
-			if j==i or j==danger or r.seats[j].capital!=j or net.road(i,j)<0: continue
-			if r.seats[j].leader<0 or net.road(j,danger)<0: continue
+			if j==i or j==danger or r.seats[j].capital!=j or not s.reachable(net,i,j): continue
+			if r.seats[j].leader<0 or not s.reachable(net,j,danger): continue
 			var k:Vector2i=r.pair(i,j)
 			if r.ties[k].score<0 or protected(k) or r.ties[r.pair(j,danger)].score>=18: continue
 			var friend:=cabinet(r,net.towns[j])
@@ -401,8 +440,8 @@ func victory(net,winner:int,loser:int):
 	if not active: return
 	houses[winner].wins+=1
 	houses[loser].losses+=1
-	houses[winner].prestige=mini(100,houses[winner].prestige+12)
-	houses[loser].prestige=maxi(0,houses[loser].prestige-10)
+	houses[winner].prestige=mini(100,houses[winner].prestige+Rules.PRESTIGE_VICTORY)
+	houses[loser].prestige=maxi(0,houses[loser].prestige-Rules.PRESTIGE_DEFEAT)
 	houses[loser].stability=maxi(0,houses[loser].stability-9)
 	claims[Vector2i(loser,winner)]="Recuperación de tierras"
 

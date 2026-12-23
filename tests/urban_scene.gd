@@ -22,16 +22,16 @@ func _run():
 	var t:=sim.town
 	check(t.living.size()>24 and t.huts.size()>8 and t.fields.size()>9,"Barrio grande")
 	for i in range(5,t.huts.size()):
-		menu(1,KEY_U)
+		menu(game.toolbar.REALMS,KEY_U)
 		check(game.guide.hut_id==i,"Elegir la casa %d"%i)
 	game.zoom=game.target_zoom
 	await snap("vivienda")
 	for i in t.fields.size():
-		menu(1,KEY_J)
+		menu(game.toolbar.REALMS,KEY_J)
 		check(game.guide.field_id==i,"Elegir el campo %d"%i)
 	game.zoom=game.target_zoom
 	await snap("parcela")
-	menu(1,KEY_B)
+	menu(game.toolbar.REALMS,KEY_B)
 	game.zoom=game.target_zoom
 	game._process(0.)
 	menu(game.toolbar.CREATURES,sim.HUMAN)
@@ -43,7 +43,7 @@ func _run():
 		break
 	print("Clics válidos con Humano · ",t.living.size()-before," · habitantes ",t.living.size()," · plazas ",t.family.beds(t))
 	check(t.living.size()==before+10,"Un adulto por clic aunque se agoten las camas")
-	menu(1,KEY_B)
+	menu(game.toolbar.REALMS,KEY_B)
 	game.zoom=game.target_zoom
 	await snap("espera")
 	print("BARRIO | errores ",errors)

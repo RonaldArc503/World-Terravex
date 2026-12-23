@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuenca del Ámbar · Antes y después</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b1d;color:#f6eed7;font:16px system-ui,sans-serif}
+main{width:min(94vw,1400px);margin:3vh auto 2rem}
+header,nav,footer,.control{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+h1{font:500 clamp(25px,3vw,42px) Georgia,serif;margin:.3em 0}
+small,a{color:#e0c488}
+nav{margin:.75rem 0 1rem}
+select,button,a{font:inherit;padding:.6em .9em;border:1px solid #52605b;border-radius:6px;color:#f6eed7;background:#1e3030;cursor:pointer;text-decoration:none}
+select{min-width:10em;flex:1}
+button:hover,a:hover,select:hover{background:#36493c}
+a{color:#f1d799}
+#scene{aspect-ratio:16/9;position:relative;overflow:hidden;cursor:ew-resize;touch-action:pan-y;background:#0c1316;--cut:50%}
+img{width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated;user-select:none;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#split{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#fff4ce;box-shadow:0 0 4px #0008}
+#split:after{content:"↔";position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);border-radius:50%;background:#fff4ce;color:#102829;font-size:20px;padding:.22em .45em}
+.control{margin:.8rem 0}
+input{flex:1;min-width:5em;accent-color:#e0c488}
+p{color:#b5c7bf;line-height:1.5;margin:.4rem 0 1rem}
+footer{align-items:start}
+[hidden]{display:none!important}
+@media(max-width:600px){main{width:96vw}nav{gap:.3em}select{width:50%;min-width:7em}button,select,a{font-size:14px;padding:.45em .6em}p{font-size:14px}}
+</style>
+<main>
+<header><div><small>ESTUDIO DEL PAISAJE &nbsp; / &nbsp; SEMILLA 421</small><h1>Cuenca del Ámbar</h1></div>
+<a href="recorrido.mp4">Ver recorrido &nbsp; ▷</a></header>
+<nav><button id="prev" aria-label="Vista anterior">←</button>
+<select id="choose" aria-label="Escena"></select><button id="next" aria-label="Vista siguiente">→</button>
+</nav>
+<div id="scene"><img id="after" alt="Versión nueva"><img id="before" alt="Versión anterior"><div id="split"></div></div>
+<div class="control"><button id="old">Antes</button><input aria-label="Porcentaje de la versión anterior" type="range" id="cut" min="0" max="100" value="50"><button id="now">Después</button></div>
+<p id="note"></p>
+<footer><small id="source"></small><a href="nuevo/bosque.png">Bosque recién generado</a><a href="biomas/lago.png">Lago independiente</a><a href="biomas/aldea.png">Aldea</a></footer>
+</main>
+<script>
+const views=[
+["sierra","Sierra y cascadas",33],["cascada","Caída de agua",13],
+["ribera","Ribera y acantilados",19],["bosque","Bosque",26],["pradera","Pradera",18],
+["fruta","Manzano",7],["valle","Vista panorámica",92],["lluvia","Lluvia",13],
+["noche","Noche",13],["explosion","Bomba Zar · Onda de choque",52],
+["humo","Dispersión del humo",52],["impacto","Terreno devastado",44],
+["ceniza","Centro del impacto",15],["borde","Límite del incendio",22],
+...[2,4,6,8].map(y=>["recuperacion-"+y,"Recuperación · Año "+y,44])];
+const el=id=>document.getElementById(id), select=el("choose"), box=el("scene"), cut=el("cut");
+views.forEach(([file,name],i)=>select.add(new Option(String(i+1).padStart(2,"0")+"   /   "+name,file)));
+function slide(p){
+ cut.value=Math.round(p);
+ box.style.setProperty("--cut",cut.value+"%");
+ el("split").hidden=cut.value==0||cut.value==100;
+}
+function show(i){
+ select.selectedIndex=(i+views.length)%views.length;
+ const [file,name,zoom]=views[select.selectedIndex];
+ el("before").src="antes/"+file+".png";
+ el("after").src="despues/"+file+".png";
+ el("note").textContent="Arrastra la línea para comparar ambas versiones. Las dos capturas usan la misma partida, cámara y hora del día.";
+ el("source").textContent="Godot 4.6.3   ·   768 × 432 px   ·   Zoom "+zoom+" m";
+}
+function drag(e){
+ const r=box.getBoundingClientRect();
+ slide((e.clientX-r.left)*100/r.width);
+}
+box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);drag(e)};
+box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId))drag(e)};
+cut.oninput=()=>slide(cut.value);
+el("old").onclick=()=>slide(100);
+el("now").onclick=()=>slide(0);
+el("prev").onclick=()=>show(select.selectedIndex-1);
+el("next").onclick=()=>show(select.selectedIndex+1);
+select.onchange=()=>show(select.selectedIndex);
+show(0);
+</script>
+</html>

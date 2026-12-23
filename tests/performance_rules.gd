@@ -76,7 +76,7 @@ func _initialize():
 	var residents:=crowd.routes.total()
 	for i in 1000:
 		if not crowd.place(Sim.HUMAN,crowd.town.site.store): break
-	check(crowd.routes.total()==residents+1000 and crowd.routes.balanced(),"1.000 llegadas sin límite de población")
+	check(crowd.routes.total()==residents+1000 and crowd.routes.balanced(),"1.000 llegadas dentro del cupo del reino")
 	var large:=States.ForestCapture.new()
 	var checkpoint:=States.capture(crowd,large)
 	while not large.step(Time.get_ticks_usec()+1500): pass

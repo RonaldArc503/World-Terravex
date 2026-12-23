@@ -77,7 +77,7 @@ func _run():
 	check(id>=0,"Comunidad con cuatro lugares")
 	game.visit_town(id)
 	game._process(0.)
-	click(game.toolbar.headers[1].get_center())
+	open_tab(game.toolbar.REALMS,"Desarrollo")
 	await snap("menu")
 	click(game.toolbar.items[KEY_Z].get_center())
 	var panel:=game.guide.realm_panel
@@ -86,7 +86,7 @@ func _run():
 	check(panel.culture and game.guide.realms_open,"Panel cultural")
 	print("Año ",1+sim.tick/360," · ",sim.routes.NAMES[id]," · ",game.guide.town.culture.nombre())
 	var data:=var_to_bytes([States.capture(sim),States.capture_view(game)])
-	menu(5,KEY_F5)
+	menu(game.toolbar.SETTINGS,KEY_F5)
 	check(game.saves.flush(),"Guardado manual")
 	var slot:=game.saves.active_id
 	if "--example" in OS.get_cmdline_user_args():
@@ -111,7 +111,7 @@ func _run():
 	check(not panel.culture and game.guide.realms_open,"Volver al gobierno")
 	check(game.saves.load_slot(slot,"manual"),"Reanudar")
 	check(data==var_to_bytes([States.capture(game.sim),States.capture_view(game)]),"Cultura y vista restauradas")
-	menu(5,KEY_F12)
+	menu(game.toolbar.SETTINGS,KEY_F12)
 	check(game.saves.active_id!=slot and panel.culture and game.paused and game.guide.town.number==id,"Ejemplo independiente")
 	print("ESCENA CULTURAL | errores ",errors)
 	quit(1 if errors else 0)

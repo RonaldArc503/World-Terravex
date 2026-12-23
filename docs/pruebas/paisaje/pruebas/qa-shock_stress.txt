@@ -1,0 +1,12 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 2050
+
+Semilla 31415 | árboles 2236 | fauna 60 | generación ms 2015
+GPU NVIDIA GeForce RTX 2050 | (1536, 864)
+Semilla 31415 | árboles 4008 | fauna 60 | generación ms 2410
+Base FPS 226.610920380253
+Simultáneos 1 figuras 100 VRAM MiB 95.3916625976563
+Fase 0 vivos 1500 · 340 frames · 102.425125726842 FPS · p95 37.9809989929199 p99 44.4249992370605 máximo 60.931999206543 ms · pool 100
+Simultáneos 3 figuras 97 VRAM MiB 95.6155090332031
+Fase 1 vivos 815 · 553 frames · 130.696370587786 FPS · p95 24.181999206543 p99 28.8600006103516 máximo 34.7290000915527 ms · pool 128
+CARGA VISUAL · errores 0

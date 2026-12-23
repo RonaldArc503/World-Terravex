@@ -10,7 +10,7 @@ func _run():
 	game.hint=0.
 	game.paused=true
 	game._process(0.)
-	menu(5,KEY_MINUS)
+	menu(game.toolbar.SETTINGS,KEY_MINUS)
 	game._process(0.)
 	var net:=game.sim.routes
 	var g:=game.guide
@@ -67,7 +67,7 @@ func _run():
 				break
 			await snap("vuelo")
 			check(arrow==fx.arrows,"La pausa congela el vuelo")
-			menu(5,KEY_F5)
+			menu(game.toolbar.SETTINGS,KEY_F5)
 			check(game.saves.flush(),"Guardar proyectil")
 			var slot:=game.saves.active_id
 			var path:=game.save_folder+"/"+slot+"/manual.sav"
@@ -92,7 +92,7 @@ func _run():
 			await snap("refugios")
 			game.guide.select_town(net.origin)
 		if j==56:
-			menu(2,KEY_BRACKETRIGHT)
+			menu(game.toolbar.REALMS,KEY_BRACKETRIGHT)
 			game.zoom=game.target_zoom
 			await snap("ejercito")
 			check(g.realms_open and panel.roster and panel.military,"Ejército desde Reinos")
@@ -128,4 +128,11 @@ func _run():
 	print("Pasos con flecha ",air," · bloqueos ",blocks," · heridas ",strikes," · afectados ",flashes.size()," · ataques ",pose.keys()," · sonidos iniciados ",fx.sound.emitted)
 	print(net.campaign.last_result)
 	print("ESCENA MILITAR | errores ",errors)
+	# Let the audio mixer release the last attack and ambient streams.
+	game.set_process(false)
+	for voice in fx.sound.pool:
+		voice.stop()
+		voice.stream=null
+	if game.soundscape.available: game.soundscape.reset()
+	await create_timer(.3).timeout
 	quit(1 if errors else 0)

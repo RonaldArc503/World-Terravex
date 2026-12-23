@@ -99,11 +99,13 @@ func _journey(g,r:Network,o:Vector2):
 	var b:=r.origin if r.leg==Network.BACK else r.dest
 	var title:String=["","Fundación","Mudanza","Trueque","Guerra"][r.mode]
 	if r.scouting: title="Exploración"
-	title+=" por río" if r.by_river() else "   ·   "+p.first_name
+	if r.mode==Network.MOVE and r.party.size()>6: title="Mudanza imperial"
+	else: title+=" por río" if r.by_river() else "   ·   "+p.first_name
 	g._text(o+Vector2(0,13),title,g.GOLD,12)
 	var route:String=Network.Realms.place_name(a)+" → "+(Network.Realms.place_name(b) if b>=0 else "Buscando tierras")
 	g._text(o+Vector2(0,31),route,g.TEXT,11)
 	var status:="Reunión en el puerto" if r.by_river() else "Reunión en la plaza"
+	if r.mode==Network.MOVE and r.party.size()>6: status="Se reúnen %d personas"%r.party.size()
 	var progress:=0.
 	if r.scouting:
 		status="Busca tierras libres" if r.surveyed==Town.Site.NONE else "Explora "+str(r.surveyed)
@@ -138,7 +140,10 @@ func draw(g):
 	g._text(o+Vector2(10,40),"Año %d   ·   %d habitantes   ·   ×%d"%[1+g.town.family.clock/Network.YEAR,r.total(),g.speed],g.LEAF,11)
 	cards.clear()
 	pages.clear()
-	var last:=(r.towns.size()-1)/4
+	var visible:Array[Town]=[]
+	for t in r.towns:
+		if not t.settled() or not t.living.is_empty(): visible.append(t)
+	var last:=(visible.size()-1)/4
 	page=clampi(page,0,last)
 	for delta in [-1,1]:
 		var index:int=page+delta
@@ -147,9 +152,9 @@ func draw(g):
 		pages[index]=tab
 		g.draw_rect(tab,Color("415d46"))
 		g._text(tab.position+Vector2(8,13),"‹" if delta<0 else "›",g.GOLD,12)
-	var height:=55 if r.towns.size()>=4 else 58
-	var count:=mini(4,r.towns.size()-page*4)
-	for i in count: _card(g,r.towns[page*4+i],o+Vector2(10,49+height*i))
+	var height:=55 if visible.size()>=4 else 58
+	var count:=mini(4,visible.size()-page*4)
+	for i in count: _card(g,visible[page*4+i],o+Vector2(10,49+height*i))
 	var y:=49+count*height
 	_journey(g,r,o+Vector2(10,y+4))
 	y+=70 if r.towns.size()>=4 else 77

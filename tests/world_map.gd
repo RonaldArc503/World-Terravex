@@ -140,8 +140,13 @@ func _run():
 	click(panel.origin+Vector2(245,357))
 	await snap("pagina")
 	check(panel.page==1 and not panel.rows.is_empty() and panel.rows[0][0]!=recent,"Historial paginado")
-	menu(1,KEY_L)
+	menu(game.toolbar.REALMS,KEY_L)
 	await snap("familias")
 	check(panel.tab=="" and game.guide.family_open and game.guide.family_town==game.guide.town and game.guide.family_counts.w==game.guide.town.family.pending_births(game.guide.town),"Resumen familiar")
 	print("MAPA | errores ",errors)
+	# Let the audio server release the last menu click before removing its bus.
+	game.soundscape.reset()
+	await create_timer(.15).timeout
+	game.queue_free()
+	await process_frame
 	quit(int(errors>0))

@@ -111,9 +111,9 @@ static func valid(t,g:Dictionary,other:Dictionary,used:Dictionary) -> bool:
 		var c:Vector2i=g.link[j]
 		if c.distance_squared_to(g.link[j-1])!=1: return false
 		if j==g.link.size()-1: break
-		if used.has(c) or t.nav.bank[t.nav.index(c)]==0: return false
+		if used.has(c) or (t.nav.bank[t.nav.index(c)]==0 and not t.nav.altered.has(c)): return false
 		if c in g.over:
-			if not t.nav.walkable(c) or not t.nav.clearings.has(c): return false
+			if not t.nav.historic(c) or not t.nav.clearings.has(c): return false
 			spans+=1
 		elif not t.nav.obstacles.has(c) or t.eco.trees.has(c) or t.eco.stones.has(c): return false
 		used[c]=true

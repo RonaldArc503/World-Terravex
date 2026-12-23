@@ -1,0 +1,49 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+Semillas por número de ríos [356, 456, 148, 64]
+OK · Todas las variantes hidrológicas disponibles
+OK · Cauces 0
+OK · Sin colinas ni montañas
+OK · Lagos independientes 0
+OK · Sin agua superficial
+OK · Fundación
+OK · Agua de manantial sin puerto ni puente
+OK · Refugios en la llanura
+Semilla 157313 · ríos 0 · lagos 0 · casas 3 · personas 19
+OK · Recarga idéntica
+OK · Cauces 0
+OK · Sin colinas ni montañas
+OK · Lagos independientes 1
+OK · Centro inundado
+OK · Fundación
+OK · Agua de manantial sin puerto ni puente
+OK · Refugios en la llanura
+Semilla 157314 · ríos 0 · lagos 1 · casas 4 · personas 19
+OK · Recarga idéntica
+OK · Cauces 0
+OK · Sin colinas ni montañas
+OK · Lagos independientes 3
+OK · Centro inundado
+OK · Centro inundado
+OK · Centro inundado
+OK · Fundación
+OK · Agua de manantial sin puerto ni puente
+Semilla 157315 · ríos 0 · lagos 3 · casas 0 · personas 10
+OK · Recarga idéntica
+OK · Cauces 1
+OK · Sin colinas ni montañas
+OK · Fundación
+Semilla 157316 · ríos 1 · lagos 1 · casas 0 · personas 10
+OK · Recarga idéntica
+OK · Cauces 2
+OK · Sin colinas ni montañas
+OK · Fundación
+Semilla 157317 · ríos 2 · lagos 2 · casas 0 · personas 10
+OK · Recarga idéntica
+OK · Cauces 3
+OK · Sin colinas ni montañas
+OK · Fundación
+Semilla 157318 · ríos 3 · lagos 3 · casas 0 · personas 10
+OK · Recarga idéntica
+OK · Partida anterior conserva su geografía
+GEOGRAFÍA · errores 0

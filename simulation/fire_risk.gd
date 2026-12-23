@@ -188,33 +188,34 @@ func _flee(sim:Sim,t:Town,p:Town.Person):
 		return
 	t._plan(p,Town.ROAM,Vector2i(path[-1]),10,{p.cell:path.duplicate()})
 
-func _loss(sim:Sim,p:Town.Person):
+func _loss(sim:Sim,p:Town.Person,cause:="incendio",defer_combat:=false):
 	var net:=sim.routes
 	var t:=net.towns[p.village]
 	var s:=p.service
 	var id:=p.id
-	people_lost+=1
+	if cause=="incendio": t.eco.reaction(s.position if s.joined>=0 else p.current,1,id)
+	if cause not in ["hambre","combate fronterizo"]: people_lost+=1
 	if net.mode==net.WAR and (id in net.party or id in net.campaign.defenders or s.joined>=0):
 		s.alert=Army.DOWN
 		s.target=-1
 		return
 	if id in net.party: net.interrupt_journey()
-	if id in t.port.crew: t.port._release(t)
+	if id in t.port.crew and t.port.job!=t.port.TRANSPORT: t.port._release(t)
 	# Recover inventory before freeing the farm, workshop and navigation slots.
 	if p.cargo==Town.SEED: t.seeds+=p.load_count
 	elif p.cargo not in [Town.EMPTY,Town.PAIL]: net._add(t,p.cargo,p.load_count)
 	p.cargo=Town.EMPTY
 	p.load_count=0
 	p.due=0
-	if p.partner>=0: t.people[p.partner].due=0
 	if id in net.strategy.deployed:
 		var column:Dictionary=net.strategy.deployed[id]
 		s.alert=Army.DOWN
 		t.guard.fallen_now.append(id)
+		if defer_combat: return
 		net.strategy._casualties(net,t,net.strategy.fronts,column)
 		if column.party.is_empty():
 			if column.phase==net.strategy.RETURN: net.strategy.fronts.erase(column)
-			else: net.strategy.withdraw(net,column,"Incendio")
+			else: net.strategy.withdraw(net,column,cause)
 	else:
 		for f in net.strategy.fronts:
 			f.shots=f.shots.filter(func(shot): return id!=shot[0] and id!=shot[1])
@@ -224,8 +225,8 @@ func _loss(sim:Sim,p:Town.Person):
 		s.reset()
 		t.retire(p)
 		t.family.deaths+=1
-		t.guard.log_event(t,"Muertes por incendio")
-	t.family.record(t,p.first_name+" murió en un incendio")
+		t.guard.log_event(t,"Muertes por "+cause)
+	t.family.record(t,p.first_name+" murió por "+cause)
 
 func active() -> bool:
 	return people_lost>0 or animals_lost>0 or buildings_lit>0 or not burns.is_empty()
